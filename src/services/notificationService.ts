@@ -1,19 +1,8 @@
 import { 
-  collection, 
-  addDoc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
-  limit, 
   doc, 
-  setDoc, 
-  updateDoc, 
-  deleteDoc, 
-  serverTimestamp,
-  writeBatch
+  setDoc
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 
 // 1. Comprehensive Notification Types as per specification
 export type NotificationType =
@@ -320,24 +309,8 @@ export class NotificationService {
   }
 
   /**
-   * Check Block List - if sender is blocked by recipient or vice versa
-   */
-  private isUserBlocked(recipientId: string, actorId: string): boolean {
-    try {
-      const blockedKey = `adda_blocked_users_${recipientId}`;
-      const blockedRaw = localStorage.getItem(blockedKey);
-      if (blockedRaw) {
-        const blockedList = JSON.parse(blockedRaw);
-        if (Array.isArray(blockedList) && blockedList.includes(actorId)) {
-          return true;
-        }
-      }
-    } catch {}
-    return false;
-  }
-
-  /**
-   * Check User Notification Preferences
+   * Local UI preference cache reader (used only for current user's own local DND/sound UI settings,
+   * never as a security or recipient delivery authority).
    */
   public getUserPreferences(userId: string): UserNotificationPreferences {
     try {
@@ -369,7 +342,7 @@ export class NotificationService {
   }
 
   /**
-   * MAIN NOTIFICATION DISPATCHER (End-to-End Flow)
+   * MAIN NOTIFICATION DISPATCHER (Server-Authoritative Flow via POST /api/notifications/dispatch)
    */
   public async dispatchNotification(params: {
     recipientId: string;
@@ -398,135 +371,143 @@ export class NotificationService {
       actionData = {}
     } = params;
 
-    // Rule 1: Never notify self
-    if (recipientId === actorId) return null;
-
-    // Rule 2: Check Block List
-    if (this.isUserBlocked(recipientId, actorId)) {
+    if (!recipientId || recipientId === 'guest' || recipientId === 'all_community_users') {
       return null;
     }
 
-    // Rule 3: Check User Preferences
-    const prefs = this.getUserPreferences(recipientId);
-    if (type !== 'security_alert') {
-      if (type === 'reaction' && !prefs.reactions) return null;
-      if (type === 'comment' && !prefs.comments) return null;
-      if (type === 'reply' && !prefs.replies) return null;
-      if (type === 'friend_request' && !prefs.friendRequests) return null;
-      if (type === 'follow' && !prefs.followers) return null;
-      if (type === 'mention' && !prefs.mentions) return null;
-      if (type === 'message' && !prefs.messages) return null;
-      if (type === 'group_activity' && !prefs.groups) return null;
-      if (type === 'page_activity' && !prefs.pages) return null;
-      if (type === 'marketplace' && !prefs.marketplace) return null;
-      if (type === 'story_interaction' && !prefs.storiesAndReels) return null;
-      if (type === 'reel_interaction' && !prefs.storiesAndReels) return null;
-      if (type === 'live' && !prefs.liveStreams) return null;
-      if (type === 'event' && !prefs.events) return null;
-      if (type === 'moderation' && !prefs.moderationAlerts) return null;
+    // Rule 1: Never notify self for standard social events (security_alert and explicit self-tests are allowed)
+    if (recipientId === actorId && type !== 'security_alert' && !actionData?.isTest) {
+      return null;
     }
 
-    // Rule 4: Duplicate Prevention (Idempotency check within 25 seconds)
-    const idempotencyKey = `${actorId}_${type}_${targetId}`;
+    // Client-side rapid burst guard before hitting network
+    const idempotencyKey = `${actorId || 'self'}_${type}_${targetId}`;
     const lastEventTime = this.recentEventsCache.get(idempotencyKey);
     const now = Date.now();
 
     if (lastEventTime && now - lastEventTime < 25000 && type === 'reaction') {
-      // Ignore rapid duplicate reaction bursts
       return null;
     }
     this.recentEventsCache.set(idempotencyKey, now);
 
-    // Rule 5: Privacy Setting for Message Preview
-    let finalMessage = message;
-    if (type === 'message' && prefs.messagePreviewPrivacy) {
-      finalMessage = 'আপনাকে একটি ব্যক্তিগত বার্তা পাঠিয়েছেন।';
-    }
-
-    // Rule 6: Deep Link Calculation
     const deepLink = this.resolveDeepLink(type, targetId, actionData);
-    actionData.deepLink = deepLink;
-
-    const notifRecord: Omit<AppNotificationRecord, 'id'> = {
-      userId: recipientId,
-      actorId,
-      actorName,
-      actorAvatar,
-      type,
-      priority,
-      targetId,
-      targetType,
-      title: title || this.getDefaultTitle(type),
-      message: finalMessage,
-      read: false,
-      isPinned: priority === 'critical',
-      actionStatus: type === 'friend_request' ? 'pending' : undefined,
-      actionData,
-      createdAt: now,
-      expiresAt: now + (30 * 24 * 60 * 60 * 1000), // 30 days retention
-      idempotencyKey
+    const enrichedActionData: NotificationActionData = {
+      ...actionData,
+      deepLink
     };
 
-    let docId = `notif_${now}_${Math.random().toString(36).substring(2, 8)}`;
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      console.warn("Notification dispatch skipped: user is not authenticated.");
+      return null;
+    }
+
+    let completeRecord: AppNotificationRecord | null = null;
 
     try {
-      // 1. Write to Firestore
-      const docRef = await addDoc(collection(db, "notifications"), notifRecord);
-      docId = docRef.id;
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch('/api/notifications/dispatch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          recipientId,
+          actorName,
+          actorAvatar,
+          type,
+          priority,
+          targetId: targetId || 'general',
+          targetType: targetType || 'system',
+          title: title || this.getDefaultTitle(type),
+          message,
+          actionData: enrichedActionData,
+          idempotencyKey
+        })
+      });
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        console.warn("Server notification dispatch rejected:", response.status, errBody?.code || errBody?.error);
+        return null;
+      }
+
+      const payload = await response.json();
+      if (!payload || payload.status === 'skipped' || !payload.notification) {
+        return null;
+      }
+
+      const srv = payload.notification;
+      const createdAtMs = typeof srv.createdAt === 'number'
+        ? srv.createdAt
+        : typeof srv.createdAt === 'string'
+          ? (Date.parse(srv.createdAt) || now)
+          : now;
+      const expiresAtMs = typeof srv.expiresAt === 'number'
+        ? srv.expiresAt
+        : typeof srv.expiresAt === 'string'
+          ? (Date.parse(srv.expiresAt) || (now + 30 * 24 * 60 * 60 * 1000))
+          : (now + 30 * 24 * 60 * 60 * 1000);
+
+      completeRecord = {
+        id: srv.id,
+        userId: srv.recipientId || srv.userId || recipientId,
+        actorId: srv.actorId || currentUser.uid,
+        actorName: srv.actorName || actorName,
+        actorAvatar: srv.actorAvatar || actorAvatar,
+        type: (srv.type as NotificationType) || type,
+        priority: (srv.priority as NotificationPriority) || priority,
+        targetId: srv.targetId || targetId,
+        targetType: srv.targetType || targetType,
+        title: srv.title || title || this.getDefaultTitle(type),
+        message: srv.message || message,
+        read: Boolean(srv.read),
+        isPinned: Boolean(srv.isPinned),
+        actionStatus: type === 'friend_request' ? 'pending' : undefined,
+        actionData: srv.actionData || enrichedActionData,
+        createdAt: createdAtMs,
+        expiresAt: expiresAtMs,
+        idempotencyKey
+      };
+
+      // Trigger background FCM push when applicable using authenticated token
+      fetch('/api/fcm/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          recipientId,
+          title: completeRecord.title || 'আমাদের পুঠিয়া নোটিফিকেশন',
+          body: completeRecord.message,
+          icon: completeRecord.actorAvatar || '/pwa-192x192.png',
+          type,
+          priority: completeRecord.priority,
+          data: {
+            ...enrichedActionData,
+            deepLink,
+            url: deepLink,
+            actorId: completeRecord.actorId,
+            actorName: completeRecord.actorName,
+            actorAvatar: completeRecord.actorAvatar
+          },
+          url: deepLink
+        })
+      }).catch(() => {});
     } catch (err) {
-      console.warn("Firestore notification insert note (using local state fallback):", err);
+      console.warn("Notification dispatch network error:", err);
+      return null;
     }
 
-    const completeRecord: AppNotificationRecord = {
-      id: docId,
-      ...notifRecord
-    };
-
-    // 2. Real-time Dispatch Event (Custom Event for instant UI update without refresh)
-    if (typeof window !== 'undefined') {
+    // Only emit local UI event if the notification is for the current user (e.g. security alert / self test)
+    if (typeof window !== 'undefined' && completeRecord && recipientId === currentUser.uid) {
       window.dispatchEvent(new CustomEvent('adda_new_notification', { detail: completeRecord }));
-
-      // 3. Audio & Push if not in DND
+      const prefs = this.getUserPreferences(currentUser.uid);
       const inDnd = this.isInDndTime(prefs);
-      if (!inDnd) {
-        if (prefs.soundEnabled) {
-          this.playNotificationSound(priority);
-        }
-        if (prefs.pushEnabled || (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted')) {
-          this.triggerBrowserPushNotification(completeRecord.title || 'আমাদের পুঠিয়া নোটিফিকেশন', {
-            body: completeRecord.message,
-            icon: completeRecord.actorAvatar || '/pwa-192x192.png',
-            tag: idempotencyKey,
-            data: { url: deepLink },
-            url: deepLink,
-            requireInteraction: priority === 'critical' || type === 'message' || type === 'friend_request' || type === 'live'
-          });
-
-          // 4. Server-Side FCM Trigger (Delivers Android System Notification via Google Cloud Messaging)
-          try {
-            fetch('/api/fcm/send', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                recipientId: recipientId,
-                title: completeRecord.title || 'আমাদের পুঠিয়া নোটিফিকেশন',
-                body: completeRecord.message,
-                icon: completeRecord.actorAvatar || '/pwa-192x192.png',
-                type: type,
-                priority: priority,
-                data: {
-                  ...actionData,
-                  deepLink: deepLink,
-                  url: deepLink,
-                  actorId: actorId,
-                  actorName: actorName,
-                  actorAvatar: actorAvatar
-                },
-                url: deepLink
-              })
-            }).catch(err => console.warn('[fcmTrigger] Background server FCM send skipped:', err));
-          } catch (e) {}
-        }
+      if (!inDnd && prefs.soundEnabled) {
+        this.playNotificationSound(completeRecord.priority);
       }
     }
 
@@ -588,7 +569,7 @@ export class NotificationService {
   }
 
   /**
-   * Admin Broadcast System Notification
+   * Admin Broadcast System Notification (Server-Authoritative Flow via POST /api/admin/notifications/broadcast)
    */
   public async broadcastAdminAnnouncement(params: {
     adminId: string;
@@ -596,79 +577,45 @@ export class NotificationService {
     title: string;
     message: string;
     priority: NotificationPriority;
-    targetAudience: 'all' | 'verified' | 'moderators' | 'citizens';
+    targetAudience: 'all' | 'verified' | 'moderators' | 'citizens' | 'business' | 'donors' | 'premium';
     reason?: string;
+    deepLink?: string;
+    imageUrl?: string;
   }): Promise<{ success: boolean; deliveredCount: number; auditId: string }> {
-    const { adminId, adminName, title, message, priority, targetAudience, reason } = params;
-    const now = Date.now();
+    const { title, message, priority, targetAudience, reason, deepLink, imageUrl } = params;
 
-    // Query recipients based on target audience
-    let recipientIds: string[] = [];
-    try {
-      const usersRef = collection(db, "users");
-      let q = query(usersRef, limit(100));
-      if (targetAudience === 'verified') {
-        q = query(usersRef, where("isVerified", "==", true), limit(100));
-      } else if (targetAudience === 'moderators') {
-        q = query(usersRef, where("role", "in", ["admin", "moderator"]), limit(100));
-      }
-      const snap = await getDocs(q);
-      recipientIds = snap.docs.map(d => d.id);
-    } catch (e) {
-      console.warn("User query for broadcast error:", e);
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error("ব্রডকাস্ট পাঠানোর জন্য লগইন করা আবশ্যক।");
     }
 
-    if (recipientIds.length === 0) {
-      recipientIds = ['guest', 'all_community_users'];
-    }
-
-    // Batch send notifications
-    let count = 0;
-    for (const uId of recipientIds) {
-      await this.dispatchNotification({
-        recipientId: uId,
-        actorId: adminId,
-        actorName: adminName,
-        actorAvatar: '/logo.svg', 
-        type: 'system_notification',
-        priority,
-        targetId: 'system_broadcast',
-        targetType: 'system',
+    const idToken = await currentUser.getIdToken();
+    const response = await fetch('/api/admin/notifications/broadcast', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({
         title: title || 'জরুরি সিস্টেম ঘোষণা',
-        message
-      });
-      count++;
-    }
+        message,
+        priority,
+        targetAudience,
+        reason: reason || 'Official Broadcast',
+        deepLink,
+        imageUrl
+      })
+    });
 
-    // Record in Audit Logs
-    const auditRecord: NotificationAuditLog = {
-      id: `audit_${now}`,
-      adminId,
-      adminName,
-      notificationType: 'system_announcement',
-      targetAudience,
-      title,
-      message,
-      priority,
-      recipientCount: count,
-      deliveryStatus: 'sent',
-      createdAt: now,
-      reason
-    };
-
-    try {
-      await addDoc(collection(db, "notification_audit_logs"), auditRecord);
-    } catch (e) {
-      const existingLogsRaw = localStorage.getItem('adda_notification_audit_logs') || '[]';
-      const parsed = JSON.parse(existingLogsRaw);
-      parsed.unshift(auditRecord);
-      localStorage.setItem('adda_notification_audit_logs', JSON.stringify(parsed));
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.error || "ব্রডকাস্ট নোটিফিকেশন পাঠানো সম্ভব হয়নি।");
     }
 
     return {
       success: true,
-      deliveredCount: count,
-      auditId: auditRecord.id
+      deliveredCount: typeof data.deliveredCount === 'number' ? data.deliveredCount : 0,
+      auditId: typeof data.auditId === 'string' ? data.auditId : ''
     };
   }
 

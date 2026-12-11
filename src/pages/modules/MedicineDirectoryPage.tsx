@@ -33,6 +33,7 @@ import { PriceReportModal } from '../../components/medicine/PriceReportModal';
 import { AdminMedicineModal } from '../../components/medicine/AdminMedicineModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from 'sonner';
+import SEO from '../../components/SEO';
 
 const MedicineDirectoryPage: React.FC = () => {
   const navigate = useNavigate();
@@ -221,6 +222,12 @@ const MedicineDirectoryPage: React.FC = () => {
 
   return (
     <div className={`min-h-screen bg-[#f8faf9] text-slate-800 font-sans pb-24 select-none ${getFontScaleClass()}`}>
+      <SEO
+        title="ওষুধের দাম, জেনেরিক ও তথ্য ডিরেক্টরি – পুঠিয়া"
+        description="ওষুধের আনুমানিক খুচরা মূল্য, জেনেরিক নাম, রোগ অনুযায়ী ওষুধ অনুসন্ধান ও ওষুধের বিল ক্যালকুলেটর।"
+        keywords="ওষুধের দাম, জেনেরিক নাম, ফার্মেসি তথ্য, ওষুধ ক্যালকুলেটর, পুঠিয়া"
+        path="/medicines"
+      />
       
       {/* 1. Header with Back, Title, Calculator Icon Badge, Font Size Adjuster */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-xs px-4 py-3">

@@ -18,6 +18,7 @@ import {
   writeBatch
 } from 'firebase/firestore';
 import { Conversation, ChatMessage, UserInfo } from '../types';
+import { notificationService } from './notificationService';
 
 export interface ExtendedChatMessage extends ChatMessage {
   audioDuration?: number;
@@ -905,19 +906,21 @@ export const chatService = {
         }
       } catch {}
 
-      // Generate notification records for each recipient in Firestore
+      // Generate notification records for each recipient via secure backend API
       participants.filter(p => p !== senderId).forEach(async (recipientId) => {
         try {
-          await addDoc(collection(db, 'notifications'), cleanFirestoreData({
-            userId: recipientId,
-            type: 'chat_message',
+          await notificationService.dispatchNotification({
+            recipientId,
+            actorId: senderId,
+            actorName: (messageData as any)?.senderName || 'একজন ব্যবহারকারী',
+            actorAvatar: (messageData as any)?.senderAvatar || '',
+            type: 'message',
+            targetId: conversationId,
+            targetType: 'message',
             title: 'নতুন আড্ডা বার্তা',
-            body: options?.type === 'image' ? '📷 ছবি পাঠানো হয়েছে' : (options?.type === 'voice' ? '🎙️ ভয়েস মেসেজ' : (text || '')),
-            fromUserId: senderId,
-            conversationId: conversationId,
-            isRead: false,
-            createdAt: Date.now()
-          }));
+            message: options?.type === 'image' ? '📷 ছবি পাঠানো হয়েছে' : (options?.type === 'voice' ? '🎙️ ভয়েস মেসেজ' : (text || 'নতুন বার্তা')),
+            actionData: { conversationId }
+          });
         } catch (err) {
           console.warn("Notification creation note:", err);
         }

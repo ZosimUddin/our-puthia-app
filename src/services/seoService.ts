@@ -10,13 +10,13 @@ export const DEFAULT_SEO_SETTINGS: SeoSettings = {
   seoKeywords: "আমাদের পুঠিয়া, পুঠিয়া ডায়েরি, পুঠিয়া রাজবাড়ী, পুঠিয়া মন্দির কমপ্লেক্স, পুঠিয়া রাজশাহী, Puthia Rajbari, Puthia Upazila, Puthia Temple Complex, Puthia Doctors, পুঠিয়া হাসপাতাল, বানেশ্বর বাজার, রাজশাহী পর্যটন",
   ogTitle: "আমাদের পুঠিয়া – ঐতিহ্য থেকে ডিজিটাল ভবিষ্যতের পথে",
   ogDescription: "পুঠিয়ার মানুষ, ইতিহাস, ঐতিহ্য, তথ্য ও প্রয়োজনীয় সেবাকে এক প্ল্যাটফর্মে যুক্ত করার ডিজিটাল উদ্যোগ।",
-  ogImageUrl: "https://our-puthia-app.vercel.app/puthia_official_full_logo.jpg",
+  ogImageUrl: "https://ourputhia.com/puthia_official_full_logo.jpg",
   ogType: "website",
   twitterCard: "summary_large_image",
   twitterTitle: "আমাদের পুঠিয়া – ঐতিহ্য থেকে ডিজিটাল ভবিষ্যতের পথে",
   twitterDescription: "পুঠিয়ার মানুষ, ইতিহাস, ঐতিহ্য, তথ্য ও প্রয়োজনীয় সেবাকে এক প্ল্যাটফর্মে যুক্ত করার ডিজিটাল উদ্যোগ।",
-  twitterImage: "https://our-puthia-app.vercel.app/puthia_official_full_logo.jpg",
-  canonicalUrl: typeof window !== "undefined" ? window.location.origin : "https://our-puthia-app.vercel.app",
+  twitterImage: "https://ourputhia.com/puthia_official_full_logo.jpg",
+  canonicalUrl: typeof window !== "undefined" ? window.location.origin : "https://ourputhia.com",
   robotsIndex: true,
   robotsFollow: true,
   authorName: "আমাদের পুঠিয়া ওয়েব টিম",
@@ -31,33 +31,33 @@ export const DEFAULT_SEO_SETTINGS: SeoSettings = {
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://our-puthia-app.vercel.app/#organization",
+        "@id": "https://ourputhia.com/#organization",
         "name": "আমাদের পুঠিয়া",
-        "url": "https://our-puthia-app.vercel.app/",
+        "url": "https://ourputhia.com/",
         "logo": {
           "@type": "ImageObject",
-          "url": "https://our-puthia-app.vercel.app/puthia_official_full_logo.jpg"
+          "url": "https://ourputhia.com/puthia_official_full_logo.jpg"
         }
       },
       {
         "@type": "WebSite",
-        "@id": "https://our-puthia-app.vercel.app/#website",
-        "url": "https://our-puthia-app.vercel.app/",
+        "@id": "https://ourputhia.com/#website",
+        "url": "https://ourputhia.com/",
         "name": "আমাদের পুঠিয়া",
         "description": "পুঠিয়া উপজেলার সকল ডিজিটাল তথ্য ও নাগরিক সেবা হাব",
         "inLanguage": "bn-BD",
         "publisher": {
-          "@id": "https://our-puthia-app.vercel.app/#organization"
+          "@id": "https://ourputhia.com/#organization"
         },
         "potentialAction": {
           "@type": "SearchAction",
-          "target": "https://our-puthia-app.vercel.app/?search={search_term_string}",
+          "target": "https://ourputhia.com/?search={search_term_string}",
           "query-input": "required name=search_term_string"
         }
       },
       {
         "@type": "AdministrativeArea",
-        "@id": "https://our-puthia-app.vercel.app/#puthia-upazila",
+        "@id": "https://ourputhia.com/#puthia-upazila",
         "name": "পুঠিয়া উপজেলা (Puthia Upazila)",
         "alternateName": ["Puthia Rajbari", "পুঠিয়া রাজবাড়ী"],
         "description": "রাজশাহী জেলার ঐতিহাসিক ও ঐতিহ্যবাহী উপজেলা পুঠিয়া, যা মহারানী হেমন্তকুমারী ও শিব মন্দিরের জন্য বিখ্যাত।",

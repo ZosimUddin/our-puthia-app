@@ -666,7 +666,7 @@ const AdminSettings: React.FC = () => {
                         নিরাপত্তা নোট:
                       </p>
                       <p className="text-amber-800 leading-relaxed">
-                        ইমেইলে স্বয়ংক্রিয়ভাবে আপনার সাইটের নিরাপদ লিঙ্ক <code>https://our-puthia-app.vercel.app</code> সংযুক্ত থাকে এবং নিরাপত্তার স্বার্থে নির্ধারিত সময় পর লিঙ্কটি মেয়াদোত্তীর্ণ হবে।
+                        ইমেইলে স্বয়ংক্রিয়ভাবে আপনার সাইটের নিরাপদ লিঙ্ক <code>https://ourputhia.com</code> সংযুক্ত থাকে এবং নিরাপত্তার স্বার্থে নির্ধারিত সময় পর লিঙ্কটি মেয়াদোত্তীর্ণ হবে।
                       </p>
                     </div>
                   </div>
@@ -899,7 +899,7 @@ const AdminSettings: React.FC = () => {
                           onChange={(e) =>
                             setEmailConfig({ ...emailConfig, websiteUrl: e.target.value })
                           }
-                          placeholder="https://our-puthia-app.vercel.app"
+                          placeholder="https://ourputhia.com"
                           className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
                         />
                       </div>

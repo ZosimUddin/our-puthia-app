@@ -31,6 +31,7 @@ import { Vehicle, VehicleCategory, BookingRequest, VehicleReview } from './types
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { db } from '../../../firebase';
 import { toast } from 'sonner';
+import SEO from '../../../components/SEO';
 
 const toBengaliNumber = (num: number | string): string => {
   const englishToBengaliMap: Record<string, string> = {
@@ -183,6 +184,12 @@ export default function VehicleRentalPage() {
 
   return (
     <div className="min-h-screen bg-[#f8faf9] flex flex-col font-sans">
+      <SEO
+        title="গাড়ি ও রেন্ট-এ-কার সেবা – পুঠিয়া"
+        description="পুঠিয়া উপজেলার ভ্যান, অটো, সিএনজি, নছিমন, পিকআপ, প্রাইভেট কার ও মাইক্রোবাস ভাড়া এবং রুট ভাড়ার তালিকা।"
+        keywords="পুঠিয়া গাড়ি ভাড়া, রেন্ট এ কার, অটো, সিএনজি, মাইক্রোবাস পুঠিয়া"
+        path="/vehicle-rental"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

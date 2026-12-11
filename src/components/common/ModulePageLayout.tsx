@@ -3,10 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ListSkeleton } from './Skeleton';
 import { UnifiedHeroHeader, UnifiedEmptyState } from './UnifiedDesignSystem';
 import { Plus, AlertCircle, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../home/Header';
 import Footer from '../home/Footer';
 import BottomNavigation from '../home/BottomNavigation';
+import SEO from '../SEO';
 
 interface ModulePageLayoutProps {
   title: string;
@@ -27,6 +28,8 @@ interface ModulePageLayoutProps {
   showAddButton?: boolean;
   addButtonLabel?: string;
   addCategory?: "emergency" | "notice" | "tolet" | "blood" | "lostfound" | "complaint" | "event" | "shop";
+  path?: string;
+  jsonLd?: Record<string, any> | Array<Record<string, any>>;
 }
 
 const ModulePageLayout: React.FC<ModulePageLayoutProps> = ({
@@ -47,9 +50,12 @@ const ModulePageLayout: React.FC<ModulePageLayoutProps> = ({
   itemCount,
   showAddButton = false,
   addButtonLabel = "নতুন যুক্ত করুন",
-  addCategory
+  addCategory,
+  path,
+  jsonLd
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [showSearch, setShowSearch] = useState(false);
 
@@ -60,6 +66,13 @@ const ModulePageLayout: React.FC<ModulePageLayoutProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F7FAF8] flex flex-col font-sans w-full max-w-full overflow-x-hidden">
+      <SEO
+        scope="template"
+        title={title}
+        description={subtitle || `${title} – পুঠিয়া উপজেলার সম্পূর্ণ তথ্য ও নাগরিক সেবা।`}
+        path={path || location.pathname}
+        jsonLd={jsonLd}
+      />
       <Header />
       
       <main className="flex-1 pb-32">

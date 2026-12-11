@@ -16,6 +16,7 @@ import Header from '../../../components/home/Header';
 import Footer from '../../../components/home/Footer';
 import BottomNavigation from '../../../components/home/BottomNavigation';
 import { useAuth } from '../../../contexts/AuthContext';
+import SEO from '../../../components/SEO';
 import toast from 'react-hot-toast';
 
 // Mock data fallback if database is empty
@@ -268,6 +269,13 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
 
   return (
     <div className={`min-h-screen bg-slate-50 flex flex-col font-sans w-full max-w-full overflow-x-hidden ${isEmbed ? 'pt-8' : ''}`}>
+      {!isEmbed && (
+        <SEO
+          title="ছবি গ্যালারি - আমাদের পুঠিয়া"
+          description="পুঠিয়ার ঐতিহ্য, প্রকৃতি, অনুষ্ঠান ও স্মরণীয় মুহূর্তের ছবির সংগ্রহশালা।"
+          path="/photo-gallery"
+        />
+      )}
       {!isEmbed && <Header />}
       {/* Hero Section */}
       {!isEmbed && (
@@ -484,7 +492,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                 <Link to={`/photo-gallery/${mostViewedAlbum.id}`}>
                   <motion.div whileHover={{ y: -5 }} className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-100 flex flex-col sm:flex-row h-full sm:h-48 group">
                     <div className="w-full sm:w-1/3 h-48 sm:h-full relative overflow-hidden bg-slate-100 shrink-0">
-                      <img src={mostViewedAlbum.coverImage} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      <img src={mostViewedAlbum.coverImage} alt={mostViewedAlbum.title || 'জনপ্রিয় ফটো অ্যালবাম'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent sm:bg-gradient-to-r" />
                       <div className="absolute top-4 left-4 bg-rose-500 text-white px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest shadow-sm">
                         Trending
@@ -684,7 +692,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                     <div className="flex gap-2 overflow-x-auto pt-2 pb-1 scrollbar-none">
                       {imageFiles.map((img, idx) => (
                         <div key={idx} className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-                          <img src={img} className="w-full h-full object-cover" />
+                          <img src={img} alt={`আপলোডকৃত ছবির প্রিভিউ ${idx + 1}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => setImageFiles(imageFiles.filter((_, i) => i !== idx))}

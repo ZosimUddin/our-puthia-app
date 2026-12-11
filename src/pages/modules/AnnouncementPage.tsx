@@ -101,6 +101,7 @@ export default function AnnouncementPage() {
       <SEO 
         title="কমিউনিটি নোটিশ ও ঘোষণা - আমাদের পুঠিয়া"
         description="পুঠিয়া উপজেলার সামাজিক, সাংস্কৃতিক, শিক্ষামূলক ও ধর্মীয় গুরুত্বপূর্ণ নোটিশ ও ঘোষণা।"
+        path="/announcements"
       />
 
       <Header />

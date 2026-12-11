@@ -11,6 +11,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
+import SEO from '../../components/SEO';
 
 const UNION_DETAILS_FALLBACK: Record<string, any> = {
   "1": {
@@ -160,8 +161,37 @@ const UnionDetailsPage: React.FC = () => {
     { id: "map", label: "মানচিত্র", icon: <MapIcon size={16} /> },
   ];
 
+  const unionPath = id ? `/unions/${id}` : '/unions';
+  const unionUrl = `https://ourputhia.com${unionPath}`;
+  const unionJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোমপেজ', item: 'https://ourputhia.com/' },
+          { '@type': 'ListItem', position: 2, name: 'ইউনিয়ন তথ্য', item: 'https://ourputhia.com/unions' },
+          { '@type': 'ListItem', position: 3, name: union.name, item: unionUrl },
+        ],
+      },
+      {
+        '@type': 'AdministrativeArea',
+        '@id': `${unionUrl}#union`,
+        name: union.name,
+        description: union.about || `${union.name} – পুঠিয়া উপজেলা, রাজশাহী।`,
+        url: unionUrl,
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-slate-50/50 font-sans flex flex-col w-full max-w-full overflow-x-hidden">
+      <SEO
+        title={`${union.name} – পুঠিয়া উপজেলা`}
+        description={union.about || `পুঠিয়া উপজেলার ${union.name} সম্পর্কিত পরিচিতি, চেয়ারম্যান ও সচিবের তথ্য, জরুরি নম্বর ও পরিসংখ্যান।`}
+        path={unionPath}
+        jsonLd={unionJsonLd}
+      />
       {/* Page Header */}
       <div className="bg-white sticky top-0 z-30 shadow-sm border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-4">

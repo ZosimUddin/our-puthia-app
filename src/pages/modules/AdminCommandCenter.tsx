@@ -6,6 +6,7 @@ import {
   AlertTriangle, Search, ActivitySquare, BadgeCheck, X, Menu,
   Trophy
 } from "lucide-react";
+import SEO from "../../components/SEO";
 
 export default function AdminCommandCenter() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -45,6 +46,7 @@ export default function AdminCommandCenter() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex overflow-hidden font-sans">
+      <SEO title="অ্যাডমিন কমান্ড সেন্টার" path="/admin/command-center" noIndex={true} />
       {/* Sidebar */}
       <aside className={`bg-slate-900 text-slate-300 w-64 flex-shrink-0 border-r border-slate-800 transition-all duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full absolute h-full z-20'} lg:relative lg:translate-x-0 flex flex-col`}>
         <div className="p-4 bg-slate-950 flex items-center justify-between border-b border-slate-800">

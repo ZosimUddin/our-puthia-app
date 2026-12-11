@@ -6,6 +6,11 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import ogPreviewHandler from "./api/og-preview.ts";
+import { getFirebaseAdminStatus } from "./server/firebaseAdmin.ts";
+import {
+  handleNotificationDispatch,
+  handleAdminNotificationBroadcast,
+} from "./server/notificationRoutes.ts";
 
 dotenv.config();
 
@@ -119,6 +124,8 @@ async function startServer() {
     const origin = req.headers.origin;
     if (origin) {
       if (
+        origin === "https://ourputhia.com" ||
+        origin === "https://www.ourputhia.com" ||
         origin === "https://our-puthia-app.vercel.app" ||
         origin.match(/^https:\/\/our-puthia-app-[a-z0-9_-]+\.vercel\.app$/) ||
         origin.startsWith("http://localhost:") ||
@@ -141,7 +148,7 @@ async function startServer() {
     res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://*.google.com https://*.aistudio.google.com https://aistudio.google.com https://*.run.app; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.openstreetmap.org https://*.google.com https://*.googleapis.com https://*.gstatic.com https://firebasestorage.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://api.open-meteo.com https://*.openstreetmap.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.firebase.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"
+      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://*.google.com https://*.aistudio.google.com https://aistudio.google.com https://*.run.app; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.openstreetmap.org https://*.google.com https://*.googleapis.com https://*.gstatic.com https://firebasestorage.googleapis.com https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://api.open-meteo.com https://*.openstreetmap.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.firebase.com https://www.googletagmanager.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"
     );
 
     next();
@@ -179,16 +186,76 @@ async function startServer() {
   // Social Media SEO Dynamic Open Graph & Twitter Card Preview Endpoint
   app.get("/api/og-preview", (req, res) => ogPreviewHandler(req, res));
 
-  // Social Crawler Rewrite Route for /news/:id (mirrors Vercel rewrite configuration)
+  // Social Crawler Rewrite Routes (mirrors Vercel rewrite configuration)
   const SOCIAL_CRAWLER_REGEX = /facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|LinkedInBot|Discordbot|SkypeUriPreview/i;
-  app.get("/news/:id", (req, res, next) => {
-    const userAgent = (req.headers["user-agent"] as string) || "";
-    if (SOCIAL_CRAWLER_REGEX.test(userAgent)) {
-      req.query.id = req.params.id;
-      return ogPreviewHandler(req, res);
-    }
-    next();
-  });
+  const forwardToOgPreview = (
+    handler: (req: express.Request) => Record<string, string | undefined>
+  ) => {
+    return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      const userAgent = (req.headers["user-agent"] as string) || "";
+      if (SOCIAL_CRAWLER_REGEX.test(userAgent)) {
+        Object.assign(req.query, handler(req));
+        return ogPreviewHandler(req, res);
+      }
+      next();
+    };
+  };
+
+  app.get("/news/:id", forwardToOgPreview((req) => ({ type: "news", id: req.params.id })));
+  app.get("/service/:serviceKey/:id", forwardToOgPreview((req) => ({ type: "service", serviceKey: req.params.serviceKey, id: req.params.id })));
+  app.get("/service/:serviceKey", forwardToOgPreview((req) => ({ type: "service", serviceKey: req.params.serviceKey })));
+  app.get("/photo-gallery/:id", forwardToOgPreview((req) => ({ type: "album", id: req.params.id })));
+  app.get("/important-places/:id", forwardToOgPreview((req) => ({ type: "place", id: req.params.id })));
+  app.get("/unions/:id", forwardToOgPreview((req) => ({ type: "union", id: req.params.id })));
+  app.get("/profile/:id", forwardToOgPreview((req) => ({ type: "profile", id: req.params.id })));
+  app.get("/citizen/:id", forwardToOgPreview((req) => ({ type: "profile", id: req.params.id, routePrefix: "citizen" })));
+  app.get("/football/matches/:id", forwardToOgPreview((req) => ({ type: "football-match", id: req.params.id })));
+  app.get("/football/tournaments/:id", forwardToOgPreview((req) => ({ type: "football-tournament", id: req.params.id })));
+  app.get("/football/posters/:id", forwardToOgPreview((req) => ({ type: "football-poster", id: req.params.id })));
+  app.get(
+    [
+      "/services",
+      "/history",
+      "/tourism",
+      "/photo-gallery",
+      "/video-gallery",
+      "/media-gallery",
+      "/jobs",
+      "/marketplace",
+      "/football",
+      "/news",
+      "/notice",
+      "/unions",
+      "/important-places",
+      "/upazila-intro",
+      "/medicines",
+      "/weather",
+      "/vehicle-rental",
+      "/smart-map",
+      "/faq",
+      "/download",
+      "/events",
+      "/doctors",
+      "/hospitals",
+      "/hospital",
+      "/cultural-events",
+      "/announcements",
+      "/about",
+      "/contact",
+      "/bus",
+      "/transport",
+      "/finance",
+      "/blood-donation",
+      "/reels",
+      "/football/live",
+      "/football/matches",
+      "/football/tournaments",
+      "/football/standings",
+      "/football/posters",
+      "/football/results",
+    ],
+    forwardToOgPreview((req) => ({ type: "page", path: req.path }))
+  );
 
   // Production-Ready FCM Dispatch API Endpoint
   app.post("/api/fcm/send", checkFirestoreRateLimit, async (req, res) => {
@@ -1071,16 +1138,41 @@ ${contextString}`;
     }
   });
 
-  // Vite Integration
+  // Phase 1D: Secure Notification Dispatch & Admin Broadcast Endpoints
+  app.post("/api/notifications/dispatch", async (req, res) => {
+    await handleNotificationDispatch(req, res);
+  });
+
+  app.post("/api/admin/notifications/broadcast", async (req, res) => {
+    await handleAdminNotificationBroadcast(req, res);
+  });
+
+  // Vite Integration (non-blocking startup so port 3000 binds immediately for health checks)
   if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { 
+    const disableHmr = process.env.DISABLE_HMR === "true" || Boolean(process.env.CONTROL_PLANE_PORT);
+    let viteInstance: Awaited<ReturnType<typeof createViteServer>> | null = null;
+    const viteReadyPromise = createViteServer({
+      server: {
         middlewareMode: true,
-        hmr: process.env.DISABLE_HMR === "true" ? false : { port: 24679 },
+        hmr: disableHmr ? false : undefined,
       },
       appType: "spa",
+    }).then((v) => {
+      viteInstance = v;
+      return v;
+    }).catch((err) => {
+      console.error("Failed to initialize Vite dev middleware:", err);
+      throw err;
     });
-    app.use(vite.middlewares);
+
+    app.use(async (req, res, next) => {
+      try {
+        const v = viteInstance || (await viteReadyPromise);
+        v.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath, {
@@ -1116,6 +1208,12 @@ ${contextString}`;
     console.log(`Server running on port ${PORT}`);
     console.log(`  ➜  Local:   http://localhost:${PORT}/`);
     console.log(`  ➜  Network: http://0.0.0.0:${PORT}/`);
+    if (process.env.NODE_ENV !== "production") {
+      const adminStatus = getFirebaseAdminStatus();
+      if (!adminStatus.configured && adminStatus.diagnosticMessage) {
+        console.info(adminStatus.diagnosticMessage);
+      }
+    }
   });
 
   let retryCount = 0;

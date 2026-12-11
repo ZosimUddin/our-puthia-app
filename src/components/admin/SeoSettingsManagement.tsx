@@ -155,7 +155,7 @@ export const SeoSettingsManagement: React.FC = () => {
 
   // Copy HTML Meta Tags
   const handleCopyMetaHtml = () => {
-    const canonical = settings.canonicalUrl || (typeof window !== "undefined" ? window.location.origin : "https://amaderputhia.gov.bd");
+    const canonical = settings.canonicalUrl || (typeof window !== "undefined" ? window.location.origin : "https://ourputhia.com");
     const snippet = `<!-- Primary Meta Tags -->
 <title>${settings.seoTitle || "আমাদের পুঠিয়া"}</title>
 <meta name="title" content="${settings.seoTitle || ""}" />
@@ -384,7 +384,7 @@ ${settings.googleSearchConsole ? `<meta name="google-site-verification" content=
                     </div>
                     <div>
                       <div className="text-xs font-semibold text-slate-800">আমাদের পুঠিয়া</div>
-                      <div className="text-[11px] text-slate-500">{settings.canonicalUrl || "https://amaderputhia.gov.bd"}</div>
+                      <div className="text-[11px] text-slate-500">{settings.canonicalUrl || "https://ourputhia.com"}</div>
                     </div>
                   </div>
                   <h4 className="text-base font-medium text-[#1a0dab] hover:underline cursor-pointer line-clamp-1">
@@ -405,7 +405,7 @@ ${settings.googleSearchConsole ? `<meta name="google-site-verification" content=
                     </div>
                     <div className="truncate">
                       <div className="text-[11px] font-bold text-slate-800 truncate">আমাদের পুঠিয়া (Amader Puthia)</div>
-                      <div className="text-[10px] text-slate-400 truncate">{settings.canonicalUrl || "https://amaderputhia.gov.bd"}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{settings.canonicalUrl || "https://ourputhia.com"}</div>
                     </div>
                   </div>
                   <h4 className="text-sm font-semibold text-[#1a0dab] line-clamp-2 leading-snug">
@@ -443,7 +443,7 @@ ${settings.googleSearchConsole ? `<meta name="google-site-verification" content=
                   </div>
                   <div className="p-3.5 bg-slate-50/90 border-t border-slate-100">
                     <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      {(settings.canonicalUrl || "AMADERPUTHIA.GOV.BD").replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      {(settings.canonicalUrl || "OURPUTHIA.COM").replace(/^https?:\/\//, "").replace(/\/$/, "")}
                     </div>
                     <h5 className="text-xs font-bold text-slate-900 mt-0.5 line-clamp-1">
                       {settings.ogTitle || settings.seoTitle || "আমাদের পুঠিয়া - রাজকীয় ইতিহাস ও ডিজিটাল ডায়েরি"}
@@ -474,7 +474,7 @@ ${settings.googleSearchConsole ? `<meta name="google-site-verification" content=
                   </div>
                   <div className="p-3 bg-zinc-900">
                     <div className="text-[10px] text-zinc-400 font-medium truncate">
-                      {(settings.canonicalUrl || "amaderputhia.gov.bd").replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      {(settings.canonicalUrl || "ourputhia.com").replace(/^https?:\/\//, "").replace(/\/$/, "")}
                     </div>
                     <h5 className="text-xs font-bold text-zinc-100 mt-0.5 line-clamp-1">
                       {settings.twitterTitle || settings.seoTitle || "আমাদের পুঠিয়া - রাজকীয় ইতিহাস"}
@@ -704,7 +704,7 @@ ${settings.googleSearchConsole ? `<meta name="google-site-verification" content=
                   type="text"
                   value={settings.canonicalUrl || ""}
                   onChange={(e) => setSettings({ ...settings, canonicalUrl: e.target.value })}
-                  placeholder="https://amaderputhia.gov.bd"
+                  placeholder="https://ourputhia.com"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:bg-white focus:border-slate-900 transition-all outline-none"
                 />
               </div>

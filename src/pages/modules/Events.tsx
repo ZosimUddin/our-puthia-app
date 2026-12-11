@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import ModulePageLayout from '../../components/common/ModulePageLayout';
+import { buildEventListSchema } from '../../utils/seoHelpers';
 import { 
   Calendar, MapPin, Clock, Users, X, Edit, Trash2, Plus, Sparkles, Image as ImageIcon 
 } from 'lucide-react';
@@ -169,6 +170,8 @@ const Events: React.FC = () => {
       activeFilter={activeFilter}
       onFilterChange={setActiveFilter}
       itemCount={filteredItems.length}
+      path="/events"
+      jsonLd={buildEventListSchema(filteredItems, '/events', 'ইভেন্ট গ্যালারি – পুঠিয়া উপজেলা')}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {filteredItems.map((item) => (

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Trophy, Calendar, MapPin, ArrowLeft, Layers, Users } from 'lucide-react';
 import { FootballTournament } from '../../types/football';
 import { subscribeTournaments } from '../../services/footballService';
 import SEO from '../../components/SEO';
+import { buildSportsEventListSchema } from '../../utils/seoHelpers';
 
 export const FootballPublicTournaments: React.FC = () => {
+  const location = useLocation();
   const [tournaments, setTournaments] = useState<FootballTournament[]>([]);
 
   useEffect(() => {
@@ -18,6 +20,12 @@ export const FootballPublicTournaments: React.FC = () => {
       <SEO
         title="ফুটবল টুর্নামেন্ট তালিকা — আমাদের পুঠিয়া"
         description="পুঠিয়া উপজেলার সকল ফুটবল টুর্নামেন্টের বিবরণ, ফরম্যাট, নিয়মাবলী ও আয়োজক।"
+        path={location.pathname}
+        jsonLd={buildSportsEventListSchema(
+          tournaments,
+          location.pathname,
+          'ফুটবল টুর্নামেন্ট তালিকা — আমাদের পুঠিয়া'
+        )}
       />
 
       <div className="bg-[#0B7A3B] text-white py-8 px-4">

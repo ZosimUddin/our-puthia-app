@@ -200,7 +200,7 @@ export const LatestUpdatesTabsSection = memo(() => {
                     >
                       {item.imageUrl ? (
                         <div className="w-full sm:w-24 h-32 sm:h-24 rounded-2xl overflow-hidden shrink-0 border border-emerald-50">
-                          <img src={item.imageUrl} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                          <img src={item.imageUrl} alt={item.title || 'সাম্প্রতিক আপডেটের ছবি'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                         </div>
                       ) : (
                         <div className={`w-full sm:w-24 h-24 rounded-2xl flex items-center justify-center shrink-0 border border-emerald-50 ${TABS.find(t => t.id === activeTab)?.bg || 'bg-emerald-50'}`}>

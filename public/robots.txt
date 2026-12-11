@@ -7,5 +7,15 @@ Allow: /profile/*
 # Disallow internal API proxies to optimize crawl budget
 Disallow: /api/
 
+# Disallow administrative and private dashboard routes (preserve /admin-chat and public routes)
+Disallow: /admin/
+Disallow: /admin$
+Disallow: /super-admin/
+Disallow: /super-admin$
+Disallow: /superadmin/
+Disallow: /superadmin$
+Disallow: /dashboard/
+Disallow: /dashboard$
+
 # Production Sitemap
-Sitemap: https://our-puthia-app.vercel.app/sitemap.xml
+Sitemap: https://ourputhia.com/sitemap.xml

@@ -12,6 +12,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -167,6 +168,11 @@ export const LiveSupportPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="লাইভ সাপোর্ট ও হেল্পডেস্ক - আমাদের পুঠিয়া"
+        description="পুঠিয়া ডিজিটাল সেবা প্ল্যাটফর্মের ২৪/৭ লাইভ সাপোর্ট, হেল্পলাইন ও নাগরিক সহায়তা কেন্দ্র।"
+        path="/live-support"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

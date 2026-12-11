@@ -11,6 +11,7 @@ import { MapContainer, TileLayer, Marker as LeafletMarker, Popup as LeafletPopup
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { APIProvider, Map as GoogleMap, AdvancedMarker, Pin, InfoWindow, useMap as useGoogleMap } from '@vis.gl/react-google-maps';
+import SEO from '../../components/SEO';
 
 // Google Maps API Key resolution
 const GOOGLE_MAPS_KEY =
@@ -467,6 +468,12 @@ export default function SmartMapPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+      <SEO
+        title="পুঠিয়া স্মার্ট ম্যাপ – নিকটস্থ প্রতিষ্ঠান ও লোকেশন"
+        description="পুঠিয়া উপজেলার হাসপাতাল, শিক্ষা প্রতিষ্ঠান, সরকারি অফিস, থানা, ব্যাংক ও জরুরি স্থানের ইন্টারেক্টিভ ডিজিটাল মানচিত্র।"
+        keywords="পুঠিয়া ম্যাপ, স্মার্ট ম্যাপ, পুঠিয়া লোকেশন, মানচিত্র"
+        path="/smart-map"
+      />
       
       {/* Dynamic Header */}
       <header className="sticky top-0 bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 text-white z-40 px-4 py-4 shadow-md">

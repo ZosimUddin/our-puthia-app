@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 // @ts-ignore
 import templeBg from "../assets/images/puthia_temple_bg_1783616072369.jpg";
 import { addContactMessage } from '../api';
+import SEO from '../components/SEO';
 
 const Contact: React.FC = () => {
   const navigate = useNavigate();
@@ -59,6 +60,12 @@ const Contact: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#f2fcf9] via-[#f7fcfb] to-[#eaf5f2] flex flex-col p-4 relative overflow-y-auto select-none font-sans">
+      <SEO
+        title="যোগাযোগ ও সাহায্য কেন্দ্র – আমাদের পুঠিয়া"
+        description="আমাদের পুঠিয়া টিমের সাথে যোগাযোগ করুন, পরামর্শ দিন অথবা যেকোনো সহায়তার জন্য বার্তা পাঠান।"
+        keywords="যোগাযোগ, আমাদের পুঠিয়া, হেল্পলাইন, পুঠিয়া"
+        path="/contact"
+      />
       
       {/* Background watermark */}
       <div 

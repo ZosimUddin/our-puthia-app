@@ -140,6 +140,7 @@ export default function DownloadAppPage() {
       <SEO 
         title="আমাদের পুঠিয়া অ্যাপ ডাউনলোড - Official Android App"
         description="আমাদের পুঠিয়া অফিসিয়াল মোবাইল অ্যাপ ডাউনলোড করুন। রক্তদান, ডাক্তার, জরুরি সেবা ও উপজেলার সকল তথ্য সহজে হাতের মুঠোয়।"
+        path="/download"
       />
 
       {/* Sticky Top Bar matching Baraigram Screenshot */}
@@ -240,7 +241,7 @@ export default function DownloadAppPage() {
         <div className="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-4 text-[#78350f] text-xs sm:text-[13px] leading-relaxed shadow-xs flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
-            অ্যাপটি এখনো Google Play Store-এ আসেনি, তাই ইনস্টলের সময় ফোন কয়েকটি <strong>সতর্কবার্তা</strong> দেখাবে। এটা স্বাভাবিক — Play Store-এর বাইরের সব অ্যাপেই এমন দেখায়। অ্যাপটি আমাদের পুঠিয়া টিমের নিজের তৈরি ও নিরাপদ; শুধু <strong>our-puthia-app.vercel.app</strong> থেকেই নামাবেন, অন্য কোথাও থেকে নয়।
+            অ্যাপটি এখনো Google Play Store-এ আসেনি, তাই ইনস্টলের সময় ফোন কয়েকটি <strong>সতর্কবার্তা</strong> দেখাবে। এটা স্বাভাবিক — Play Store-এর বাইরের সব অ্যাপেই এমন দেখায়। অ্যাপটি আমাদের পুঠিয়া টিমের নিজের তৈরি ও নিরাপদ; শুধু <strong>ourputhia.com</strong> থেকেই নামাবেন, অন্য কোথাও থেকে নয়।
           </div>
         </div>
 
@@ -510,7 +511,7 @@ export default function DownloadAppPage() {
           <div className="flex items-start gap-2.5">
             <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
             <p>
-              <strong>সাবধান:</strong> WhatsApp/Facebook-এ কেউ “আমাদের পুঠিয়া অ্যাপ” ফাইল পাঠালে সেটি ইনস্টল করবেন না — সবসময় <strong>our-puthia-app.vercel.app/download</strong> থেকে নামান।
+              <strong>সাবধান:</strong> WhatsApp/Facebook-এ কেউ “আমাদের পুঠিয়া অ্যাপ” ফাইল পাঠালে সেটি ইনস্টল করবেন না — সবসময় <strong>ourputhia.com/download</strong> থেকে নামান।
             </p>
           </div>
           <div className="pt-2 border-t border-slate-100 text-[10px] text-slate-400 font-mono break-all">

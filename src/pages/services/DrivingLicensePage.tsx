@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Car, CheckCircle, ExternalLink, HelpCircle, ChevronDown, ChevronUp, AlertCircle, Info, FileText, FileBadge, RefreshCw, Calculator, FileCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
+import { buildFaqPageSchema } from '../../utils/seoHelpers';
 
 export default function DrivingLicensePage() {
   const navigate = useNavigate();
@@ -32,6 +34,13 @@ export default function DrivingLicensePage() {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] pb-20 font-sans">
+      <SEO
+        title="ড্রাইভিং লাইসেন্স সেবা ও গাইড"
+        description="BRTA লার্নার ড্রাইভিং লাইসেন্স, স্মার্ট কার্ড, নবায়ন, পরীক্ষা ও ফি সংক্রান্ত সম্পূর্ণ নির্দেশিকা।"
+        keywords="ড্রাইভিং লাইসেন্স, BRTA, বিআরটিএ, পুঠিয়া"
+        path="/services/driving-license"
+        jsonLd={buildFaqPageSchema(faqs) || undefined}
+      />
       {/* Header */}
       <div className="bg-[#ea580c] px-4 pt-4 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>

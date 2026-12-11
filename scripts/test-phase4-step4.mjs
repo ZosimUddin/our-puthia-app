@@ -10,7 +10,7 @@ console.log("   PHASE 4, STEP 4.4: JOBPOSTING & PRODUCT SCHEMA TEST SUITE");
 console.log("========================================================");
 
 let passedCount = 0;
-const totalTests = 18;
+const totalTests = 19;
 
 const mockJobConfig = { id: 'job', title: 'চাকরির খবর', collectionName: 'jobs', icon: '💼', subtitle: '', fieldsSchema: { nameKey: 'title' } };
 const mockProductConfig = { id: 'marketplace', title: 'মার্কেটপ্লেস', collectionName: 'products', icon: '🛒', subtitle: '', fieldsSchema: { nameKey: 'title' } };
@@ -185,6 +185,27 @@ try {
   }
 } catch (e) {
   console.error("[Job Test 8] ❌ FAIL: Exception", e);
+}
+
+// JobPosting Test 9: Employer passed via companyName (servicesConfig.ts job addFormFields)
+try {
+  const companyNameJob = {
+    title: 'সেলস এক্সিকিউটিভ',
+    description: 'পুঠিয়া বাজারে শোরুমে কাজ করার সুযোগ।',
+    companyName: 'পুঠিয়া মডার্ন ইলেকট্রনিক্স',
+    createdAt: '2026-08-15T00:00:00.000Z'
+  };
+  const res = getServiceItemDetailSchema(mockJobConfig, companyNameJob, 'job9');
+  const jobSchema = res['@graph'].find((g) => g['@type'] === 'JobPosting');
+
+  if (jobSchema && jobSchema.hiringOrganization?.name === 'পুঠিয়া মডার্ন ইলেকট্রনিক্স') {
+    console.log("[Job Test 9] ✅ PASS: Job using companyName generates valid JobPosting hiringOrganization");
+    passedCount++;
+  } else {
+    console.error("[Job Test 9] ❌ FAIL: companyName mapping failed", jobSchema);
+  }
+} catch (e) {
+  console.error("[Job Test 9] ❌ FAIL: Exception", e);
 }
 
 // Product Test 1: Valid product with numeric price

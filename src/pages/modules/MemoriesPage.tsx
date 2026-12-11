@@ -13,6 +13,8 @@ export default function MemoriesPage() {
       <SEO
         title="স্মৃতি ও টাইমলাইন (Memories) | পুঠিয়া উপজেলা পোর্টাল ও আড্ডা"
         description="পুঠিয়া আড্ডায় আপনার বিগত বছরগুলোর মধুর স্মৃতি, ফটো ও স্টোরি ফিরে দেখুন এবং বন্ধুদের সাথে উদযাপন করুন।"
+        path="/memories"
+        noIndex={true}
       />
 
       <Header />

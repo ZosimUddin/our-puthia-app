@@ -423,8 +423,8 @@ export const CitizenNews = ({ onGoBack }: { onGoBack: () => void }) => {
 
       {/* News Detail Lightbox Modal */}
       {selectedNews && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9999] flex items-center justify-center p-4 animate-fade-in" onClick={() => setSelectedNews(null)}>
-          <div className="bg-white rounded-[28px] max-w-lg w-full overflow-hidden shadow-2xl border border-gray-50 animate-scale-up" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/75 z-[9999] flex items-center justify-center p-4 animate-fade-in" onClick={() => setSelectedNews(null)}>
+          <div className="bg-white dark:bg-slate-900 rounded-[28px] max-w-lg w-full overflow-hidden shadow-2xl border border-gray-100 dark:border-slate-800 animate-scale-up" onClick={e => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="relative p-6 pb-4 bg-gradient-to-r from-teal-900 to-slate-900 text-white">
               <button 

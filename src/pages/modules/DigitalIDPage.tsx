@@ -14,6 +14,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -150,6 +151,12 @@ export const DigitalIDPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="ডিজিটাল নাগরিক আইডি কার্ড – পুঠিয়া"
+        description="আমাদের পুঠিয়া ডিজিটাল নাগরিক আইডি কার্ড তৈরি, QR কোড যাচাই ও প্রিন্ট করুন।"
+        keywords="ডিজিটাল আইডি কার্ড, পুঠিয়া নাগরিক আইডি, QR ভেরিফিকেশন"
+        path="/digital-id"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

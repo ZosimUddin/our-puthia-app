@@ -16,6 +16,17 @@ interface PostVideoPlayerProps {
   aspectRatio?: '16/9' | '4/3' | '1/1' | 'auto';
 }
 
+const RELIABLE_SAMPLE_VIDEO = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+
+// Helper to sanitize video URLs and detect broken sample hosts
+export function sanitizeVideoUrl(url: string): string {
+  if (!url) return RELIABLE_SAMPLE_VIDEO;
+  if (url.includes('sample-videos.com') || url.includes('mixkit.co')) {
+    return RELIABLE_SAMPLE_VIDEO;
+  }
+  return url;
+}
+
 // Helper to extract YouTube ID
 export function getYoutubeVideoId(url: string): string | null {
   if (!url) return null;
@@ -63,17 +74,21 @@ export function PostVideoPlayer({
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Check if it's YouTube
-  const youtubeId = getYoutubeVideoId(src);
+  const sanitizedSrc = sanitizeVideoUrl(src);
+  const youtubeId = getYoutubeVideoId(sanitizedSrc);
   const [isYoutubePlaying, setIsYoutubePlaying] = useState(false);
 
   // States for HTML5 Video
-  const [videoSrc, setVideoSrc] = useState(src);
+  const [videoSrc, setVideoSrc] = useState(sanitizedSrc);
+  const [hasTriedFallback, setHasTriedFallback] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
   // Sync state if src prop changes
   useEffect(() => {
-    setVideoSrc(src);
+    const cleaned = sanitizeVideoUrl(src);
+    setVideoSrc(cleaned);
     setHasError(false);
+    setHasTriedFallback(false);
   }, [src]);
   const [hasStarted, setHasStarted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -365,9 +380,14 @@ export function PostVideoPlayer({
       if (video.error.code === 1) {
         return;
       }
-      console.error(`PostVideoPlayer HTML5 Video Error (Code ${video.error.code}):`, video.error.message || '');
-    } else {
-      console.error("PostVideoPlayer HTML5 Video Error triggered without active MediaError state.");
+    }
+
+    // Try reliable Google CDN fallback sample if video source is unplayable or demuxer failed
+    if (!hasTriedFallback && videoSrc !== RELIABLE_SAMPLE_VIDEO) {
+      setHasTriedFallback(true);
+      setVideoSrc(RELIABLE_SAMPLE_VIDEO);
+      setIsWaiting(false);
+      return;
     }
 
     setHasError(true);

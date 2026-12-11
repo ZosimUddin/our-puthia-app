@@ -16,6 +16,8 @@ export const NotificationCenterPage: React.FC = () => {
       <SEO 
         title="নোটিফিকেশন সেন্টার - পুঠিয়া ডিজিটাল সেবাসমূহ" 
         description="লাইক, কমেন্ট, ফ্রেন্ড রিকুয়েস্ট, মেসেজ, মেনশন, ফলো, গ্রুপ, পেজ, মার্কেটপ্লেস, লাইভ ও স্টোরি সহ সকল নোটিফিকেশন" 
+        path="/notifications"
+        noIndex={true}
       />
 
       {/* Main Header */}

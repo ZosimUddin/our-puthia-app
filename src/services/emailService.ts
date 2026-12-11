@@ -81,7 +81,7 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
   senderEmail: "support@ourputhia.com",
   replyToEmail: "support@ourputhia.com",
   supportEmail: "support@ourputhia.com",
-  websiteUrl: "https://our-puthia-app.vercel.app",
+  websiteUrl: "https://ourputhia.com",
   subjectTemplate: "আমাদের পুঠিয়া পরিবারে আপনাকে স্বাগতম! 💚",
   includeStarBonus: true,
   welcomeBonusStars: 20,
@@ -164,7 +164,7 @@ export function generateWelcomeEmailHtml(data: {
   senderName?: string;
   supportEmail?: string;
 }): string {
-  const appUrl = data.appUrl || "https://our-puthia-app.vercel.app";
+  const appUrl = data.appUrl || "https://ourputhia.com";
   const userName = data.name || "সম্মানিত নাগরিক";
   const senderName = data.senderName || "আমাদের পুঠিয়া টিম";
   const supportEmail = data.supportEmail || "support@ourputhia.com";
@@ -292,7 +292,7 @@ export function generatePasswordResetEmailHtml(data: {
   senderName?: string;
   buttonText?: string;
 }): string {
-  const appUrl = data.appUrl || "https://our-puthia-app.vercel.app";
+  const appUrl = data.appUrl || "https://ourputhia.com";
   const userName = data.name || data.email.split("@")[0] || "ব্যবহারকারী";
   const resetLink = data.resetLink || `${appUrl}/login?reset=true&email=${encodeURIComponent(data.email)}`;
   const senderName = data.senderName || "আমাদের পুঠিয়া টিম";
@@ -407,7 +407,7 @@ export function generateSecurityAlertEmailHtml(data: {
   senderName?: string;
   buttonText?: string;
 }): string {
-  const appUrl = data.appUrl || "https://our-puthia-app.vercel.app";
+  const appUrl = data.appUrl || "https://ourputhia.com";
   const userName = data.name || data.email.split("@")[0] || "ব্যবহারকারী";
   const securityLink = data.securityLink || `${appUrl}/profile`;
   const senderName = data.senderName || "আমাদের পুঠিয়া নিরাপত্তা টিম";
@@ -531,7 +531,7 @@ export function generateProfileReminderEmailHtml(data: {
   senderName?: string;
   buttonText?: string;
 }): string {
-  const appUrl = data.appUrl || "https://our-puthia-app.vercel.app";
+  const appUrl = data.appUrl || "https://ourputhia.com";
   const userName = data.name || data.email.split("@")[0] || "ব্যবহারকারী";
   const profileLink = data.profileLink || `${appUrl}/profile?edit=true`;
   const senderName = data.senderName || "আমাদের পুঠিয়া টিম";
@@ -660,7 +660,7 @@ export function generateAnnouncementEmailHtml(data: {
   senderName?: string;
   buttonText?: string;
 }): string {
-  const appUrl = data.appUrl || "https://our-puthia-app.vercel.app";
+  const appUrl = data.appUrl || "https://ourputhia.com";
   const userName = data.name || data.email.split("@")[0] || "সম্মানিত ব্যবহারকারী";
   const websiteLink = data.websiteLink || appUrl;
   const senderName = data.senderName || "আমাদের পুঠিয়া টিম";
@@ -823,7 +823,7 @@ export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean>
 
     const userName = data.name || "সম্মানিত নাগরিক";
     const subject = config.subjectTemplate || `আমাদের পুঠিয়া পরিবারে আপনাকে স্বাগতম! 💚`;
-    const appUrl = config.websiteUrl || "https://our-puthia-app.vercel.app";
+    const appUrl = config.websiteUrl || "https://ourputhia.com";
 
     const htmlContent = generateWelcomeEmailHtml({
       name: userName,
@@ -914,7 +914,7 @@ export async function sendPasswordResetCustomEmail(data: PasswordResetEmailData)
     }
 
     const userName = data.name || recipientEmail.split("@")[0] || "সম্মানিত ব্যবহারকারী";
-    const appUrl = config.websiteUrl || "https://our-puthia-app.vercel.app";
+    const appUrl = config.websiteUrl || "https://ourputhia.com";
     const subject = config.passwordResetSubject || "আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করুন 🔐";
     const resetLink = data.resetLink || `${appUrl}/login?reset=true&email=${encodeURIComponent(recipientEmail)}`;
 
@@ -1001,7 +1001,7 @@ export async function sendSecurityAlertEmail(data: SecurityAlertEmailData): Prom
     }
 
     const userName = data.name || recipientEmail.split("@")[0] || "সম্মানিত ব্যবহারকারী";
-    const appUrl = config.websiteUrl || "https://our-puthia-app.vercel.app";
+    const appUrl = config.websiteUrl || "https://ourputhia.com";
     const subject = config.securityAlertSubject || "সতর্কতা: আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টে নতুন বা অস্বাভাবিক লগইন কার্যক্রম শনাক্ত করা হয়েছে 🛡️";
     const securityLink = data.securityLink || `${appUrl}/profile`;
     const senderName = "আমাদের পুঠিয়া নিরাপত্তা টিম";
@@ -1099,7 +1099,7 @@ export async function sendProfileReminderEmail(data: ProfileReminderEmailData): 
     }
 
     const userName = data.name || recipientEmail.split("@")[0] || "সম্মানিত ব্যবহারকারী";
-    const appUrl = config.websiteUrl || "https://our-puthia-app.vercel.app";
+    const appUrl = config.websiteUrl || "https://ourputhia.com";
     const subject = config.profileReminderSubject || "আপনার “আমাদের পুঠিয়া” প্রোফাইল সম্পূর্ণ করুন 👤💚";
     const profileLink = data.profileLink || `${appUrl}/profile?edit=true`;
 
@@ -1191,7 +1191,7 @@ export async function sendAnnouncementEmail(data: AnnouncementEmailData): Promis
     }
 
     const userName = data.name || recipientEmail.split("@")[0] || "সম্মানিত ব্যবহারকারী";
-    const appUrl = config.websiteUrl || "https://our-puthia-app.vercel.app";
+    const appUrl = config.websiteUrl || "https://ourputhia.com";
     const subject = `📢 ঘোষণা: ${data.title} — আমাদের পুঠিয়া`;
     const websiteLink = data.websiteLink || appUrl;
     const effectiveDate = data.effectiveDate || new Date().toLocaleDateString("bn-BD");

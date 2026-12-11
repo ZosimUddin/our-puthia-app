@@ -165,7 +165,7 @@ const CommunicationHubSection: React.FC = () => {
                 <div className="relative w-24 sm:w-28 h-20 sm:h-24 min-w-[96px] sm:min-w-[112px] rounded-2xl overflow-hidden bg-slate-100 shrink-0 shadow-xs border border-slate-100">
                   <img 
                     src={news.image} 
-                    alt="" 
+                    alt={news.title || 'পুঠিয়া সংবাদের ছবি'} 
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = '/logo.svg';
                     }}

@@ -12,6 +12,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -123,6 +124,12 @@ export const SafeGuidePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="ডিজিটাল নিরাপত্তা ও সেফ গাইড – পুঠিয়া"
+        description="অনলাইন প্রতারণা থেকে সুরক্ষা, সাইবার নিরাপত্তা পরামর্শ ও জরুরি সতর্কতা নির্দেশিকা।"
+        keywords="সেফ গাইড, সাইবার নিরাপত্তা, প্রতারণা সুরক্ষা, পুঠিয়া"
+        path="/safe-guide"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

@@ -257,7 +257,9 @@ export const AdminNotificationHub: React.FC = () => {
         title,
         message,
         priority,
-        targetAudience: targetAudience === 'donors' || targetAudience === 'business' ? 'all' : targetAudience,
+        targetAudience,
+        deepLink,
+        imageUrl,
         reason: `Push Notification Dispatch (Audience: ${targetAudience}, Link: ${deepLink})`
       });
 
@@ -321,15 +323,15 @@ export const AdminNotificationHub: React.FC = () => {
     const loadingToast = toast.loading('👤 নির্দিষ্ট ইউজারদের নোটিফিকেশন পাঠানো হচ্ছে...');
 
     try {
-      await notificationService.dispatchNotification({
-        recipientId: targetUserId || user?.uid || 'global_user',
+      const dispatched = await notificationService.dispatchNotification({
+        recipientId: targetUserId || user?.uid || '',
         actorId: user?.uid || 'admin_root',
         actorName: userProfile?.name || 'পুঠিয়া এডমিন',
         actorAvatar: userProfile?.photoURL || '',
         type: 'system_notification',
         priority,
         targetId: targetUserId || 'user_notification',
-        targetType: 'user_alert',
+        targetType: 'user',
         title,
         message,
         actionData: {
@@ -337,6 +339,10 @@ export const AdminNotificationHub: React.FC = () => {
           targetUnion: targetUnion !== 'all' ? targetUnion : undefined
         }
       });
+
+      if (!dispatched) {
+        throw new Error('নোটিফিকেশন পাঠানো সম্ভব হয়নি।');
+      }
 
       toast.dismiss(loadingToast);
       toast.success('🎯 ইউজার নোটিফিকেশন সফলভাবে পাঠানো হয়েছে!');

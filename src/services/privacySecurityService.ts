@@ -14,6 +14,7 @@ import {
   orderBy,
   limit 
 } from 'firebase/firestore';
+import { notificationService } from './notificationService';
 
 export interface UserPrivacySettings {
   profileVisibility: 'Public' | 'Friends' | 'OnlyMe';
@@ -581,16 +582,20 @@ export async function cancelAccountDeletion(userId: string): Promise<boolean> {
   }
 }
 
-// Helper: Push Notification document to Firestore
+// Helper: Push Security Notification via secure backend API
 export async function createPrivacyNotification(userId: string, message: string) {
   try {
-    await addDoc(collection(db, 'notifications'), {
-      userId,
-      title: '🔐 সিকিউরিটি ও গোপনীয়তা সতর্কতা',
-      message,
+    await notificationService.dispatchNotification({
+      recipientId: userId,
+      actorId: userId,
+      actorName: 'সিকিউরিটি সিস্টেম',
+      actorAvatar: '',
       type: 'security_alert',
-      isRead: false,
-      createdAt: serverTimestamp()
+      priority: 'critical',
+      targetId: userId,
+      targetType: 'system',
+      title: '🔐 সিকিউরিটি ও গোপনীয়তা সতর্কতা',
+      message
     });
   } catch (e) {
     console.error(e);

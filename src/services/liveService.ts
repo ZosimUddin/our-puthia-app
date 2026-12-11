@@ -18,6 +18,7 @@ import {
   increment 
 } from "firebase/firestore";
 import { db, handleFirestoreError, OperationType } from "../firebase";
+import { notificationService } from "./notificationService";
 import { 
   LiveStream, 
   LiveComment, 
@@ -588,16 +589,18 @@ export const liveService = {
         for (const docSnap of followsSnap.docs) {
           const followerId = docSnap.data().followerId;
           if (followerId && followerId !== hostUid) {
-            const notifRef = doc(collection(db, "notifications"));
-            await setDoc(notifRef, {
-              id: notifRef.id,
-              userId: followerId,
+            await notificationService.dispatchNotification({
+              recipientId: followerId,
+              actorId: hostUid,
+              actorName: hostName,
+              actorAvatar: "",
+              type: "live",
+              priority: "high",
+              targetId: streamId,
+              targetType: "live",
               title: `🔴 ${hostName} এখন Live!`,
               message: title,
-              type: "live",
-              link: `/live/${streamId}`,
-              read: false,
-              createdAt: new Date().toISOString(),
+              actionData: { liveId: streamId, deepLink: `/live/${streamId}` }
             }).catch(() => {});
           }
         }

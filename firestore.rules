@@ -17,28 +17,54 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
-    function isSuperAdmin() {
+    function isNotBlocked() {
       return isSignedIn() && (
-        ('email' in request.auth.token && request.auth.token.email in [
-          'mdzosimuddin31@gmail.com',
-          'mdzosimuddin47@gmail.com',
-          'josimuddinadds@gmail.com'
-        ]) ||
-        (existsUser() && getUserData().get('role', 'user') == 'super_admin')
+        !existsUser() || (
+          getUserData().get('isBlocked', false) != true &&
+          getUserData().get('isBanned', false) != true &&
+          !(getUserData().get('status', 'active') in ['banned', 'suspended', 'blocked'])
+        )
+      );
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && isNotBlocked() && (
+        (
+          'email' in request.auth.token &&
+          request.auth.token.get('email_verified', false) == true &&
+          request.auth.token.email in [
+            'mdzosimuddin31@gmail.com',
+            'mdzosimuddin47@gmail.com',
+            'josimuddinadds@gmail.com'
+          ]
+        ) ||
+        (
+          existsUser() &&
+          getUserData().get('role', 'user') == 'super_admin' &&
+          !(
+            'email' in request.auth.token &&
+            request.auth.token.email in [
+              'mdzosimuddin31@gmail.com',
+              'mdzosimuddin47@gmail.com',
+              'josimuddinadds@gmail.com'
+            ] &&
+            request.auth.token.get('email_verified', false) != true
+          )
+        )
       );
     }
 
     function isAdmin() {
-      return isSignedIn() && (
-        isSuperAdmin() || 
-        (existsUser() && getUserData().get('role', 'user') in ['super_admin', 'admin'])
+      return isSignedIn() && isNotBlocked() && (
+        isSuperAdmin() ||
+        (existsUser() && getUserData().get('role', 'user') == 'admin')
       );
     }
 
     function isStaff() {
-      return isSignedIn() && (
-        isAdmin() || 
-        (existsUser() && getUserData().get('role', 'user') in ['super_admin', 'admin', 'editor', 'staff', 'moderator'])
+      return isSignedIn() && isNotBlocked() && (
+        isAdmin() ||
+        (existsUser() && getUserData().get('role', 'user') in ['editor', 'staff', 'moderator'])
       );
     }
 
@@ -279,10 +305,56 @@ service cloud.firestore {
     // ==========================================
     // 4. CHAT, CONVERSATIONS, CALLS & NOTIFICATIONS
     // ==========================================
+    function isNotificationRecipient() {
+      return isSignedIn() && isNotBlocked() && resource != null && (
+        resource.data.get('userId', '') == request.auth.uid ||
+        resource.data.get('recipientId', '') == request.auth.uid
+      );
+    }
+
+    function isValidNotificationRecipientUpdate() {
+      return resource != null &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'read', 'isRead', 'isPinned', 'isSaved', 'actionStatus', 'updatedAt'
+        ]) &&
+        incoming().get('userId', null) == existing().get('userId', null) &&
+        incoming().get('recipientId', null) == existing().get('recipientId', null) &&
+        incoming().get('actorId', null) == existing().get('actorId', null) &&
+        incoming().get('senderId', null) == existing().get('senderId', null) &&
+        incoming().get('type', null) == existing().get('type', null) &&
+        incoming().get('title', null) == existing().get('title', null) &&
+        incoming().get('message', null) == existing().get('message', null) &&
+        (!('read' in incoming()) || incoming().read is bool) &&
+        (!('isRead' in incoming()) || incoming().isRead is bool) &&
+        (!('isPinned' in incoming()) || incoming().isPinned is bool) &&
+        (!('isSaved' in incoming()) || incoming().isSaved is bool) &&
+        (!('actionStatus' in incoming()) || (
+          incoming().actionStatus is string &&
+          incoming().actionStatus in ['pending', 'accepted', 'declined', 'following']
+        )) &&
+        (!('updatedAt' in incoming()) || (
+          incoming().updatedAt is number ||
+          incoming().updatedAt is timestamp ||
+          (incoming().updatedAt is string && incoming().updatedAt.size() <= 64)
+        ));
+    }
+
     match /notifications/{id} {
-      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isStaff());
-      allow create: if isStaff() || isSignedIn();
-      allow update, delete: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow read: if isSignedIn() && (
+        resource == null ||
+        resource.data.get('userId', '') == request.auth.uid ||
+        resource.data.get('recipientId', '') == request.auth.uid ||
+        isStaff()
+      );
+      allow create: if false;
+      allow update: if resource != null && (
+        isStaff() ||
+        (isNotificationRecipient() && isValidNotificationRecipientUpdate())
+      );
+      allow delete: if resource != null && (
+        isStaff() ||
+        isNotificationRecipient()
+      );
     }
 
     match /conversations/{conversationId} {
@@ -488,7 +560,7 @@ service cloud.firestore {
     }
 
     match /complaints/{id} {
-      allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.get('userId', '') == request.auth.uid || isDocOwner()));
+      allow read: if isStaff() || (isSignedIn() && isDocOwner());
       allow create: if isSignedIn() && (
         incoming().keys().hasAll(['title', 'complainantName', 'description', 'status', 'createdAt']) &&
         incoming().keys().hasOnly([
@@ -499,27 +571,37 @@ service cloud.firestore {
         incoming().description is string && incoming().description.size() <= 5000 &&
         (!('userId' in incoming()) || incoming().userId == request.auth.uid)
       );
-      allow update: if isStaff() || (isSignedIn() && isDocOwner() && incoming().status == existing().status);
+      allow update: if isStaff() || (isSignedIn() && isDocOwner() && incoming() == existing());
       allow delete: if isStaff() || isDocOwner();
     }
 
     match /feedbacks/{id} {
       allow read: if isStaff();
       allow create: if isSignedIn() && (
-        incoming().keys().hasAll(['name', 'rating', 'message', 'createdAt']) &&
+        incoming().keys().hasAll(['name', 'rating', 'message', 'createdAt', 'userId']) &&
         incoming().keys().hasOnly([
           'id', 'name', 'phone', 'rating', 'message',
           'createdAt', '_syncedFromOffline', '_offlineQueuedAt', 'userId'
         ]) &&
+        incoming().userId is string && incoming().userId == request.auth.uid &&
+        incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 200 &&
         incoming().rating is number && incoming().rating >= 1 && incoming().rating <= 5 &&
-        incoming().message is string && incoming().message.size() <= 3000 &&
-        (!('userId' in incoming()) || incoming().userId == request.auth.uid)
+        incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 3000 &&
+        incoming().createdAt is string && incoming().createdAt.size() >= 1 && incoming().createdAt.size() <= 64 &&
+        (!('id' in incoming()) || (isValidId(incoming().id) && incoming().id == id)) &&
+        (!('phone' in incoming()) || (incoming().phone is string && incoming().phone.size() <= 30)) &&
+        (!('_syncedFromOffline' in incoming()) || incoming()._syncedFromOffline is bool) &&
+        (!('_offlineQueuedAt' in incoming()) || (incoming()._offlineQueuedAt is number && incoming()._offlineQueuedAt > 0))
       );
-      allow update, delete: if isStaff();
+      allow update: if isSignedIn() &&
+        resource != null &&
+        (isStaff() || resource.data.get('userId', '') == request.auth.uid) &&
+        incoming() == existing();
+      allow delete: if isStaff();
     }
 
     match /corrections/{id} {
-      allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.get('userId', '') == request.auth.uid));
+      allow read: if isStaff() || (isSignedIn() && resource != null && resource.data.get('userId', '') == request.auth.uid);
       allow create: if isSignedIn() && (
         incoming().keys().hasAll([
           'targetItemId', 'serviceId', 'reasonId', 'correctionDetails',
@@ -536,7 +618,8 @@ service cloud.firestore {
         incoming().userId == request.auth.uid &&
         incoming().correctionDetails is string && incoming().correctionDetails.size() <= 5000
       );
-      allow update, delete: if isStaff();
+      allow update: if isStaff() || (isSignedIn() && resource != null && resource.data.get('userId', '') == request.auth.uid && incoming() == existing());
+      allow delete: if isStaff();
     }
 
     match /blood_donations/{id} {
@@ -586,7 +669,12 @@ service cloud.firestore {
     }
 
     match /notification_preferences/{userId} {
-      allow read, write: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create, update: if isSignedIn() && isNotBlocked() &&
+        (request.auth.uid == userId || isStaff()) &&
+        incoming().get('securityAlerts', true) == true &&
+        (!('securityAlerts' in incoming()) || incoming().securityAlerts == true);
+      allow delete: if isStaff();
     }
 
     match /notification_audit_logs/{id} {
@@ -837,6 +925,58 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isSignedIn();
       allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    // ==========================================
+    // 9. GALLERY ALBUMS, PHOTOS & VIDEOS
+    // ==========================================
+    match /photo_albums/{albumId} {
+      allow read: if true;
+      allow create: if isValidId(albumId) && (
+        isStaff() || (
+          isSignedIn() &&
+          isNotBlocked() &&
+          incoming().get('createdByUid', '') == request.auth.uid &&
+          incoming().get('title', '') is string &&
+          incoming().title.size() >= 1 &&
+          incoming().title.size() <= 300
+        )
+      );
+      allow update: if isValidId(albumId) && (
+        isStaff() ||
+        (isSignedIn() && isNotBlocked() && resource != null && resource.data.get('createdByUid', '') == request.auth.uid) ||
+        (
+          resource != null &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likes', 'comments']) &&
+          incoming().get('title', '') == existing().get('title', '') &&
+          incoming().get('status', 'approved') == existing().get('status', 'approved') &&
+          incoming().get('photos', []) == existing().get('photos', [])
+        )
+      );
+      allow delete: if isValidId(albumId) && (
+        isStaff() ||
+        (isSignedIn() && isNotBlocked() && resource != null && resource.data.get('createdByUid', '') == request.auth.uid)
+      );
+    }
+
+    match /videos/{videoId} {
+      allow read: if true;
+      allow create: if isValidId(videoId) && (
+        isStaff() || (
+          isSignedIn() &&
+          isNotBlocked() &&
+          incoming().get('createdByUid', '') == request.auth.uid
+        )
+      );
+      allow update, delete: if isValidId(videoId) && (
+        isStaff() ||
+        (isSignedIn() && isNotBlocked() && resource != null && resource.data.get('createdByUid', '') == request.auth.uid)
+      );
+    }
+
+    match /gallery_items/{itemId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(itemId) && isStaff();
     }
 
     // ==========================================

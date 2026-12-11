@@ -12,6 +12,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -52,6 +53,12 @@ export const VoteAssistantPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="ভোটার সহায়তা ও কেন্দ্র তথ্য – পুঠিয়া"
+        description="পুঠিয়া উপজেলার ভোটকেন্দ্রের অবস্থান, ভোটার তথ্য নির্দেশিকা ও নির্বাচন সংক্রান্ত জরুরি সহায়তা।"
+        keywords="ভোটার সহায়তা, ভোটকেন্দ্র পুঠিয়া, নির্বাচন তথ্য"
+        path="/vote-assistant"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

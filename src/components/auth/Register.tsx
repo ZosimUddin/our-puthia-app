@@ -18,6 +18,7 @@ import {
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { getFriendlyAuthErrorMessage } from "../../utils/authMessages";
+import SEO from "../SEO";
 // @ts-ignore
 import templeBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
 
@@ -125,6 +126,7 @@ const Register: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#f2fcf9] via-[#f7fcfb] to-[#eaf5f2] flex flex-col items-center justify-center py-10 px-4 relative overflow-hidden select-none font-sans">
+      <SEO title="নিবন্ধন" description="আমাদের পুঠিয়া প্ল্যাটফর্মে নতুন অ্যাকাউন্ট তৈরি করুন।" path="/register" noIndex={true} />
       
       {/* Puthia Silhouette watermark background */}
       <div 

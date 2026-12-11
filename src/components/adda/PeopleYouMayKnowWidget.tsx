@@ -3,6 +3,7 @@ import { UserPlus, X, Check, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../firebase';
+import { notificationService } from '../../services/notificationService';
 import { 
   collection, 
   doc, 
@@ -146,20 +147,19 @@ export const PeopleYouMayKnowWidget: React.FC<PeopleYouMayKnowWidgetProps> = ({
         });
       } catch (e) {}
 
-      // Dispatch notification
+      // Dispatch notification via secure backend API
       try {
-        await addDoc(collection(db, 'notifications'), {
-          userId: targetUid,
+        await notificationService.dispatchNotification({
           recipientId: targetUid,
           actorId: user.uid,
           actorName: userProfile?.name || user.displayName || 'সম্মানিত নাগরিক',
           actorAvatar: userProfile?.photoURL || user.photoURL || '',
+          type: 'friend_request',
+          targetId: user.uid,
+          targetType: 'user',
           title: '👤 নতুন ফ্রেন্ড রিকোয়েস্ট',
           message: `${userProfile?.name || user.displayName || 'একজন পুঠিয়াবাসী'} আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন।`,
-          type: 'friend_request',
-          link: '/friends',
-          read: false,
-          createdAt: serverTimestamp()
+          actionData: { deepLink: '/friends' }
         });
       } catch (e) {}
 

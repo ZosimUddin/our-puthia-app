@@ -7,6 +7,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { db } from '../../firebase';
+import { notificationService } from '../../services/notificationService';
 import { 
   collection, 
   doc, 
@@ -372,14 +373,18 @@ export function FriendsManager({
         createdAt: Date.now()
       });
 
-      // Notification
-      await addDoc(collection(db, "notifications"), {
-        userId: targetUserId,
+      // Notification via secure backend API
+      await notificationService.dispatchNotification({
+        recipientId: targetUserId,
+        actorId: user.uid,
+        actorName: userProfile?.name || 'একজন ব্যবহারকারী',
+        actorAvatar: userProfile?.photoURL || '',
+        type: 'friend_request',
+        targetId: user.uid,
+        targetType: 'user',
         title: "👤 নতুন ফ্রেন্ড রিকোয়েস্ট",
-        message: `${userProfile?.name || 'একজন ব্যবহারকারী'} আপনাকে Friend Request পাঠিয়েছেন।`,
-        read: false,
-        createdAt: serverTimestamp()
-      });
+        message: `${userProfile?.name || 'একজন ব্যবহারকারী'} আপনাকে Friend Request পাঠিয়েছেন।`
+      }).catch(() => {});
 
       await logAudit("REQUEST_SENT", targetUserId);
       toast.success("✅ বন্ধুত্বের অনুরোধ পাঠানো হয়েছে!");
@@ -409,14 +414,18 @@ export function FriendsManager({
         createdAt: Date.now()
       });
 
-      // Notification
-      await addDoc(collection(db, "notifications"), {
-        userId: req.senderId,
+      // Notification via secure backend API
+      await notificationService.dispatchNotification({
+        recipientId: req.senderId,
+        actorId: user.uid,
+        actorName: userProfile?.name || 'একজন ব্যবহারকারী',
+        actorAvatar: userProfile?.photoURL || '',
+        type: 'friend_request_accepted',
+        targetId: user.uid,
+        targetType: 'user',
         title: "🤝 রিকোয়েস্ট গৃহীত!",
-        message: `${userProfile?.name || 'একজন ব্যবহারকারী'} আপনার ফ্রেন্ড রিকোয়েস্ট গ্রহণ করেছেন।`,
-        read: false,
-        createdAt: serverTimestamp()
-      });
+        message: `${userProfile?.name || 'একজন ব্যবহারকারী'} আপনার ফ্রেন্ড রিকোয়েস্ট গ্রহণ করেছেন।`
+      }).catch(() => {});
 
       await logAudit("REQUEST_ACCEPTED", req.senderId);
       toast.success(`🤝 আপনি এখন ${req.senderName}-এর সাথে সংযুক্ত!`);

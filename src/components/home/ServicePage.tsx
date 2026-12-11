@@ -7,10 +7,11 @@ import {
   Bus, Train, Clock, Info, Landmark, History, Building2, Stethoscope, Shield,
   Briefcase, GraduationCap, Users, Sprout, SlidersHorizontal, ArrowUpDown, X
 } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
 import BottomNavigation from "./BottomNavigation";
+import SEO from "../SEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { Sidebar } from "../Sidebar";
 import { AuthModal } from "../AuthModal";
@@ -313,6 +314,7 @@ interface ServicePageProps {
 const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -636,6 +638,11 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
   if (type === "blood-donor") {
     return (
       <div className="min-h-screen bg-slate-50 font-['Hind_Siliguri'] relative flex flex-col">
+        <SEO
+          title={title || "রক্তদাতা নেটওয়ার্ক"}
+          description="পুঠিয়া উপজেলার রক্তদাতা ও জরুরি রক্তের যোগাযোগের নির্ভরযোগ্য তথ্য।"
+          path={location.pathname}
+        />
         <Header user={user} onMenuClick={() => setIsSidebarOpen(true)} />
         <Sidebar 
           isOpen={isSidebarOpen} 
@@ -1309,11 +1316,23 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
   }
 
   if (type === "transport") {
-    return <ServiceDirectoryTemplate serviceKeyParam="local-transport" />;
+    return (
+      <ServiceDirectoryTemplate
+        serviceKeyParam="local-transport"
+        canonicalPath={location.pathname}
+        seoTitle={title}
+        seoDescription={`${title} – পুঠিয়া উপজেলার যাতায়াত, বাস ও ট্রেনের সময়সূচি এবং পরিবহন ডিরেক্টরি।`}
+      />
+    );
   }
 
   return (
     <div className="min-h-screen bg-slate-50 font-['Hind_Siliguri']">
+      <SEO
+        title={title}
+        description={`${title} – পুঠিয়া উপজেলার ডিজিটাল নাগরিক সেবা ও তথ্য ডিরেক্টরি।`}
+        path={location.pathname}
+      />
       <Header user={user} onMenuClick={() => setIsSidebarOpen(true)} />
       <Sidebar 
         isOpen={isSidebarOpen} 
@@ -2593,7 +2612,7 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
               <div className="w-20 h-20 bg-white rounded-[24px] flex items-center justify-center mx-auto mb-6 shadow-md shadow-emerald-900/5">
                 <Search size={32} className="text-emerald-500" />
               </div>
-              <h2 className="text-xl font-black text-emerald-950 mb-2">এই বিভাগটি শীঘ্রই আসছে</h2>
+              <h1 className="text-xl font-black text-emerald-950 mb-2">এই বিভাগটি শীঘ্রই আসছে</h1>
               <p className="text-sm font-bold text-gray-400 max-w-sm mx-auto leading-relaxed">
                 আমরা পুঠিয়ার সকল ডিজিটাল সেবা এক জায়গায় নিয়ে আসার কাজ করছি। খুব শীঘ্রই এই বিভাগের সকল তথ্য ও সুবিধা এখানে পাওয়া যাবে।
               </p>

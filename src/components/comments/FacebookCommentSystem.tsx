@@ -21,6 +21,7 @@ import {
   Lock
 } from 'lucide-react';
 import { db } from '../../firebase';
+import { notificationService } from '../../services/notificationService';
 import { 
   collection, 
   query, 
@@ -326,19 +327,18 @@ export const FacebookCommentSystem: React.FC<FacebookCommentSystemProps> = ({
       // Notifications: Mention
       for (const mUid of mentionedUids) {
         if (mUid !== currentUser.uid) {
-          await addDoc(collection(db, "notifications"), cleanUndefined({
+          await notificationService.dispatchNotification({
             recipientId: mUid,
-            senderId: currentUser.uid,
-            senderName,
-            senderPhotoUrl: extractRawAvatar(userProfile, currentUser) || '',
-            type: 'comment_mention',
+            actorId: currentUser.uid,
+            actorName: senderName,
+            actorAvatar: extractRawAvatar(userProfile, currentUser) || '',
+            type: 'mention',
             targetType: 'comment',
             targetId: docRef.id,
-            postId,
+            title: 'আপনাকে মেনশন করা হয়েছে 👀',
             message: `🏷️ ${senderName} আপনাকে একটি Comment-এ Mention করেছেন।`,
-            read: false,
-            createdAt: serverTimestamp()
-          }));
+            actionData: { postId, commentId: docRef.id }
+          }).catch(() => {});
 
           await addDoc(collection(db, "comment_mentions"), cleanUndefined({
             commentId: docRef.id,
@@ -354,43 +354,36 @@ export const FacebookCommentSystem: React.FC<FacebookCommentSystemProps> = ({
       if (parentId) {
         const parentComment = comments.find(c => c.id === parentId);
         if (parentComment && parentComment.authorId && parentComment.authorId !== currentUser.uid) {
-          await addDoc(collection(db, "notifications"), cleanUndefined({
+          await notificationService.dispatchNotification({
             recipientId: parentComment.authorId,
-            senderId: currentUser.uid,
-            senderName,
-            senderPhotoUrl: extractRawAvatar(userProfile, currentUser) || '',
-            type: 'comment_reply',
+            actorId: currentUser.uid,
+            actorName: senderName,
+            actorAvatar: extractRawAvatar(userProfile, currentUser) || '',
+            type: 'reply',
             targetType: 'comment',
             targetId: docRef.id,
-            postId,
+            title: 'মন্তব্যের উত্তর ↩️',
             message: `💬 ${senderName} আপনার Comment-এ Reply করেছেন।`,
-            read: false,
-            createdAt: serverTimestamp()
-          }));
+            actionData: { postId, commentId: parentId, replyId: docRef.id }
+          }).catch(() => {});
         }
       } else {
         const postAuthorId = post?.authorId || post?.userId || post?.authorUid || post?.uid;
         if (postAuthorId && postAuthorId !== currentUser.uid) {
           // Notification: Top level comment
           const senderPhotoUrl = extractRawAvatar(userProfile, currentUser) || '';
-          await addDoc(collection(db, "notifications"), cleanUndefined({
-            userId: postAuthorId,
+          await notificationService.dispatchNotification({
             recipientId: postAuthorId,
             actorId: currentUser.uid,
-            senderId: currentUser.uid,
             actorName: senderName,
-            senderName,
             actorAvatar: senderPhotoUrl,
-            senderPhotoUrl,
             type: 'comment',
             targetType: 'post',
             targetId: postId,
-            postId,
             title: '💬 পোস্টে মন্তব্য এসেছে',
             message: `${senderName} আপনার পোস্টে মন্তব্য করেছেন।`,
-            read: false,
-            createdAt: serverTimestamp()
-          })).catch(() => {});
+            actionData: { postId, commentId: docRef.id }
+          }).catch(() => {});
         }
       }
 
@@ -448,20 +441,18 @@ export const FacebookCommentSystem: React.FC<FacebookCommentSystemProps> = ({
         const reactObj = REACTION_TYPES.find(r => r.id === reactionType) || REACTION_TYPES[0];
         const senderName = userProfile?.name || currentUser.displayName || 'সম্মানিত নাগরিক';
 
-        await addDoc(collection(db, "notifications"), cleanUndefined({
+        await notificationService.dispatchNotification({
           recipientId: comment.authorId,
-          senderId: currentUser.uid,
-          senderName,
-          senderPhotoUrl: extractRawAvatar(userProfile, currentUser) || '',
-          type: 'comment_reaction',
-          reactionType,
+          actorId: currentUser.uid,
+          actorName: senderName,
+          actorAvatar: extractRawAvatar(userProfile, currentUser) || '',
+          type: 'reaction',
           targetType: 'comment',
           targetId: comment.id,
-          postId: comment.postId,
+          title: 'নতুন প্রতিক্রিয়া ❤️',
           message: `${reactObj.emoji} ${senderName} আপনার Comment-এ ${reactObj.bnLabel} Reaction দিয়েছেন।`,
-          read: false,
-          createdAt: serverTimestamp()
-        }));
+          actionData: { postId: comment.postId, commentId: comment.id, reactionEmoji: reactObj.emoji }
+        }).catch(() => {});
 
         await addDoc(collection(db, "comment_reactions"), cleanUndefined({
           commentId: comment.id,

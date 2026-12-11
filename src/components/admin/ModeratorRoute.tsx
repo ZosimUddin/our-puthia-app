@@ -1,6 +1,7 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import SEO from '../SEO';
 
 interface ModeratorRouteProps {
   children?: React.ReactNode;
@@ -8,10 +9,12 @@ interface ModeratorRouteProps {
 
 export const ModeratorRoute: React.FC<ModeratorRouteProps> = ({ children }) => {
   const { user, userProfile, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
+        <SEO title="মডারেটর প্যানেল" path={location.pathname} noIndex={true} scope="template" />
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
       </div>
     );
@@ -28,7 +31,12 @@ export const ModeratorRoute: React.FC<ModeratorRouteProps> = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  return children ? <>{children}</> : <Outlet />;
+  return (
+    <>
+      <SEO title="মডারেটর প্যানেল" path={location.pathname} noIndex={true} scope="template" />
+      {children ? children : <Outlet />}
+    </>
+  );
 };
 
 export default ModeratorRoute;

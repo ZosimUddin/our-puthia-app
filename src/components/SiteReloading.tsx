@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, RotateCw } from 'lucide-react';
+import SEO from './SEO';
 
 const SiteReloading: React.FC = () => {
   const [progress, setProgress] = useState(0);
@@ -21,6 +22,11 @@ const SiteReloading: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[9999] bg-[#f9fafb] flex items-center justify-center p-4 font-sans overflow-hidden">
+      <SEO
+        title="সাইট রিলোড হচ্ছে"
+        path="/reloading"
+        noIndex={true}
+      />
       <motion.div 
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}

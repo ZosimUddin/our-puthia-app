@@ -924,7 +924,7 @@ export const LocalServiceProviderInfo = ({ onGoBack, category }: { onGoBack?: ()
           <span className="text-xs bg-amber-500/30 text-amber-300 font-bold px-2.5 py-1 rounded-full uppercase tracking-wider inline-block mb-2">
             আইনি পরামর্শ ও বিচার বিভাগীয় তথ্য
           </span>
-          <h2 className="m-0 text-2xl font-extrabold mb-2">⚖️ আইনজীবী ও আইন চেম্বার</h2>
+          <h1 className="m-0 text-2xl font-extrabold mb-2">⚖️ আইনজীবী ও আইন চেম্বার</h1>
           <div className="w-12 h-1 bg-amber-500 rounded-full mb-3"></div>
           <p className="m-0 text-sm text-slate-300 leading-relaxed text-justify">
             পুঠিয়া উপজেলা ও রাজশাহী আদালতের বিজ্ঞ আইনজীবীদের তালিকা, তাঁদের চেম্বারের ঠিকানা ও বিষয়ের বিবরণ। যেকোনো আইনি পরামর্শ বা জরুরি সহায়তায় সরাসরি যোগাযোগ করুন।
@@ -1206,7 +1206,7 @@ export const LocalServiceProviderInfo = ({ onGoBack, category }: { onGoBack?: ()
           <span className="text-xs bg-emerald-500/30 text-emerald-300 font-bold px-2.5 py-1 rounded-full uppercase tracking-wider inline-block mb-2">
             উপজেলার গণমাধ্যমকর্মী ও নির্ভীক কণ্ঠস্বর
           </span>
-          <h2 className="m-0 text-2xl font-extrabold mb-2">📰 স্থানীয় সাংবাদিক তালিকা</h2>
+          <h1 className="m-0 text-2xl font-extrabold mb-2">📰 স্থানীয় সাংবাদিক তালিকা</h1>
           <div className="w-12 h-1 bg-emerald-500 rounded-full mb-3"></div>
           <p className="m-0 text-sm text-slate-300 leading-relaxed text-justify">
             পুঠিয়া উপজেলার বিভিন্ন জাতীয় ও স্থানীয় সংবাদপত্র, টিভি চ্যানেল এবং অনলাইন পোর্টালের সাংবাদিকদের তালিকা। যেকোনো জরুরি সংবাদ পাঠানো, মতামত বা প্রেস রিলিজ প্রেরণের জন্য সরাসরি যোগাযোগ করুন।
@@ -1551,7 +1551,7 @@ export const LocalServiceProviderInfo = ({ onGoBack, category }: { onGoBack?: ()
           </button>
         )}
         <span className="text-sm opacity-80 block mb-1">দক্ষ কারিগর ও জরুরি সেবা</span>
-        <h2 className="m-0 text-2xl font-extrabold mb-3">{bannerTitle}</h2>
+        <h1 className="m-0 text-2xl font-extrabold mb-3">{bannerTitle}</h1>
         <div className="w-10 h-1 bg-white rounded-full mb-4"></div>
         <p className="m-0 text-sm opacity-90 leading-relaxed text-justify">
           পুঠিয়া উপজেলার অভিজ্ঞ মিস্ত্রি, টেকনিশিয়ান এবং বিভিন্ন সেবাদাতাদের তালিকা। রেটিং ও যাচাইকৃত তথ্য দেখে আপনার প্রয়োজনীয় সেবা নিন।

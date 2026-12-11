@@ -97,8 +97,8 @@ export const VillageNews = ({ onGoBack, hideHeader = false }: { onGoBack?: () =>
 
       {/* Detail Modal */}
       {selectedNews && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-100 animate-scale-up">
+        <div className="fixed inset-0 bg-black/75 z-[9999] flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-100 dark:border-slate-800 animate-scale-up">
             {/* Modal Header */}
             <div className="relative p-6 pb-4 bg-gradient-to-r from-teal-900 to-slate-900 text-white">
               <button 

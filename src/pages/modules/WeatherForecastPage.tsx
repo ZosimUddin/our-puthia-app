@@ -41,6 +41,7 @@ import {
   toBengaliDigits 
 } from '../../services/weatherForecastService';
 import { toast } from 'sonner';
+import SEO from '../../components/SEO';
 
 export const WeatherForecastPage: React.FC = () => {
   const navigate = useNavigate();
@@ -101,6 +102,12 @@ export const WeatherForecastPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f3f7f5] text-slate-800 font-sans pb-24 select-none">
+      <SEO
+        title="পুঠিয়া আবহাওয়া ও ১৬ দিনের পূর্বাভাস"
+        description="পুঠিয়া ও রাজশাহীর লাইভ তাপমাত্রা, বৃষ্টিপাতের সম্ভাবনা, বাতাসের গতি, কৃষি পরামর্শ এবং ১৬ দিনের আবহাওয়ার পূর্বাভাস।"
+        keywords="পুঠিয়া আবহাওয়া, আজকের আবহাওয়া, তাপমাত্রা, বৃষ্টিপাত, আবহাওয়া পূর্বাভাস"
+        path="/weather"
+      />
       
       {/* 1. Header with Gradient matching Image 2 */}
       <header className="bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-700 text-white pt-4 pb-6 px-4 shadow-md relative overflow-hidden">

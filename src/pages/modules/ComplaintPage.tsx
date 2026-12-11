@@ -12,6 +12,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { addComplaint } from '../../api';
+import SEO from '../../components/SEO';
 
 const ComplaintPage: React.FC = () => {
   const navigate = useNavigate();
@@ -65,6 +66,11 @@ const ComplaintPage: React.FC = () => {
   if (isSubmitted) {
     return (
       <div className="min-h-screen bg-[#fafcfb] flex items-center justify-center p-4 font-sans">
+        <SEO
+          title="অভিযোগ ও পরামর্শ - আমাদের পুঠিয়া"
+          description="পুঠিয়া উপজেলার নাগরিক সমস্যা, অভিযোগ বা উন্নয়নমূলক পরামর্শ সরাসরি কর্তৃপক্ষকে জানান।"
+          path="/complaint"
+        />
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -90,6 +96,11 @@ const ComplaintPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="অভিযোগ ও পরামর্শ - আমাদের পুঠিয়া"
+        description="পুঠিয়া উপজেলার নাগরিক সমস্যা, অভিযোগ বা উন্নয়নমূলক পরামর্শ সরাসরি কর্তৃপক্ষকে জানান।"
+        path="/complaint"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

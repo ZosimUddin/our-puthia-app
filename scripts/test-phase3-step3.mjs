@@ -101,9 +101,9 @@ async function runTestSuite() {
   try {
     const res = await fetchUrl(`/api/og-preview?id=${PUBLISHED_NEWS_ID}`, SOCIAL_USER_AGENTS.Facebook);
     // In Firestore, published news has data:image/webp;base64...
-    // The server MUST reject data: URI and output https://our-puthia-app.vercel.app/puthia_og_banner.jpg
+    // The server MUST reject data: URI and output https://ourputhia.com/puthia_og_banner.jpg
     const containsBase64 = res.body.includes('data:image/');
-    const containsFallback = res.body.includes('https://our-puthia-app.vercel.app/puthia_og_banner.jpg');
+    const containsFallback = res.body.includes('https://ourputhia.com/puthia_og_banner.jpg');
     const passed = !containsBase64 && containsFallback;
     recordTest(
       2,

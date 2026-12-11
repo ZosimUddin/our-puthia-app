@@ -64,18 +64,9 @@ html {
 }
 
 html.dark {
-  filter: invert(0.88) hue-rotate(180deg);
-}
-
-html.dark img,
-html.dark video,
-html.dark iframe,
-html.dark .no-invert {
-  filter: invert(0.88) hue-rotate(180deg);
-}
-
-html.dark .bg-white {
-  background-color: #ffffff;
+  color-scheme: dark;
+  background-color: #0b0f19;
+  color: #f8fafc;
 }
 
 @media print {
@@ -348,21 +339,6 @@ html {
   transform: scale(0.95);
 }
 
-html.dark {
-  filter: invert(0.88) hue-rotate(180deg);
-}
-
-html.dark img,
-html.dark video,
-html.dark iframe,
-html.dark .no-invert {
-  filter: invert(0.88) hue-rotate(180deg);
-}
-
-html.dark .bg-white {
-  background-color: #ffffff;
-}
-
 @media print {
   body * {
     visibility: hidden;
@@ -632,5 +608,47 @@ html {
   border: 1px solid rgba(226, 232, 240, 0.8);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
+
+/* Rich text dark mode overrides */
+html.dark .rich-text-content {
+  color: #e2e8f0 !important;
+}
+
+html.dark .rich-text-content h1,
+html.dark .rich-text-content h2,
+html.dark .rich-text-content h3 {
+  color: #f8fafc !important;
+}
+
+html.dark .rich-text-content p,
+html.dark .rich-text-content li {
+  color: #e2e8f0 !important;
+}
+
+html.dark .rich-text-content blockquote {
+  background-color: rgba(5, 150, 105, 0.15) !important;
+  color: #34d399 !important;
+  border-left-color: #10b981 !important;
+}
+
+html.dark .rich-text-content td {
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+html.dark .rich-text-content th {
+  background-color: #064e3b !important;
+  color: #ecfdf5 !important;
+  border-color: #047857 !important;
+}
+
+html.dark .rich-text-content tr:nth-child(even) {
+  background-color: #1e293b !important;
+}
+
+html.dark .rich-text-content hr {
+  border-color: #334155 !important;
+}
+
 
 

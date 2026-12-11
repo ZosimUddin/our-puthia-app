@@ -1,5 +1,6 @@
 {
-  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run vercel-build",
   "outputDirectory": "dist",
   "rewrites": [
     {
@@ -11,10 +12,142 @@
           "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
-      "destination": "/api/og-preview?id=:id"
+      "destination": "/api/og-preview?type=news&id=:id"
     },
     {
-      "source": "/(.*)",
+      "source": "/service/:serviceKey/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=service&serviceKey=:serviceKey&id=:id"
+    },
+    {
+      "source": "/service/:serviceKey",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=service&serviceKey=:serviceKey"
+    },
+    {
+      "source": "/photo-gallery/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=album&id=:id"
+    },
+    {
+      "source": "/important-places/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=place&id=:id"
+    },
+    {
+      "source": "/unions/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=union&id=:id"
+    },
+    {
+      "source": "/profile/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=profile&id=:id"
+    },
+    {
+      "source": "/citizen/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=profile&id=:id&routePrefix=citizen"
+    },
+    {
+      "source": "/football/matches/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=football-match&id=:id"
+    },
+    {
+      "source": "/football/tournaments/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=football-tournament&id=:id"
+    },
+    {
+      "source": "/football/posters/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=football-poster&id=:id"
+    },
+    {
+      "source": "/:page(services|history|tourism|photo-gallery|video-gallery|media-gallery|jobs|marketplace|football|news|notice|unions|important-places|upazila-intro|medicines|weather|vehicle-rental|smart-map|faq|download|events|doctors|hospitals|hospital|cultural-events|announcements|about|contact|bus|transport|finance|blood-donation|reels)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=page&path=/:page"
+    },
+    {
+      "source": "/football/:sub(live|matches|tournaments|standings|posters|results)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+        }
+      ],
+      "destination": "/api/og-preview?type=page&path=/football/:sub"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
  * scripts/generate-sitemap.mjs
- * 
- * Dynamic Sitemap Generator for "আমাদের পুঠিয়া"
- * Generates build-time dynamic sitemap merging canonical static URLs from public/sitemap.xml
- * with published news articles from Firestore REST API.
- * 
+ *
+ * Comprehensive Dynamic Sitemap Generator for "আমাদের পুঠিয়া"
+ * Merges canonical static URLs (public/sitemap.xml), all 60+ service directory URLs
+ * from servicesConfig.ts + additionalServicesConfig.ts, and paginated live documents
+ * from Firestore REST API (news, photo albums, service items, football hub, citizen profiles).
+ *
  * Resilient Error Policy:
- * - Network / API failures: Warns and preserves static fallback sitemap in dist/. Does NOT abort build.
- * - XML validation / code failures: Throws fatal error, cleans tmp file, aborts build (exit code 1).
+ * - Individual collection 403/404 or network timeouts: Warn and skip collection; never abort build.
+ * - XML validation / code failures: Throw fatal error, clean tmp file, abort build (exit code 1).
  */
 
 import fs from 'node:fs';
@@ -19,12 +20,38 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PUBLIC_SITEMAP_PATH = path.join(ROOT_DIR, 'public', 'sitemap.xml');
+const SERVICES_CONFIG_PATH = path.join(ROOT_DIR, 'src', 'config', 'servicesConfig.ts');
+const ADDITIONAL_SERVICES_CONFIG_PATH = path.join(ROOT_DIR, 'src', 'config', 'additionalServicesConfig.ts');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const DIST_SITEMAP_PATH = path.join(DIST_DIR, 'sitemap.xml');
 const TEMP_SITEMAP_PATH = path.join(DIST_DIR, 'sitemap.xml.tmp');
 
-const SITE_ORIGIN = 'https://our-puthia-app.vercel.app';
+const SITE_ORIGIN = 'https://ourputhia.com';
 const ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+const MAX_SITEMAP_URLS = 50000;
+const PAGE_SIZE = 300;
+const MAX_PAGES_PER_COLLECTION = 50;
+
+// Service collection -> canonical serviceKey mapping for publicly readable directory collections
+const DIRECTORY_COLLECTION_TO_KEY = [
+  { collection: 'doctors', serviceKey: 'doctor' },
+  { collection: 'hospitals', serviceKey: 'hospital' },
+  { collection: 'diagnostic_centers', serviceKey: 'diagnostic' },
+  { collection: 'diagnostics', serviceKey: 'diagnostic' },
+  { collection: 'educational_institutions', serviceKey: 'education' },
+  { collection: 'banks', serviceKey: 'bank' },
+  { collection: 'ngos', serviceKey: 'ngo' },
+  { collection: 'emergency_services', serviceKey: 'emergency' },
+  { collection: 'tourism', serviceKey: 'tourist' },
+  { collection: 'jobs', serviceKey: 'job' },
+  { collection: 'businesses', serviceKey: 'business' },
+  { collection: 'volunteers', serviceKey: 'volunteer' },
+  { collection: 'videos', serviceKey: 'video' },
+  { collection: 'vehicle_rentals', serviceKey: 'car-rental' },
+];
+
+const IMPORTANT_PLACE_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p11'];
+const UNION_DETAIL_IDS = ['1'];
 
 /**
  * Escapes characters for XML safety
@@ -60,7 +87,7 @@ function getProjectId() {
 }
 
 /**
- * Reads static sitemap blocks from public/sitemap.xml
+ * Reads static sitemap blocks from public/sitemap.xml and returns { blocks, locs }
  */
 function extractStaticUrlBlocks() {
   const sourcePath = fs.existsSync(PUBLIC_SITEMAP_PATH) ? PUBLIC_SITEMAP_PATH : DIST_SITEMAP_PATH;
@@ -70,57 +97,125 @@ function extractStaticUrlBlocks() {
 
   const rawXml = fs.readFileSync(sourcePath, 'utf-8');
   const urlBlocks = [];
+  const locs = new Set();
   const regex = /(<!--[\s\S]*?-->\s*)?<url>([\s\S]*?)<\/url>/g;
   let match;
   while ((match = regex.exec(rawXml)) !== null) {
-    urlBlocks.push(match[0].trim());
+    const block = match[0].trim();
+    const locMatch = block.match(/<loc>\s*([^<\s]+)\s*<\/loc>/);
+    const loc = locMatch?.[1]?.trim();
+    if (loc && !locs.has(loc)) {
+      locs.add(loc);
+      urlBlocks.push(block);
+    }
   }
 
   if (urlBlocks.length === 0) {
     throw new Error(`No <url> blocks found in static sitemap (${sourcePath})`);
   }
 
-  return urlBlocks;
+  return { urlBlocks, locs };
 }
 
 /**
- * Fetches published news articles from Firestore REST API
+ * Extracts all registered service keys & collections from servicesConfig.ts + additionalServicesConfig.ts
  */
-async function fetchPublishedNews(projectId) {
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:runQuery`;
-  const payload = {
-    structuredQuery: {
-      from: [{ collectionId: 'news' }],
-      where: {
-        fieldFilter: {
-          field: { fieldPath: 'status' },
-          op: 'EQUAL',
-          value: { stringValue: 'published' }
-        }
-      },
-      limit: 1000
+function extractRegisteredServices() {
+  const services = [];
+  const seenKeys = new Set();
+
+  for (const filePath of [SERVICES_CONFIG_PATH, ADDITIONAL_SERVICES_CONFIG_PATH]) {
+    if (!fs.existsSync(filePath)) continue;
+    const content = fs.readFileSync(filePath, 'utf-8');
+    const regex = /id:\s*['"]([a-zA-Z0-9_-]+)['"],\s*title:\s*['"][^'"]+['"],[\s\S]*?collectionName:\s*['"]([a-zA-Z0-9_-]+)['"]/g;
+    let match;
+    while ((match = regex.exec(content)) !== null) {
+      const id = match[1];
+      const collectionName = match[2];
+      if (!seenKeys.has(id)) {
+        seenKeys.add(id);
+        services.push({ id, collectionName });
+      }
     }
-  };
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(12000)
-  });
-
-  if (!response.ok) {
-    throw new Error(`Firestore REST query failed with HTTP status ${response.status} ${response.statusText}`);
   }
 
-  const results = await response.json();
-  if (!Array.isArray(results)) {
-    throw new Error('Firestore response is not an array of results');
+  return services;
+}
+
+/**
+ * Paginated Firestore REST fetcher (GET documents?pageSize=300&pageToken=...)
+ * Uses mask.fieldPaths to keep responses lightweight and handles 403/404 gracefully.
+ */
+async function fetchCollectionPaginated(projectId, collectionName, maskFields = []) {
+  const docs = [];
+  let pageToken = '';
+  let pageCount = 0;
+
+  while (pageCount < MAX_PAGES_PER_COLLECTION) {
+    pageCount++;
+    const params = new URLSearchParams();
+    params.set('pageSize', String(PAGE_SIZE));
+    if (pageToken) {
+      params.set('pageToken', pageToken);
+    }
+    for (const field of maskFields) {
+      params.append('mask.fieldPaths', field);
+    }
+
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collectionName)}?${params.toString()}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (response.status === 403 || response.status === 404) {
+      console.warn(`[generate-sitemap] Collection "${collectionName}" returned HTTP ${response.status} — skipping.`);
+      return docs;
+    }
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} ${response.statusText} fetching collection "${collectionName}"`);
+    }
+
+    const data = await response.json();
+    if (Array.isArray(data.documents)) {
+      docs.push(...data.documents);
+    }
+
+    if (!data.nextPageToken) {
+      break;
+    }
+    pageToken = data.nextPageToken;
   }
 
-  return results;
+  return docs;
+}
+
+/**
+ * Helper to create a clean <url> XML entry
+ */
+function buildUrlBlock(locUrl, changefreq = 'weekly', priority = '0.7') {
+  return `  <url>
+    <loc>${escapeXml(locUrl)}</loc>
+    <changefreq>${escapeXml(changefreq)}</changefreq>
+    <priority>${escapeXml(priority)}</priority>
+  </url>`;
+}
+
+/**
+ * Checks if a Firestore document is public/visible (not draft, pending, rejected, deleted, or blocked)
+ */
+function isPublicDocument(fields = {}) {
+  if (fields.isBlocked?.booleanValue === true || fields.isBanned?.booleanValue === true || fields.isDeleted?.booleanValue === true) {
+    return false;
+  }
+  const status = (fields.status?.stringValue || '').toLowerCase();
+  if (status && ['pending', 'rejected', 'draft', 'banned', 'suspended', 'blocked', 'deleted', 'archived', 'hidden'].includes(status)) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -139,7 +234,6 @@ async function validateSitemapXml(xmlString) {
     throw new Error('Invalid <urlset> root element or missing namespace');
   }
 
-  // Attempt DOMParser validation if @xmldom/xmldom is available
   try {
     const { DOMParser } = await import('@xmldom/xmldom');
     const parserErrors = [];
@@ -148,7 +242,7 @@ async function validateSitemapXml(xmlString) {
         if (level === 'error' || level === 'fatalError') {
           parserErrors.push(`[${level}] ${msg}`);
         }
-      }
+      },
     });
 
     const doc = parser.parseFromString(xmlString, 'text/xml');
@@ -165,6 +259,9 @@ async function validateSitemapXml(xmlString) {
     if (!urls || urls.length === 0) {
       throw new Error('DOM validation failed: 0 <url> tags found');
     }
+    if (urls.length > MAX_SITEMAP_URLS) {
+      throw new Error(`Sitemap exceeds maximum 50,000 URLs limit: got ${urls.length}`);
+    }
 
     for (let i = 0; i < urls.length; i++) {
       const u = urls[i];
@@ -178,11 +275,17 @@ async function validateSitemapXml(xmlString) {
       }
     }
   } catch (domErr) {
-    // If the error was an XML parsing/structural failure, rethrow it
-    if (domErr.message && (domErr.message.includes('XML Parser') || domErr.message.includes('Invalid <url>') || domErr.message.includes('Invalid <loc>') || domErr.message.includes('Expected root'))) {
+    if (
+      domErr.message &&
+      (domErr.message.includes('XML Parser') ||
+        domErr.message.includes('Invalid <url>') ||
+        domErr.message.includes('Invalid <loc>') ||
+        domErr.message.includes('Expected root') ||
+        domErr.message.includes('maximum 50,000'))
+    ) {
       throw domErr;
     }
-    // If import failed, fallback to strict regex validation
+
     const openUrl = (xmlString.match(/<url>/g) || []).length;
     const closeUrl = (xmlString.match(/<\/url>/g) || []).length;
     if (openUrl === 0 || openUrl !== closeUrl) {
@@ -201,132 +304,238 @@ async function validateSitemapXml(xmlString) {
  * Main execution
  */
 async function main() {
-  console.log('[generate-sitemap] Starting dynamic sitemap generation...');
+  console.log('[generate-sitemap] Starting comprehensive dynamic sitemap generation...');
 
-  // Ensure dist directory exists
   if (!fs.existsSync(DIST_DIR)) {
     fs.mkdirSync(DIST_DIR, { recursive: true });
   }
 
   // 1. Read existing static URL blocks
   let staticBlocks = [];
+  let seenLocs;
   try {
-    staticBlocks = extractStaticUrlBlocks();
+    const parsed = extractStaticUrlBlocks();
+    staticBlocks = parsed.urlBlocks;
+    seenLocs = parsed.locs;
     console.log(`[generate-sitemap] Loaded ${staticBlocks.length} static URL blocks from public/sitemap.xml.`);
   } catch (err) {
     console.error('[generate-sitemap] Programming/Config error reading static sitemap:', err.message);
     process.exit(1);
   }
 
-  // 2. Fetch published news from Firestore REST API
+  const dynamicEntries = [];
+  const addEntry = (locUrl, changefreq = 'weekly', priority = '0.7') => {
+    if (!locUrl || seenLocs.has(locUrl)) return false;
+    if (staticBlocks.length + dynamicEntries.length >= MAX_SITEMAP_URLS) return false;
+    seenLocs.add(locUrl);
+    dynamicEntries.push(buildUrlBlock(locUrl, changefreq, priority));
+    return true;
+  };
+
+  // 2. Add all Service Directory routes (/service/:key) from TS config files
+  const registeredServices = extractRegisteredServices();
+  const validServiceKeys = new Set(registeredServices.map((s) => s.id));
+  let serviceRouteCount = 0;
+  for (const svc of registeredServices) {
+    if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(svc.id)}`, 'weekly', '0.8')) {
+      serviceRouteCount++;
+    }
+  }
+  console.log(`[generate-sitemap] Added ${serviceRouteCount} unique /service/:key directory URL(s).`);
+
+  // 3. Add curated landmark & union detail routes
+  for (const placeId of IMPORTANT_PLACE_IDS) {
+    addEntry(`${SITE_ORIGIN}/important-places/${encodeURIComponent(placeId)}`, 'monthly', '0.7');
+  }
+  for (const unionId of UNION_DETAIL_IDS) {
+    addEntry(`${SITE_ORIGIN}/unions/${encodeURIComponent(unionId)}`, 'monthly', '0.7');
+  }
+
+  // 4. Fetch paginated collections from Firestore REST API (non-fatal per collection)
   const projectId = getProjectId();
-  let rawNewsResults = [];
+  console.log(`[generate-sitemap] Querying Firestore REST API for project "${projectId}"...`);
+
+  const stats = {
+    news: 0,
+    albums: 0,
+    serviceItems: 0,
+    football: 0,
+    profiles: 0,
+    subPages: 0,
+  };
+
+  // 4a. News articles (status === 'published')
   try {
-    console.log(`[generate-sitemap] Fetching published news from Firestore project: "${projectId}"...`);
-    rawNewsResults = await fetchPublishedNews(projectId);
-  } catch (networkErr) {
-    // Network or API failure policy:
-    // Log warning and leave static sitemap intact. Do not crash the build.
-    console.warn(`[generate-sitemap] WARNING: Network or API failure fetching published news (${networkErr.message}).`);
-    console.warn('[generate-sitemap] Falling back to existing static sitemap in dist/. Build will proceed successfully.');
-    
-    // Ensure dist/sitemap.xml has at least the static sitemap
-    if (!fs.existsSync(DIST_SITEMAP_PATH) && fs.existsSync(PUBLIC_SITEMAP_PATH)) {
-      fs.copyFileSync(PUBLIC_SITEMAP_PATH, DIST_SITEMAP_PATH);
-    }
-    return;
-  }
-
-  // 3. Process news documents
-  const validNewsEntries = [];
-  const seenIds = new Set();
-  let totalDocsProcessed = 0;
-
-  for (const item of rawNewsResults) {
-    if (!item.document) continue;
-    totalDocsProcessed++;
-
-    const docName = item.document.name || '';
-    const docId = docName.split('/').pop() || '';
-
-    // Validate ID
-    if (!docId || !ID_REGEX.test(docId)) {
-      console.warn(`[generate-sitemap] Skipping news document with invalid ID format: "${docId}"`);
-      continue;
-    }
-
-    if (seenIds.has(docId)) {
-      continue;
-    }
-
-    // Strict status verification
-    const status = item.document.fields?.status?.stringValue;
-    if (status !== 'published') {
-      continue;
-    }
-
-    seenIds.add(docId);
-
-    const title = item.document.fields?.title?.stringValue || '';
-    const locUrl = `${SITE_ORIGIN}/news/${encodeURIComponent(docId)}`;
-
-    // Note: User-generated news title comments are deliberately omitted to eliminate XML syntax risks (such as '--' or '-->' in titles).
-    // Note: <lastmod> is omitted per project policy (no reliable publishedAt; updatedAt mutates on likes/comments).
-    const newsBlock = `  <url>
-    <loc>${escapeXml(locUrl)}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
-
-    validNewsEntries.push(newsBlock);
-  }
-
-  console.log(`[generate-sitemap] Found ${validNewsEntries.length} valid published news document(s).`);
-
-  if (totalDocsProcessed >= 1000) {
-    console.warn('[generate-sitemap] WARNING: Firestore result reached limit of 1000 documents. Pagination may be required for future scalability.');
-  }
-
-  // 4. Assemble XML
-  const formattedStatic = staticBlocks.map(block => {
-    return block.split('\n').map(line => {
-      const trimmed = line.trim();
-      if (!trimmed) return '';
-      if (trimmed.startsWith('<!--') || trimmed.startsWith('<url') || trimmed.startsWith('</url')) {
-        return '  ' + trimmed;
+    const newsDocs = await fetchCollectionPaginated(projectId, 'news', ['status']);
+    for (const doc of newsDocs) {
+      const docId = (doc.name || '').split('/').pop() || '';
+      if (!docId || !ID_REGEX.test(docId)) continue;
+      const status = doc.fields?.status?.stringValue;
+      if (status !== 'published') continue;
+      if (addEntry(`${SITE_ORIGIN}/news/${encodeURIComponent(docId)}`, 'weekly', '0.7')) {
+        stats.news++;
       }
-      return '    ' + trimmed;
-    }).filter(Boolean).join('\n');
-  }).join('\n');
+    }
+  } catch (err) {
+    console.warn(`[generate-sitemap] Warning fetching news: ${err.message}`);
+  }
 
-  const formattedNews = validNewsEntries.join('\n');
+  // 4b. Photo Albums
+  try {
+    const albumDocs = await fetchCollectionPaginated(projectId, 'photo_albums', ['status']);
+    for (const doc of albumDocs) {
+      const docId = (doc.name || '').split('/').pop() || '';
+      if (!docId || !ID_REGEX.test(docId)) continue;
+      const status = (doc.fields?.status?.stringValue || '').toLowerCase();
+      if (status && status !== 'approved' && status !== 'published') continue;
+      if (addEntry(`${SITE_ORIGIN}/photo-gallery/${encodeURIComponent(docId)}`, 'monthly', '0.7')) {
+        stats.albums++;
+      }
+    }
+  } catch (err) {
+    console.warn(`[generate-sitemap] Warning fetching photo_albums: ${err.message}`);
+  }
+
+  // 4c. Public Service Directory Items (/service/:serviceKey/:id)
+  for (const { collection, serviceKey } of DIRECTORY_COLLECTION_TO_KEY) {
+    try {
+      const docs = await fetchCollectionPaginated(projectId, collection, ['status', 'isBlocked', 'isBanned', 'isDeleted']);
+      for (const doc of docs) {
+        const docId = (doc.name || '').split('/').pop() || '';
+        if (!docId || !ID_REGEX.test(docId)) continue;
+        if (!isPublicDocument(doc.fields)) continue;
+        if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(serviceKey)}/${encodeURIComponent(docId)}`, 'weekly', '0.6')) {
+          stats.serviceItems++;
+        }
+      }
+    } catch (err) {
+      console.warn(`[generate-sitemap] Warning fetching directory "${collection}": ${err.message}`);
+    }
+  }
+
+  // 4d. Generic upazila_services collection (resolve serviceKey dynamically)
+  try {
+    const upazilaDocs = await fetchCollectionPaginated(projectId, 'upazila_services', ['status', 'serviceKey', 'category', 'isBlocked']);
+    for (const doc of upazilaDocs) {
+      const docId = (doc.name || '').split('/').pop() || '';
+      if (!docId || !ID_REGEX.test(docId)) continue;
+      if (!isPublicDocument(doc.fields)) continue;
+      const rawKey = doc.fields?.serviceKey?.stringValue || doc.fields?.category?.stringValue || '';
+      if (!rawKey || !validServiceKeys.has(rawKey)) continue;
+      if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(rawKey)}/${encodeURIComponent(docId)}`, 'weekly', '0.6')) {
+        stats.serviceItems++;
+      }
+    }
+  } catch (err) {
+    console.warn(`[generate-sitemap] Warning fetching upazila_services: ${err.message}`);
+  }
+
+  // 4e. Football Hub dynamic pages (tournaments, matches, posters)
+  for (const { collection, prefix, changefreq } of [
+    { collection: 'footballTournaments', prefix: '/football/tournaments', changefreq: 'weekly' },
+    { collection: 'footballMatches', prefix: '/football/matches', changefreq: 'daily' },
+    { collection: 'footballPosters', prefix: '/football/posters', changefreq: 'weekly' },
+  ]) {
+    try {
+      const docs = await fetchCollectionPaginated(projectId, collection, ['status', 'isPublic']);
+      for (const doc of docs) {
+        const docId = (doc.name || '').split('/').pop() || '';
+        if (!docId || !ID_REGEX.test(docId)) continue;
+        if (!isPublicDocument(doc.fields)) continue;
+        if (doc.fields?.isPublic?.booleanValue === false) continue;
+        if (addEntry(`${SITE_ORIGIN}${prefix}/${encodeURIComponent(docId)}`, changefreq, '0.6')) {
+          stats.football++;
+        }
+      }
+    } catch (err) {
+      console.warn(`[generate-sitemap] Warning fetching ${collection}: ${err.message}`);
+    }
+  }
+
+  // 4f. Sub-menu custom pages (/p/:slug)
+  try {
+    const subPages = await fetchCollectionPaginated(projectId, 'sub_menu_pages', ['slug', 'status', 'isPublished']);
+    for (const doc of subPages) {
+      const docId = (doc.name || '').split('/').pop() || '';
+      if (!isPublicDocument(doc.fields)) continue;
+      if (doc.fields?.isPublished?.booleanValue === false) continue;
+      const slug = (doc.fields?.slug?.stringValue || docId).trim();
+      if (!slug || !ID_REGEX.test(slug)) continue;
+      if (addEntry(`${SITE_ORIGIN}/p/${encodeURIComponent(slug)}`, 'monthly', '0.6')) {
+        stats.subPages++;
+      }
+    }
+  } catch (err) {
+    console.warn(`[generate-sitemap] Warning fetching sub_menu_pages: ${err.message}`);
+  }
+
+  // 4g. Public active citizen profiles (/profile/:id)
+  try {
+    const userDocs = await fetchCollectionPaginated(projectId, 'users', ['status', 'isBlocked', 'isBanned', 'name', 'displayName']);
+    for (const doc of userDocs) {
+      const docId = (doc.name || '').split('/').pop() || '';
+      if (!docId || !ID_REGEX.test(docId)) continue;
+      if (!isPublicDocument(doc.fields)) continue;
+      const displayName = (doc.fields?.displayName?.stringValue || doc.fields?.name?.stringValue || '').trim();
+      if (!displayName) continue;
+      if (addEntry(`${SITE_ORIGIN}/profile/${encodeURIComponent(docId)}`, 'monthly', '0.5')) {
+        stats.profiles++;
+      }
+    }
+  } catch (err) {
+    console.warn(`[generate-sitemap] Warning fetching users: ${err.message}`);
+  }
+
+  console.log(
+    `[generate-sitemap] Dynamic Firestore URLs -> news: ${stats.news}, albums: ${stats.albums}, serviceItems: ${stats.serviceItems}, football: ${stats.football}, subPages: ${stats.subPages}, profiles: ${stats.profiles}`
+  );
+
+  // 5. Assemble XML
+  const formattedStatic = staticBlocks
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return '';
+          if (trimmed.startsWith('<!--') || trimmed.startsWith('<url') || trimmed.startsWith('</url')) {
+            return '  ' + trimmed;
+          }
+          return '    ' + trimmed;
+        })
+        .filter(Boolean)
+        .join('\n')
+    )
+    .join('\n');
+
+  const formattedDynamic = dynamicEntries.join('\n');
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${formattedStatic}
-${formattedNews ? '\n' + formattedNews : ''}
+${formattedDynamic ? '\n' + formattedDynamic : ''}
 </urlset>
 `;
 
-  // 5. Validate XML
+  // 6. Validate XML
   try {
     await validateSitemapXml(sitemapXml);
     console.log('[generate-sitemap] XML validation passed successfully.');
   } catch (validationErr) {
     console.error('[generate-sitemap] FATAL: Generated XML validation failed:', validationErr.message);
-    // Programming error policy: Clean up and fail build
     if (fs.existsSync(TEMP_SITEMAP_PATH)) {
       try { fs.unlinkSync(TEMP_SITEMAP_PATH); } catch (_) {}
     }
     process.exit(1);
   }
 
-  // 6. Atomic file write
+  // 7. Atomic file write
   try {
     fs.writeFileSync(TEMP_SITEMAP_PATH, sitemapXml, 'utf-8');
     fs.renameSync(TEMP_SITEMAP_PATH, DIST_SITEMAP_PATH);
+    const totalUrls = staticBlocks.length + dynamicEntries.length;
     console.log(`[generate-sitemap] Successfully generated dynamic sitemap at dist/sitemap.xml!`);
-    console.log(`[generate-sitemap] Summary: ${staticBlocks.length} static URLs + ${validNewsEntries.length} dynamic news URLs = ${staticBlocks.length + validNewsEntries.length} total URLs.`);
+    console.log(`[generate-sitemap] Summary: ${staticBlocks.length} static URLs + ${dynamicEntries.length} dynamic URLs = ${totalUrls} total URLs.`);
   } catch (writeErr) {
     console.error('[generate-sitemap] FATAL: File system write error:', writeErr.message);
     if (fs.existsSync(TEMP_SITEMAP_PATH)) {

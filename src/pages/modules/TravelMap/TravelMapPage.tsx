@@ -17,6 +17,7 @@ import { BangladeshMapSVG } from './BangladeshMapSVG';
 import { WorldMapSVG } from './WorldMapSVG';
 import { travelMapService } from '../../../services/travelMapService';
 import toast from 'react-hot-toast';
+import SEO from '../../../components/SEO';
 
 type ActiveTab = 'my-map' | 'world-map' | 'destinations' | 'quiz' | 'planner' | 'hidden-gems';
 
@@ -348,6 +349,11 @@ export const TravelMapPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans">
+      <SEO
+        title="ভ্রমণ মানচিত্র ও বাংলাদেশ ট্র্যাকার"
+        description="বাংলাদেশের ৬৪ জেলা ও বিশ্ব ভ্রমণ মানচিত্র তৈরি করুন, পুঠিয়া ও দেশের দর্শনীয় স্থান জানুন এবং ভ্রমণ পরিকল্পনা করুন।"
+        path="/travel-map"
+      />
       <Header user={user} onMenuClick={() => setIsSidebarOpen(true)} onSearch={() => {}} />
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} onNavigate={(p) => { setIsSidebarOpen(false); navigate(p.startsWith('/') ? p : `/${p}`); }} />
 

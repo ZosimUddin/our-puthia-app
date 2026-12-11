@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { AuthProvider } from './contexts/AuthContext.tsx';
 import { FavoriteProvider } from './components/FavoriteContext.tsx';
 import { SiteSettingsProvider } from './context/SiteSettingsContext.tsx';
+import { SeoProvider } from './context/SeoContext.tsx';
 import { UniversalReportProvider } from './context/UniversalReportContext.tsx';
 import { NotificationProvider } from './contexts/NotificationContext.tsx';
 import { CallProvider } from './contexts/CallContext.tsx';
@@ -50,7 +51,9 @@ createRoot(document.getElementById('root')!).render(
               <NotificationProvider>
                 <CallProvider>
                   <UniversalReportProvider>
-                    <App />
+                    <SeoProvider>
+                      <App />
+                    </SeoProvider>
                   </UniversalReportProvider>
                 </CallProvider>
               </NotificationProvider>

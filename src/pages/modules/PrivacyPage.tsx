@@ -79,6 +79,7 @@ export default function PrivacyPage() {
       <SEO 
         title="গোপনীয়তা নীতি - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া প্ল্যাটফর্মের ব্যবহারকারীর তথ্য সুরক্ষা ও গোপনীয়তা নীতি।"
+        path="/privacy"
       />
 
       <Header />

@@ -13,6 +13,7 @@ import Header from '../../components/home/Header';
 import Footer from '../../components/home/Footer';
 import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
+import SEO from '../../components/SEO';
 
 // Standard mock banners so users can create test campaigns instantly
 const SAMPLE_BANNER_CREATIVES = [
@@ -196,6 +197,12 @@ const AdAdvertiserDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50/50 flex flex-col font-sans">
+      <SEO
+        title="বিজ্ঞাপনদাতা ড্যাশবোর্ড"
+        description="আপনার বিজ্ঞাপন ক্যাম্পেইন পরিচালনা ও পরিসংখ্যান।"
+        path="/advertiser-dashboard"
+        noIndex={true}
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileText, Download, ExternalLink, Filter, Search, BookOpen, FileCheck, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
 
 export default function ApplicationFormsPage() {
   const navigate = useNavigate();
@@ -68,6 +69,12 @@ export default function ApplicationFormsPage() {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] pb-20 font-sans">
+      <SEO
+        title="সরকারি ও নাগরিক আবেদন ফরম ডাউনলোড"
+        description="জন্ম নিবন্ধন, পাসপোর্ট, ট্রেড লাইসেন্স, নামজারি ও ভাতার অনলাইন ও PDF আবেদন ফরম।"
+        keywords="আবেদন ফরম, সরকারি ফরম, PDF ডাউনলোড, পুঠিয়া"
+        path="/downloads/forms"
+      />
       {/* Header */}
       <div className="bg-emerald-600 px-4 pt-4 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>

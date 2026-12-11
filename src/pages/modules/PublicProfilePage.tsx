@@ -1467,9 +1467,9 @@ const PublicProfilePage: React.FC = () => {
           {/* Profile Name & Username in Marked Box Area */}
           <div className="pb-1.5 min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight truncate">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight truncate">
                 {targetUserProfile.name}
-              </h2>
+              </h1>
               {(targetUserProfile.isVerified || targetUserProfile.verified || targetUserProfile.verifiedBadgeType === 'blue_badge' || targetUserProfile.role === 'super_admin') && (
                 <FacebookVerifiedBadge name={targetUserProfile.name} size={20} colorScheme="blue" />
               )}

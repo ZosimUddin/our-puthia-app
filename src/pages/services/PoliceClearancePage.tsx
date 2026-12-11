@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck, CheckCircle, ExternalLink, HelpCircle, ChevronDown, ChevronUp, AlertCircle, Info, FileText, Search, Download, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
+import { buildFaqPageSchema } from '../../utils/seoHelpers';
 
 export default function PoliceClearancePage() {
   const navigate = useNavigate();
@@ -32,6 +34,13 @@ export default function PoliceClearancePage() {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] pb-20 font-sans">
+      <SEO
+        title="পুলিশ ক্লিয়ারেন্স সার্টিফিকেট সেবা"
+        description="অনলাইনে পুলিশ ক্লিয়ারেন্স সার্টিফিকেটের আবেদন, চালান ফি, প্রয়োজনীয় কাগজপত্র ও স্ট্যাটাস যাচাই গাইড।"
+        keywords="পুলিশ ক্লিয়ারেন্স, Police Clearance, PCC, পুঠিয়া থানা"
+        path="/services/police-clearance"
+        jsonLd={buildFaqPageSchema(faqs) || undefined}
+      />
       {/* Header */}
       <div className="bg-[#1e3a8a] px-4 pt-4 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>

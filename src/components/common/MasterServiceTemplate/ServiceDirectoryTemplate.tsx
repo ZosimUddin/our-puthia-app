@@ -45,11 +45,19 @@ const getItemCountText = (count: number) => {
 interface ServiceDirectoryTemplateProps {
   serviceKeyParam?: string;
   isEmbedded?: boolean;
+  disableSeo?: boolean;
+  canonicalPath?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export const ServiceDirectoryTemplate: React.FC<ServiceDirectoryTemplateProps> = ({
   serviceKeyParam,
   isEmbedded = false,
+  disableSeo = false,
+  canonicalPath,
+  seoTitle,
+  seoDescription,
 }) => {
   const { user } = useAuth();
   const params = useParams();
@@ -749,14 +757,16 @@ export const ServiceDirectoryTemplate: React.FC<ServiceDirectoryTemplateProps> =
   return (
     <div className="bg-slate-50 min-h-screen flex flex-col font-sans">
       {/* Dynamic SEO & Meta tags & JSON-LD Structured Data for 60 Services */}
-      <SEO
-        title={`${config.title} তালিকা - পুঠিয়া`}
-        description={`${config.subtitle}। পুঠিয়া উপজেলার সকল নির্ভরযোগ্য ও যাচাইকৃত ${config.title} তালিকা, ফোন নম্বর, ঠিকানা ও চেম্বার সময়সূচী।`}
-        keywords={`${config.title}, পুঠিয়া ${config.title}, পুঠিয়া উপজেলা, রাজশাহী, বানেশ্বর, পুঠিয়া সেবা ডিরেক্টরি, ${config.searchPlaceholder}`}
-        path={`/service/${serviceKey}`}
-        type="website"
-        jsonLd={getServiceDirectorySchema(config, finalFilteredItems.length)}
-      />
+      {!disableSeo && (
+        <SEO
+          title={seoTitle || `${config.title} তালিকা - পুঠিয়া`}
+          description={seoDescription || `${config.subtitle}। পুঠিয়া উপজেলার সকল নির্ভরযোগ্য ও যাচাইকৃত ${config.title} তালিকা, ফোন নম্বর, ঠিকানা ও চেম্বার সময়সূচী।`}
+          keywords={`${config.title}, পুঠিয়া ${config.title}, পুঠিয়া উপজেলা, রাজশাহী, বানেশ্বর, পুঠিয়া সেবা ডিরেক্টরি, ${config.searchPlaceholder}`}
+          path={canonicalPath || `/service/${serviceKey}`}
+          type="website"
+          jsonLd={getServiceDirectorySchema(config, finalFilteredItems.length, canonicalPath)}
+        />
+      )}
 
       <Header />
 

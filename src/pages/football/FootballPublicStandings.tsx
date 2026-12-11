@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import { Table, Trophy, Shield, ArrowLeft } from 'lucide-react';
 import { FootballStandings, FootballTournament } from '../../types/football';
 import { subscribeTournaments, subscribeStandings } from '../../services/footballService';
@@ -7,6 +7,7 @@ import SEO from '../../components/SEO';
 
 export const FootballPublicStandings: React.FC = () => {
   const { tournamentId } = useParams<{ tournamentId?: string }>();
+  const location = useLocation();
   const [tournaments, setTournaments] = useState<FootballTournament[]>([]);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(tournamentId || '');
   const [standings, setStandings] = useState<FootballStandings | null>(null);
@@ -32,6 +33,7 @@ export const FootballPublicStandings: React.FC = () => {
       <SEO
         title="ফুটবল পয়েন্ট টেবিল ও স্ট্যান্ডিংস — আমাদের পুঠিয়া"
         description="টুর্নামেন্টের অফিসিয়াল পয়েন্ট টেবিল, দলের অবস্থান, গোল পার্থক্য ও সাম্প্রতিক ফর্ম সরাসরি দেখুন।"
+        path={tournamentId ? `/football/standings/${tournamentId}` : location.pathname}
       />
 
       <div className="bg-[#0B7A3B] text-white py-8 px-4">

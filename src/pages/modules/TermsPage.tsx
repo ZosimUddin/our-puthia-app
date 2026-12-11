@@ -56,6 +56,7 @@ export default function TermsPage() {
       <SEO 
         title="শর্তাবলী ও নিয়মাবলী - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া প্ল্যাটফর্মের ব্যবহারবিধি, শর্তাবলী ও আইনগত মানদণ্ড।"
+        path="/terms"
       />
 
       <Header />

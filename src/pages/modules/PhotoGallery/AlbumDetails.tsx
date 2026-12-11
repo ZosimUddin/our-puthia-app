@@ -11,6 +11,7 @@ import { GALLERY_CATEGORIES } from './constants';
 import { doc, getDoc, collection, query, where, getDocs, limit, updateDoc, increment, arrayUnion } from 'firebase/firestore';
 import { db } from '../../../firebase';
 import { Skeleton } from '../../../components/Skeleton';
+import SEO from '../../../components/SEO';
 
 // Add the same MOCK_ALBUMS here for fallback
 const MOCK_ALBUMS: PhotoAlbum[] = [
@@ -270,6 +271,7 @@ export default function AlbumDetails() {
   if (!album) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+        <SEO title="অ্যালবামটি পাওয়া যায়নি" path={id ? `/photo-gallery/${id}` : '/photo-gallery'} noIndex={true} />
         <ImageIcon size={64} className="text-slate-300 mb-4" />
         <h2 className="text-2xl font-black text-slate-800 mb-2">অ্যালবামটি পাওয়া যায়নি</h2>
         <button onClick={() => navigate('/photo-gallery')} className="px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold">
@@ -280,9 +282,43 @@ export default function AlbumDetails() {
   }
 
   const currentPhoto = album.photos?.[currentIndex];
+  const validCoverImage =
+    album.coverImage && !album.coverImage.toLowerCase().includes('.svg')
+      ? album.coverImage
+      : undefined;
+  const albumPath = id ? `/photo-gallery/${id}` : '/photo-gallery';
+  const albumUrl = `https://ourputhia.com${albumPath}`;
+  const albumJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোমপেজ', item: 'https://ourputhia.com/' },
+          { '@type': 'ListItem', position: 2, name: 'ফটো গ্যালারি', item: 'https://ourputhia.com/photo-gallery' },
+          { '@type': 'ListItem', position: 3, name: album.title, item: albumUrl },
+        ],
+      },
+      {
+        '@type': 'ImageGallery',
+        '@id': `${albumUrl}#gallery`,
+        name: album.title,
+        description: album.description || `${album.title} – পুঠিয়া ফটো গ্যালারি`,
+        url: albumUrl,
+        ...(validCoverImage ? { image: validCoverImage } : {}),
+      },
+    ],
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
+      <SEO
+        title={album.title}
+        description={album.description || `${album.title} – পুঠিয়া ফটো গ্যালারি অ্যালবাম।`}
+        image={validCoverImage}
+        path={albumPath}
+        jsonLd={albumJsonLd}
+      />
       
       {/* Cover Hero */}
       <div className="relative h-[40vh] md:h-[50vh] bg-slate-900 overflow-hidden">
@@ -493,7 +529,7 @@ export default function AlbumDetails() {
                     className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 group"
                   >
                     <div className="aspect-video relative overflow-hidden">
-                      <img src={related.coverImage} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      <img src={related.coverImage} alt={related.title || 'সম্পর্কিত ফটো অ্যালবাম'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                       <div className="absolute bottom-2 right-2 bg-black/50 backdrop-blur px-2 py-1 rounded-lg text-white text-[10px] font-bold flex items-center gap-1">
                         <Camera size={12}/> {related.photos?.length || 0}
                       </div>

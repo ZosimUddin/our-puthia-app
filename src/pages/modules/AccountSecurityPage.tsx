@@ -6,6 +6,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { PrivacySecurityCenter } from '../../components/security/PrivacySecurityCenter';
+import SEO from '../../components/SEO';
 
 export const AccountSecurityPage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export const AccountSecurityPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO title="অ্যাকাউন্ট নিরাপত্তা ও প্রাইভেসি" path="/account-security" noIndex={true} />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

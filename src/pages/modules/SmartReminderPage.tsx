@@ -14,6 +14,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -279,6 +280,12 @@ export const SmartReminderPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="স্মার্ট রিমাইন্ডার – বিল, ওষুধ ও জরুরি সময়সূচি"
+        description="বিদ্যুৎ বিল, ট্যাক্স, জন্মদিন, পরীক্ষার তারিখ ও ওষুধ সেবনের সময় মনে রাখার স্মার্ট রিমাইন্ডার।"
+        keywords="স্মার্ট রিমাইন্ডার, বিল রিমাইন্ডার, ওষুধের সময়, পুঠিয়া"
+        path="/reminder"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

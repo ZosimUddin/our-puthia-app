@@ -18,16 +18,9 @@ export const applyTheme = (mode: ThemeMode) => {
   
   if (mode === "dark") {
     root.classList.add("dark");
-  } else if (mode === "light") {
-    root.classList.remove("dark");
   } else {
-    // System mode
-    const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    if (isDark) {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
+    // "light" or "system" default: clean light mode
+    root.classList.remove("dark");
   }
 
   // Dispatch custom window event for any reactive listeners

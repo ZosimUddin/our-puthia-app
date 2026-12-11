@@ -354,7 +354,7 @@ function FeaturedTrainingCard({ training, onClick, onToggleFav, isFav }: { train
       className="min-w-[320px] bg-white rounded-[40px] border-2 border-indigo-50 shadow-xl shadow-indigo-100/20 overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform group"
     >
       <div className="relative h-40">
-        <img src={training.image} className="w-full h-full object-cover" />
+        <img src={training.image} alt={training.title || 'প্রশিক্ষণ ব্যানার'} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
         <div className="absolute bottom-4 left-4 text-white">
           <p className="text-[10px] font-black uppercase tracking-widest opacity-80">{training.organizer}</p>
@@ -389,7 +389,7 @@ function TrainingDetail({ training, onBack }: { training: Training, onBack: () =
     >
       {/* Header with Image */}
       <div className="relative h-[400px] -mx-4 -mt-4 rounded-b-[60px] overflow-hidden shadow-2xl">
-        <img src={training.image} className="w-full h-full object-cover" />
+        <img src={training.image} alt={training.title || 'প্রশিক্ষণ বিস্তারিত ছবি'} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
         
         <div className="absolute top-8 left-8 right-8 flex justify-between items-center">

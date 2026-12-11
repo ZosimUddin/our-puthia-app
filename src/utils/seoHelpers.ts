@@ -1,14 +1,21 @@
 import { ServiceConfig, SERVICES_CONFIG } from '../config/servicesConfig';
 import { extractPlainText } from './sanitizeHtml';
 
-const PRIMARY_DOMAIN = 'https://our-puthia-app.vercel.app';
+const PRIMARY_DOMAIN = 'https://ourputhia.com';
 const SITE_URL = typeof window !== 'undefined' ? window.location.origin : PRIMARY_DOMAIN;
 
 /**
  * Generate dynamic structured data (JSON-LD) for a service directory page (all 60 services)
  */
-export const getServiceDirectorySchema = (config: ServiceConfig, itemCount: number = 0) => {
-  const pageUrl = `${SITE_URL}/service/${config.id}`;
+export const getServiceDirectorySchema = (
+  config: ServiceConfig,
+  itemCount: number = 0,
+  canonicalPath?: string
+) => {
+  const normalizedPath = canonicalPath
+    ? (canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`)
+    : `/service/${config.id}`;
+  const pageUrl = `${SITE_URL}${normalizedPath}`;
 
   return {
     '@context': 'https://schema.org',
@@ -44,9 +51,9 @@ export const getServiceDirectorySchema = (config: ServiceConfig, itemCount: numb
         'description': `${config.subtitle}। পুঠিয়া, রাজশাহী অঞ্চলের নির্ভরযোগ্য ও যাচাইকৃত ${config.title} তালিকা ও জরুরী নম্বর।`,
         'isPartOf': {
           '@type': 'WebSite',
-          '@id': 'https://our-puthia-app.vercel.app/#website',
+          '@id': 'https://ourputhia.com/#website',
           'name': 'আমাদের পুঠিয়া',
-          'url': 'https://our-puthia-app.vercel.app/',
+          'url': 'https://ourputhia.com/',
         },
         'inLanguage': 'bn-BD',
         'about': {
@@ -56,9 +63,9 @@ export const getServiceDirectorySchema = (config: ServiceConfig, itemCount: numb
         },
         'provider': {
           '@type': 'Organization',
-          '@id': 'https://our-puthia-app.vercel.app/#organization',
+          '@id': 'https://ourputhia.com/#organization',
           'name': 'আমাদের পুঠিয়া',
-          'url': 'https://our-puthia-app.vercel.app/',
+          'url': 'https://ourputhia.com/',
           'areaServed': {
             '@type': 'AdministrativeArea',
             'name': 'পুঠিয়া উপজেলা, রাজশাহী',
@@ -115,7 +122,7 @@ export const getServiceItemDetailSchema = (
     const safeValidThrough = toSafeIsoDate(item.deadline || item.validThrough || item.expireDate);
     const isExpired = safeValidThrough ? new Date(safeValidThrough).getTime() < Date.now() : false;
 
-    const orgName = extractPlainText(item.organization || item.company || item.hiringOrganization || item.workplace || '').trim();
+    const orgName = extractPlainText(item.organization || item.companyName || item.company || item.hiringOrganization || item.workplace || '').trim();
     const safeDatePosted = toSafeIsoDate(item.createdAt || item.datePosted || item.publishedAt);
     const jobTitle = extractPlainText(item[schema.nameKey] || item.title || item.name || '').trim();
     const jobDesc = extractPlainText(item.description || item.details || item.subtitle || '').trim();
@@ -365,7 +372,7 @@ export const getAllSiteRoutes = () => {
     { path: '/', title: 'আমাদের পুঠিয়া - হোমপেজ', priority: '1.0', changefreq: 'daily' },
     { path: '/services', title: 'সকল সেবা তালিকা', priority: '0.9', changefreq: 'daily' },
     { path: '/history', title: 'পুঠিয়া রাজবাড়ী ও ইতিহাস', priority: '0.9', changefreq: 'monthly' },
-    { path: '/gallery', title: 'পুঠিয়া ফটো গ্যালারি', priority: '0.8', changefreq: 'weekly' },
+    { path: '/photo-gallery', title: 'পুঠিয়া ফটো গ্যালারি', priority: '0.8', changefreq: 'weekly' },
     { path: '/video-gallery', title: 'ভিডিও গ্যালারি', priority: '0.8', changefreq: 'weekly' },
     { path: '/notice', title: 'জরুরী নোটিশ ও বিজ্ঞপ্তি', priority: '0.8', changefreq: 'daily' },
     { path: '/complaint', title: 'নাগরিক অভিযোগ বক্স', priority: '0.7', changefreq: 'monthly' },
@@ -638,7 +645,7 @@ export const buildNewsArticleSchema = (news: NewsArticleSchemaData) => {
     },
     'headline': cleanHeadline,
     'publisher': {
-      '@id': 'https://our-puthia-app.vercel.app/#organization',
+      '@id': 'https://ourputhia.com/#organization',
     },
   };
 
@@ -756,5 +763,221 @@ export const buildFaqPageSchema = (faqs: GenericFaqInput[]) => {
     'mainEntity': validQuestions,
   };
 };
+
+export interface GenericEventInput {
+  id?: string;
+  title?: string;
+  eventDate?: any;
+  startDate?: any;
+  venue?: string;
+  organizer?: string;
+  description?: string;
+  image?: string;
+}
+
+/**
+ * Builds CollectionPage + Event Schema.org structured data for Puthia event listings.
+ */
+export const buildEventListSchema = (
+  events: GenericEventInput[],
+  pagePath: string = '/events',
+  pageTitle: string = 'ইভেন্ট গ্যালারি – পুঠিয়া উপজেলা'
+) => {
+  const normPath = pagePath.startsWith('/') ? pagePath : `/${pagePath}`;
+  const pageUrl = `${PRIMARY_DOMAIN}${normPath}`;
+
+  const breadcrumbEntity = {
+    '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#breadcrumb`,
+    'itemListElement': [
+      {
+        '@type': 'ListItem',
+        'position': 1,
+        'name': 'হোমপেজ',
+        'item': `${PRIMARY_DOMAIN}/`,
+      },
+      {
+        '@type': 'ListItem',
+        'position': 2,
+        'name': pageTitle,
+        'item': pageUrl,
+      },
+    ],
+  };
+
+  const eventNodes = (Array.isArray(events) ? events : [])
+    .slice(0, 20)
+    .map((ev) => {
+      const name = extractPlainText(ev.title || '').trim();
+      const startDate = toSafeIsoDate(ev.eventDate || ev.startDate);
+      if (!name || !startDate) return null;
+
+      const node: Record<string, any> = {
+        '@type': 'Event',
+        'name': name,
+        'startDate': startDate,
+        'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
+        'eventStatus': 'https://schema.org/EventScheduled',
+        'location': {
+          '@type': 'Place',
+          'name': extractPlainText(ev.venue || 'পুঠিয়া, রাজশাহী').trim() || 'পুঠিয়া, রাজশাহী',
+          'address': {
+            '@type': 'PostalAddress',
+            'streetAddress': extractPlainText(ev.venue || 'পুঠিয়া সদর').trim() || 'পুঠিয়া সদর',
+            'addressLocality': 'পুঠিয়া',
+            'addressRegion': 'রাজশাহী',
+            'addressCountry': 'BD',
+          },
+        },
+      };
+
+      const desc = extractPlainText(ev.description || '').trim();
+      if (desc) node['description'] = desc.slice(0, 200);
+
+      const organizer = extractPlainText(ev.organizer || '').trim();
+      if (organizer) {
+        node['organizer'] = {
+          '@type': 'Organization',
+          'name': organizer,
+        };
+      }
+
+      if (ev.image && typeof ev.image === 'string' && ev.image.startsWith('http')) {
+        node['image'] = [ev.image];
+      }
+
+      return node;
+    })
+    .filter((n): n is NonNullable<typeof n> => n !== null);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      breadcrumbEntity,
+      {
+        '@type': 'CollectionPage',
+        '@id': pageUrl,
+        'url': pageUrl,
+        'name': pageTitle,
+        'inLanguage': 'bn-BD',
+      },
+      ...eventNodes,
+    ],
+  };
+};
+
+export interface GenericSportsEventInput {
+  id?: string;
+  name?: string;
+  homeTeamName?: string;
+  awayTeamName?: string;
+  matchDate?: any;
+  startDate?: any;
+  endDate?: any;
+  venueName?: string;
+  venueAddress?: string;
+  description?: string;
+  status?: string;
+}
+
+/**
+ * Builds SportsEvent + BreadcrumbList Schema.org structured data for Puthia football portals.
+ */
+export const buildSportsEventListSchema = (
+  items: GenericSportsEventInput[],
+  pagePath: string = '/football',
+  pageTitle: string = 'ফুটবল টুর্নামেন্ট পোর্টাল — আমাদের পুঠিয়া'
+) => {
+  const normPath = pagePath.startsWith('/') ? pagePath : `/${pagePath}`;
+  const pageUrl = `${PRIMARY_DOMAIN}${normPath}`;
+
+  const breadcrumbEntity = {
+    '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#breadcrumb`,
+    'itemListElement': [
+      {
+        '@type': 'ListItem',
+        'position': 1,
+        'name': 'হোমপেজ',
+        'item': `${PRIMARY_DOMAIN}/`,
+      },
+      {
+        '@type': 'ListItem',
+        'position': 2,
+        'name': 'ফুটবল পোর্টাল',
+        'item': `${PRIMARY_DOMAIN}/football`,
+      },
+      ...(normPath !== '/football'
+        ? [
+            {
+              '@type': 'ListItem',
+              'position': 3,
+              'name': pageTitle,
+              'item': pageUrl,
+            },
+          ]
+        : []),
+    ],
+  };
+
+  const sportsNodes = (Array.isArray(items) ? items : [])
+    .slice(0, 15)
+    .map((item) => {
+      const eventName =
+        extractPlainText(
+          item.name ||
+            (item.homeTeamName && item.awayTeamName
+              ? `${item.homeTeamName} বনাম ${item.awayTeamName}`
+              : '')
+        ).trim();
+      const startDate = toSafeIsoDate(item.matchDate || item.startDate);
+      if (!eventName || !startDate) return null;
+
+      const node: Record<string, any> = {
+        '@type': 'SportsEvent',
+        'name': eventName,
+        'sport': 'Football',
+        'startDate': startDate,
+        'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
+        'eventStatus':
+          item.status === 'cancelled'
+            ? 'https://schema.org/EventCancelled'
+            : 'https://schema.org/EventScheduled',
+        'location': {
+          '@type': 'Place',
+          'name': extractPlainText(item.venueName || 'পুঠিয়া স্টেডিয়াম / খেলার মাঠ').trim(),
+          'address': {
+            '@type': 'PostalAddress',
+            'streetAddress': extractPlainText(item.venueAddress || 'পুঠিয়া, রাজশাহী').trim(),
+            'addressLocality': 'পুঠিয়া',
+            'addressRegion': 'রাজশাহী',
+            'addressCountry': 'BD',
+          },
+        },
+      };
+
+      const endDate = toSafeIsoDate(item.endDate);
+      if (endDate) node['endDate'] = endDate;
+
+      if (item.homeTeamName && item.awayTeamName) {
+        node['competitor'] = [
+          { '@type': 'SportsTeam', 'name': extractPlainText(item.homeTeamName).trim() },
+          { '@type': 'SportsTeam', 'name': extractPlainText(item.awayTeamName).trim() },
+        ];
+      }
+
+      const desc = extractPlainText(item.description || '').trim();
+      if (desc) node['description'] = desc.slice(0, 200);
+
+      return node;
+    })
+    .filter((n): n is NonNullable<typeof n> => n !== null);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [breadcrumbEntity, ...sportsNodes],
+  };
+};
+
 
 

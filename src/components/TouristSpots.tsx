@@ -195,9 +195,9 @@ export const TouristSpots: React.FC<Props> = ({ onGoBack, onSubSelect }) => {
           </div>
         </div>
 
-        <h2 style={{ margin: "0 0 12px 0", fontSize: "25px", fontWeight: 800, color: "#ffffff", lineHeight: 1.2 }}>
+        <h1 style={{ margin: "0 0 12px 0", fontSize: "25px", fontWeight: 800, color: "#ffffff", lineHeight: 1.2 }}>
           {data.title}
-        </h2>
+        </h1>
 
         <p style={{ margin: "0 0 20px 0", fontSize: "13.5px", opacity: 0.88, lineHeight: 1.5, textAlign: "justify" }}>
           {data.subtitle}

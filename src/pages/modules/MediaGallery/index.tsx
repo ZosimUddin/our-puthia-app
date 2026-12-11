@@ -11,12 +11,19 @@ import Footer from '../../../components/home/Footer';
 import BottomNavigation from '../../../components/home/BottomNavigation';
 import PhotoGallery from '../PhotoGallery';
 import VideoGallery from '../VideoGallery';
+import SEO from '../../../components/SEO';
 
 export default function MediaGallery() {
   const [activeTab, setActiveTab] = useState<'photos' | 'videos'>('photos');
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
+      <SEO
+        title="মিডিয়া গ্যালারি – ছবি ও ভিডিও আর্কাইভ"
+        description="পুঠিয়ার ঐতিহ্য, প্রকৃতি, উন্নয়ন ও স্মরণীয় মুহূর্তগুলোর ছবি এবং ভিডিওর ডিজিটাল আর্কাইভ।"
+        keywords="পুঠিয়া মিডিয়া গ্যালারি, ছবি, ভিডিও, পুঠিয়া আর্কাইভ"
+        path="/media-gallery"
+      />
       <Header />
 
       <main className="flex-1">

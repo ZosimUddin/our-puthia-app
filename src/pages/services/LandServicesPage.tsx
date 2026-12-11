@@ -7,6 +7,7 @@ import {
   Coins, Landmark, Calendar, Scale, Download, Star, Share2, Globe, Check, PhoneCall
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
 
 // Puthiya Unions & Mouzas data for interactive features
 const PUTHIYA_UNIONS = [
@@ -390,6 +391,12 @@ export default function LandServicesPage() {
 
   return (
     <div className="min-h-screen bg-[#FDFDFD] pb-24 font-sans text-slate-800 antialiased selection:bg-emerald-200">
+      <SEO
+        title="স্মার্ট ভূমি সেবা ও ই-নামজারি গাইড – পুঠিয়া"
+        description="পুঠিয়া উপজেলার খতিয়ান ও দাগ যাচাই, ই-নামজারি, ভূমি উন্নয়ন কর, রেজিস্ট্রেশন ফি ক্যালকুলেটর ও মৌজা তথ্য।"
+        keywords="ভূমি সেবা পুঠিয়া, খতিয়ান, নামজারি, দাগ নম্বর, মৌজা, ভূমি কর"
+        path="/services/land"
+      />
       
       {/* Top Header Banner */}
       <div className="bg-[#5C3A21] text-white px-4 pt-6 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">

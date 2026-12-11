@@ -12,6 +12,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -138,6 +139,12 @@ export const SpecialOffersPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="বিশেষ ছাড়, ডিসকাউন্ট ও কুপন অফার – পুঠিয়া"
+        description="পুঠিয়ার স্থানীয় দোকান, রেস্টুরেন্ট, ফ্যাশন ও সেবায় বিশেষ ডিসকাউন্ট এবং প্রোমো কুপন।"
+        keywords="বিশেষ অফার, ডিসকাউন্ট, কুপন, পুঠিয়া বাজার"
+        path="/special-offers"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

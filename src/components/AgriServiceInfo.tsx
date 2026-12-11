@@ -117,9 +117,9 @@ export const AgriServiceInfo = ({ onGoBack, category }: AgriServiceInfoProps) =>
           </button>
         )}
         <span className="text-xs opacity-80 block mb-1">কৃষি তথ্য ও সেবা</span>
-        <h2 className="m-0 text-2xl font-extrabold flex items-center gap-2">
+        <h1 className="m-0 text-2xl font-extrabold flex items-center gap-2">
            <Icon className="w-6 h-6" /> {label}
-        </h2>
+        </h1>
         <div className="w-10 h-1 bg-white rounded-full mt-3 mb-4"></div>
         <p className="m-0 text-sm opacity-90 leading-relaxed text-justify">
           পুঠিয়া উপজেলার কৃষকদের জন্য {label} এর বিস্তারিত তথ্য ও যোগাযোগ নম্বর।

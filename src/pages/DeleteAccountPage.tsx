@@ -77,6 +77,8 @@ export default function DeleteAccountPage() {
       <SEO 
         title={language === "en" ? "Delete Account - Amader Puthia" : "অ্যাকাউন্ট মুছুন - আমাদের পুঠিয়া"}
         description="Permanently delete your Amader Puthia account and all associated data"
+        path="/delete-account"
+        noIndex={true}
       />
 
       {/* Header */}

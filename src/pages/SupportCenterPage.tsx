@@ -4,6 +4,8 @@ import {
   Clock, AlertCircle, Plus, Paperclip, ChevronDown, ChevronUp, User, Shield 
 } from 'lucide-react';
 import { MOCK_FAQS, MOCK_TICKETS, SupportTicket, FaqItem } from '../services/supportCenterService';
+import SEO from '../components/SEO';
+import { buildFaqPageSchema } from '../utils/seoHelpers';
 
 export const SupportCenterPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'FAQ' | 'TICKETS' | 'NEW_TICKET'>('FAQ');
@@ -79,6 +81,13 @@ export const SupportCenterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 pt-20 pb-16 px-4 sm:px-6 lg:px-8">
+      <SEO
+        title="হেল্প সেন্টার ও সাপোর্ট পোর্টাল – আমাদের পুঠিয়া"
+        description="সাধারণ প্রশ্ন (FAQ), হেল্পলাইন নম্বর এবং নাগরিক সাপোর্ট টিকিট জমা দেওয়ার কেন্দ্র।"
+        keywords="হেল্প সেন্টার, সাধারণ জিজ্ঞাসা, সাপোর্ট টিকিট, আমাদের পুঠিয়া"
+        path="/support"
+        jsonLd={buildFaqPageSchema(faqs) || undefined}
+      />
       <div className="max-w-6xl mx-auto space-y-8">
         
         {/* Header Banner */}

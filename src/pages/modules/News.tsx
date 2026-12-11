@@ -374,17 +374,26 @@ const News: React.FC = () => {
     };
   }, [selectedNews?.id, user?.uid, navigate]);
 
-  // Lock body scroll whenever any fullscreen modal is open
+  // Lock body scroll and listen to Escape key whenever any fullscreen modal is open
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && selectedNews) {
+        handleCloseNews();
+      }
+    };
+
     if (Boolean(selectedNews) || showAdminModal || showSendReportModal) {
       document.body.style.overflow = 'hidden';
+      window.addEventListener("keydown", handleKeyDown);
     } else {
       document.body.style.overflow = '';
     }
+
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [Boolean(selectedNews), showAdminModal, showSendReportModal]);
+  }, [Boolean(selectedNews), showAdminModal, showSendReportModal, selectedNews]);
 
   const handleManualRefresh = () => {
     setIsRefreshing(true);
@@ -1557,15 +1566,15 @@ const News: React.FC = () => {
       <AnimatePresence>
         {selectedNews && (
           <motion.div
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 25 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-0 z-[100] bg-white w-full h-[100dvh] flex flex-col overflow-hidden"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed inset-0 z-[9999] bg-white w-full h-[100dvh] flex flex-col overflow-hidden"
             id="news-detail-fullscreen"
           >
             {/* Top Navigation / Action Bar */}
-            <div className="sticky top-0 bg-white/95 backdrop-blur-md px-3.5 sm:px-6 py-2.5 sm:py-3 border-b border-slate-200/80 flex items-center justify-between z-20 shrink-0 shadow-xs">
+            <div className="sticky top-0 bg-white px-3.5 sm:px-6 py-2.5 sm:py-3 border-b border-slate-200/80 flex items-center justify-between z-20 shrink-0 shadow-xs">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button
                   type="button"

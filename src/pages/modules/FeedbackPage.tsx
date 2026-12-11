@@ -50,6 +50,8 @@ export default function FeedbackPage() {
       <SEO 
         title="অভিযোগ ও পরামর্শ - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া প্ল্যাটফর্মের মানোন্নয়নে আপনার অভিযোগ, মতামত ও পরামর্শ জমা দিন।"
+        path="/feedback"
+        noIndex={true}
       />
 
       <Header />

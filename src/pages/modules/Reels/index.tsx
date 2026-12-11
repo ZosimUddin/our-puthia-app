@@ -30,6 +30,7 @@ import { ReelReportModal } from './ReelReportModal';
 import { ReelAdminRulesModal } from './ReelAdminRulesModal';
 import { DEFAULT_REEL_RULES } from '../../../data/reelAudioData';
 import { useSocial } from '../../../hooks/useSocial';
+import SEO from '../../../components/SEO';
 
 export const ReelsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -250,6 +251,11 @@ export const ReelsPage: React.FC = () => {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
+      <SEO
+        title={activeReel ? `${activeReel.authorName} – পুঠিয়া রিলস` : 'পুঠিয়া রিলস – শর্ট ভিডিও'}
+        description={activeReel?.caption || 'পুঠিয়া উপজেলার স্থানীয় শর্ট ভিডিও ও রিলস দেখুন।'}
+        path="/reels"
+      />
       {/* 1. Header Navigation Bar */}
       <div className="absolute top-0 left-0 right-0 p-3 sm:p-4 flex items-center justify-between z-40 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
         {/* Left: Back & Title */}
@@ -263,10 +269,10 @@ export const ReelsPage: React.FC = () => {
           </button>
           
           <div className="flex items-center gap-2">
-            <span className="text-base sm:text-lg font-black text-emerald-400 tracking-tight flex items-center gap-1.5">
+            <h1 className="text-base sm:text-lg font-black text-emerald-400 tracking-tight flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               রিলস (Reels)
-            </span>
+            </h1>
           </div>
         </div>
 

@@ -633,12 +633,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   // Mark single as read
   const markAsRead = async (id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
-    if (!user || id.startsWith('sample-')) return;
+    if (!user || !id || id.startsWith('sample-') || id.startsWith('fr_')) return;
     try {
-      await setDoc(doc(db, "notifications", id), { 
-        read: true, 
+      await setDoc(doc(db, "notifications", id), {
+        read: true,
         isRead: true,
-        userId: user.uid,
         updatedAt: Date.now()
       }, { merge: true });
     } catch (e) {
@@ -649,24 +648,31 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   // Mark all as read
   const markAllAsRead = async () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    toast.success("সবগুলো নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে!");
-    if (!user) return;
+    if (!user) {
+      toast.success("সবগুলো নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে!");
+      return;
+    }
     try {
-      const unreadNotifs = notifications.filter(n => !n.read && !n.id.startsWith('sample-'));
-      if (unreadNotifs.length === 0) return;
+      const unreadNotifs = notifications.filter(
+        n => !n.read && Boolean(n.id) && !n.id.startsWith('sample-') && !n.id.startsWith('fr_')
+      );
+      if (unreadNotifs.length === 0) {
+        toast.success("সবগুলো নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে!");
+        return;
+      }
       const batch = writeBatch(db);
       unreadNotifs.forEach(n => {
-        batch.set(doc(db, "notifications", n.id), { 
-          ...n,
-          read: true, 
+        batch.set(doc(db, "notifications", n.id), {
+          read: true,
           isRead: true,
-          userId: user.uid,
           updatedAt: Date.now()
         }, { merge: true });
       });
       await batch.commit();
+      toast.success("সবগুলো নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে!");
     } catch (e) {
       console.warn("Mark all read batch sync note:", e);
+      toast.error("সবগুলো নোটিফিকেশন সার্ভারে সংরক্ষণ করা যায়নি।");
     }
   };
 
@@ -1078,7 +1084,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     const created = await notificationService.dispatchNotification({
       recipientId: myUid,
-      actorId: `test-actor-${Date.now()}`,
+      actorId: myUid,
       actorName: actor.name,
       actorAvatar: actor.avatar,
       type,
@@ -1087,7 +1093,10 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       targetType,
       title,
       message,
-      actionData
+      actionData: {
+        ...actionData,
+        isTest: true
+      }
     });
 
     if (created) {

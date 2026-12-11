@@ -10,6 +10,7 @@ export const NotificationsPage: React.FC = () => {
         title="নোটিফিকেশন – পুঠিয়া আড্ডা" 
         description="আপনার সকল সাম্প্রতিক ও পূর্ববর্তী নোটিফিকেশন" 
         path="/notifications"
+        noIndex={true}
       />
 
       {/* 1. Full Adda Facebook Header (Logo, Search, Chat, and 5 Tabs) */}

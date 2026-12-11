@@ -13,6 +13,7 @@ import Footer from "../../components/home/Footer";
 import BottomNavigation from "../../components/home/BottomNavigation";
 import { UnifiedHeroHeader } from "../../components/common/UnifiedDesignSystem";
 import SEO from "../../components/SEO";
+import { buildFaqPageSchema } from "../../utils/seoHelpers";
 
 const FAQ_DATA = [
   {
@@ -118,6 +119,8 @@ export default function FAQPage() {
       <SEO 
         title="সাধারণ জিজ্ঞাসা (FAQ) - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া সম্পর্কে সর্বাধিক জিজ্ঞাসিত প্রশ্ন ও উত্তর।"
+        path="/faq"
+        jsonLd={buildFaqPageSchema(FAQ_DATA) || undefined}
       />
 
       <Header />

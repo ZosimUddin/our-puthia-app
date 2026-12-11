@@ -1111,7 +1111,8 @@ export default function BloodDonationPage() {
         <SEO 
           title="রক্তদান – পুঠিয়া ব্লাড ডোনার নেটওয়ার্ক" 
           description="এক ব্যাগ রক্ত বাঁচাতে পারে একটি জীবন। জরুরি রক্তদাতা খুঁজুন ও রক্তের আবেদন করুন।"
-          path="/blood"
+          path="/blood-donor"
+          noIndex={true}
         />
 
         {/* Floating Avatars / Blood Icons Graphic matching Screenshot 2 */}
@@ -1177,6 +1178,12 @@ export default function BloodDonationPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-28 font-['Hind_Siliguri']">
+      <SEO 
+        title="রক্তদান – পুঠিয়া ব্লাড ডোনার নেটওয়ার্ক" 
+        description="এক ব্যাগ রক্ত বাঁচাতে পারে একটি জীবন। জরুরি রক্তদাতা খুঁজুন ও রক্তের আবেদন করুন।"
+        path="/blood-donor"
+        noIndex={true}
+      />
       {/* Toast Notification */}
       <AnimatePresence>
         {toastMessage && (
@@ -2824,7 +2831,7 @@ export default function BloodDonationPage() {
                       style={{ backgroundColor: "#dc2626", color: "#ffffff" }}
                       className="inline-flex items-center gap-1 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full"
                     >
-                      <span>🌐 our-puthia-app.vercel.app</span>
+                      <span>🌐 ourputhia.com</span>
                     </div>
                     <div className="flex items-center gap-1 text-[9px] text-slate-500 font-bold pt-0.5">
                       <span>• রক্তদাতা খুঁজুন</span>
@@ -2912,7 +2919,7 @@ export default function BloodDonationPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const shareUrl = "https://our-puthia-app.vercel.app";
+                      const shareUrl = "https://ourputhia.com";
                       if (navigator.share) {
                         navigator.share({
                           title: "রক্তদান সম্মাননা কার্ড",
@@ -2936,8 +2943,8 @@ export default function BloodDonationPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText("https://our-puthia-app.vercel.app");
-                      showToast("🔗 কার্ডের লিঙ্ক কপি করা হয়েছে: https://our-puthia-app.vercel.app");
+                      navigator.clipboard?.writeText("https://ourputhia.com");
+                      showToast("🔗 কার্ডের লিঙ্ক কপি করা হয়েছে: https://ourputhia.com");
                     }}
                     className="text-xs font-extrabold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
                   >

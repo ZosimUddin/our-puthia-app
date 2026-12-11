@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../components/home/Header";
 import Footer from "../../components/home/Footer";
 import { UnifiedHeroHeader } from "../../components/common/UnifiedDesignSystem";
+import SEO from "../../components/SEO";
 
 // Mock Data
 const MOCK_ITEMS = [
@@ -85,6 +86,12 @@ export default function LostAndFoundPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
+      <SEO
+        title="হারানো ও পাওয়া – পুঠিয়া পাবলিক সাপোর্ট"
+        description="পুঠিয়া উপজেলায় হারিয়ে যাওয়া বা কুড়িয়ে পাওয়া মোবাইল, মানিব্যাগ, এনআইডি ও জরুরি কাগজপত্রের বিজ্ঞপ্তি।"
+        keywords="হারানো ও পাওয়া, হারানো বিজ্ঞপ্তি, পুঠিয়া"
+        path="/lost-and-found"
+      />
       <Header />
 
       <UnifiedHeroHeader

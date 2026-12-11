@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { 
   ArrowLeft, Share2, Heart, MapPin, Phone, Globe, Facebook, Image as ImageIcon 
 } from 'lucide-react';
+import SEO from '../../components/SEO';
 
 interface GenericDetailsPageProps {
   defaultTitle?: string;
@@ -102,6 +103,12 @@ const GenericDetailsPage: React.FC<GenericDetailsPageProps> = ({ defaultTitle, d
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
+      <SEO
+        scope="template"
+        title={data.title}
+        description={data.description}
+        path={location.pathname}
+      />
       <main className="flex-1 w-full max-w-5xl mx-auto pb-16">
         {/* Top App Bar inside main to float over image or above it */}
         <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">

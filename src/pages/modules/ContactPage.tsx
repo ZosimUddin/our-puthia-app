@@ -33,6 +33,7 @@ export default function ContactPage() {
       <SEO 
         title="যোগাযোগ করুন - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া প্ল্যাটফর্মের অফিসিয়াল হটলাইন, ইমেইল ও ঠিকানায় সরাসরি যোগাযোগ করুন।"
+        path="/contact"
       />
 
       <Header />

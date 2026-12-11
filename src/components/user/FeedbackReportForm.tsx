@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Send, AlertTriangle, MessageSquare, ArrowLeft, Loader2, CloudOff, Clock } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { addFeedback, addComplaint } from '../../api';
+import { auth } from '../../firebase';
+import { addFeedback, addComplaint, classifyFirestoreWriteError } from '../../api';
 import { indexedDbQueueService } from '../../services/indexedDbQueueService';
 import { OfflineQueueStatusBanner } from '../common/OfflineQueueStatusBanner';
 
@@ -26,36 +27,68 @@ export const FeedbackReportForm: React.FC<FeedbackReportFormProps> = ({ onBack }
     setLoading(true);
     setErrorMessage(null);
 
+    // Authoritative UID must come strictly from Firebase Auth session (never fall back to profile object UID)
+    const authUid = auth.currentUser?.uid || null;
+    const isSessionConsistent = !user?.uid || user.uid === authUid;
+    const currentUid = isSessionConsistent ? authUid : null;
     const isDeviceOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
+    if (!currentUid) {
+      setErrorMessage(
+        type === 'feedback'
+          ? 'মতামত জমা দেওয়ার জন্য লগইন করা আবশ্যক।'
+          : 'অভিযোগ জমা দেওয়ার জন্য লগইন করা আবশ্যক।'
+      );
+      setLoading(false);
+      return;
+    }
+
+    const trimmedMessage = message.trim();
+    const trimmedTitle = title.trim();
+
+    if (!trimmedMessage) {
+      setErrorMessage('অনুগ্রহ করে বার্তা বা বিবরণ লিখুন।');
+      setLoading(false);
+      return;
+    }
+
+    if (type === 'complaint' && !trimmedTitle) {
+      setErrorMessage('অনুগ্রহ করে অভিযোগের বিষয় লিখুন।');
+      setLoading(false);
+      return;
+    }
+
+    const authorName = (userProfile?.name || user?.displayName || auth.currentUser?.displayName || 'নাগরিক').trim().slice(0, 200);
+    const authorPhone = (userProfile?.phone || '').trim().slice(0, 30);
+
     const feedbackPayload = {
-      name: userProfile?.name || 'Unknown',
-      phone: userProfile?.phone || '',
+      name: authorName || 'নাগরিক',
+      phone: authorPhone,
       rating,
-      message: message.trim(),
-      userId: userProfile?.uid || user?.uid || undefined,
+      message: trimmedMessage.slice(0, 3000),
+      userId: currentUid,
       createdAt: new Date().toISOString()
     };
 
     const complaintPayload = {
-      title: title.trim(),
-      complainantName: userProfile?.name || 'Unknown',
-      complainantPhone: userProfile?.phone || '',
+      title: trimmedTitle.slice(0, 300),
+      complainantName: authorName || 'নাগরিক',
+      complainantPhone: authorPhone,
       category: 'General',
       unionName: userProfile?.union || 'Banerswar',
-      description: message.trim(),
+      description: trimmedMessage.slice(0, 5000),
       status: 'Pending' as const,
-      userId: userProfile?.uid || user?.uid || undefined,
+      userId: currentUid,
       createdAt: new Date().toISOString()
     };
 
     if (!isDeviceOnline) {
-      // Offline mode: queue in IndexedDB
+      // Offline mode: queue in IndexedDB with strict authenticated ownership metadata
       try {
         if (type === 'feedback') {
           await indexedDbQueueService.enqueue('feedback', 'feedbacks', feedbackPayload, {
-            requiresAuth: false,
-            isAnonymous: !userProfile
+            requiresAuth: true,
+            isAnonymous: false
           });
         } else {
           await indexedDbQueueService.enqueue('complaint', 'complaints', complaintPayload, {
@@ -83,13 +116,33 @@ export const FeedbackReportForm: React.FC<FeedbackReportFormProps> = ({ onBack }
       setIsOfflineQueued(false);
       setSuccess(true);
     } catch (err: any) {
-      console.warn('[FeedbackReportForm] Direct submission failed, attempting offline fallback:', err);
-      // Fallback to offline queue on network failure
+      const errorKind = classifyFirestoreWriteError(err);
+      const isNetworkFailure = errorKind === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine);
+
+      if (!isNetworkFailure) {
+        if (errorKind === 'PAYLOAD_CONFLICT') {
+          setErrorMessage('একই আইডি দিয়ে ভিন্ন তথ্য জমা দেওয়ার চেষ্টা ধরা পড়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
+        } else if (errorKind === 'PERMISSION_DENIED') {
+          setErrorMessage('অনুমতি পাওয়া যায়নি। অনুগ্রহ করে সঠিক অ্যাকাউন্টে লগইন করে আবার চেষ্টা করুন।');
+        } else if (errorKind === 'VALIDATION_ERROR') {
+          setErrorMessage('প্রদত্ত তথ্য সঠিক ফরম্যাটে নেই। অনুগ্রহ করে যাচাই করে আবার চেষ্টা করুন।');
+        } else {
+          setErrorMessage(err?.message || 'সার্ভারে জমা দিতে সমস্যা হয়েছে।');
+        }
+        setLoading(false);
+        return;
+      }
+
+      console.warn('[FeedbackReportForm] Direct submission failed due to network error, attempting offline fallback:', err);
+      // Fallback to offline queue ONLY on network failure, preserving strict authenticated ownership
       try {
+        if (auth.currentUser?.uid !== currentUid) {
+          throw new Error('অ্যাকাউন্ট সেশন পরিবর্তিত হয়েছে। অনুগ্রহ করে আবার লগইন করুন।');
+        }
         if (type === 'feedback') {
           await indexedDbQueueService.enqueue('feedback', 'feedbacks', feedbackPayload, {
-            requiresAuth: false,
-            isAnonymous: !userProfile
+            requiresAuth: true,
+            isAnonymous: false
           });
         } else {
           await indexedDbQueueService.enqueue('complaint', 'complaints', complaintPayload, {

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Mail, ArrowLeft, Send, CheckCircle2, Phone, User, AlertCircle, Info } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getFriendlyAuthErrorMessage } from '../utils/authMessages';
+import SEO from '../components/SEO';
 // @ts-ignore
 import templeBg from "../assets/images/puthia_temple_bg_1783616072369.jpg";
 
@@ -45,6 +46,12 @@ const ForgotPassword = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#f2fcf9] via-[#f7fcfb] to-[#eaf5f2] flex flex-col items-center justify-center p-4 relative overflow-hidden select-none font-sans">
+      <SEO
+        title="পাসওয়ার্ড রিসেট"
+        description="আপনার আমাদের পুঠিয়া অ্যাকাউন্টের পাসওয়ার্ড পুনরুদ্ধার করুন।"
+        path="/forgot-password"
+        noIndex={true}
+      />
       
       {/* Puthia Silhouette watermark background */}
       <div 

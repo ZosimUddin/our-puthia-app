@@ -15,6 +15,7 @@ import {
 import toast, { Toaster } from 'react-hot-toast';
 import { copyToClipboard } from '../../utils/clipboard';
 import QRCode from 'react-qr-code';
+import SEO from '../../components/SEO';
 // @ts-ignore
 import domtoimage from 'dom-to-image-more';
 
@@ -36,7 +37,7 @@ export default function MemberCardPage() {
   // Dynamic user data
   const userName = userProfile?.name || user?.displayName || 'MD Josim Uddin';
   const avatarLetter = (userName.trim()[0] || 'M').toUpperCase();
-  const siteUrl = 'https://our-puthia-app.vercel.app/';
+  const siteUrl = 'https://ourputhia.com/';
   const displayDomain = 'www.ourputhia.com';
 
   // Photo upload handler
@@ -170,6 +171,12 @@ ${siteUrl}
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-16 font-sans antialiased">
+      <SEO
+        title="সদস্য ও রক্তদাতা ডিজিটাল কার্ড – পুঠিয়া"
+        description="আমাদের পুঠিয়া কমিউনিটি মেম্বার ও রক্তদাতা কার্ড তৈরি এবং ছবি ডাউনলোড করুন।"
+        keywords="মেম্বার কার্ড, রক্তদাতা কার্ড, আমাদের পুঠিয়া"
+        path="/member-card"
+      />
       <Toaster position="top-center" />
 
       {/* Hidden File Input */}

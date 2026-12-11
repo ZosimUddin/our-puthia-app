@@ -5,12 +5,19 @@ import { FeedbackReportForm } from './FeedbackReportForm';
 import Header from '../home/Header';
 import Footer from '../home/Footer';
 import BottomNavigation from '../home/BottomNavigation';
+import SEO from '../SEO';
 
 const FeedbackPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-gray-50 pb-32">
+      <SEO
+        title="মতামত ও অভিযোগ"
+        description="আমাদের পুঠিয়া পোর্টাল সম্পর্কে আপনার মূল্যবান মতামত বা অভিযোগ জানান।"
+        path="/feedback"
+        noIndex={true}
+      />
         <div className="max-w-2xl mx-auto px-4 py-8">
             <button 
                 onClick={() => navigate("/profile")}

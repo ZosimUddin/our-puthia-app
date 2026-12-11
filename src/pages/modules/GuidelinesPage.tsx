@@ -388,6 +388,7 @@ export const GuidelinesPage: React.FC = () => {
       <SEO 
         title="ওয়েবসাইট ব্যবহার নির্দেশিকা - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া ওয়েবসাইট ব্যবহার নির্দেশিকা ও সকল সেবার নিয়মাবলী।"
+        path="/guidelines"
       />
 
       <Header 

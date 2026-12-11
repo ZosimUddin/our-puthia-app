@@ -2209,6 +2209,74 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "winPoints", "drawPoints", "lossPoints"]
+    },
+    "PhotoAlbum": {
+      "title": "Gallery Photo Album",
+      "description": "Curated photo gallery album containing uploaded photos and per-photo metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 100 },
+        "union": { "type": "string", "maxLength": 120 },
+        "year": { "type": "string", "maxLength": 20 },
+        "coverImage": { "type": "string" },
+        "photographer": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "photos": { "type": "array" },
+        "uploadDate": { "type": "string" },
+        "views": { "type": "number" },
+        "likes": { "type": "number" },
+        "comments": { "type": "array" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "coverImage", "status"]
+    },
+    "GalleryVideo": {
+      "title": "Gallery Video",
+      "description": "Curated YouTube or media video entry for Puthia video gallery",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 300 },
+        "url": { "type": "string" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string" },
+        "union": { "type": "string" },
+        "year": { "type": "string" },
+        "duration": { "type": "string" },
+        "playlist": { "type": "string" },
+        "isApproved": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url"]
+    },
+    "GalleryItem": {
+      "title": "Gallery Showcase Item",
+      "description": "Individual photo or video item featured on the homepage gallery sections",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["photo", "video"] },
+        "url": { "type": "string" },
+        "title": { "type": "string", "maxLength": 300 },
+        "caption": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string" },
+        "union": { "type": "string" },
+        "location": { "type": "string" },
+        "photographer": { "type": "string" },
+        "albumId": { "type": "string" },
+        "tags": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "url", "isActive"]
     }
   },
   "firestore": {
@@ -2740,6 +2808,18 @@
     "/system_settings/{settingId}": {
       "schema": { "$ref": "#/entities/SystemSetting" },
       "description": "Global application configuration including adda_global_config and emergency_lockdown"
+    },
+    "/photo_albums/{albumId}": {
+      "schema": { "$ref": "#/entities/PhotoAlbum" },
+      "description": "Photo gallery albums managed by admins and citizen contributors"
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/GalleryVideo" },
+      "description": "Video gallery catalog managed by admins"
+    },
+    "/gallery_items/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Individual photo and video items surfaced in homepage gallery sections"
     }
   }
 }

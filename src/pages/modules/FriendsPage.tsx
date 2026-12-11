@@ -21,6 +21,7 @@ import {
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../firebase';
+import { notificationService } from '../../services/notificationService';
 import { 
   collection, 
   doc, 
@@ -302,20 +303,19 @@ export const FriendsPage: React.FC = () => {
         // Safe fallback if user doc rules restrict
       }
 
-      // 3. Dispatch real notification to target user
+      // 3. Dispatch real notification to target user via secure backend API
       try {
-        await addDoc(collection(db, 'notifications'), {
-          userId: targetUid,
+        await notificationService.dispatchNotification({
           recipientId: targetUid,
           actorId: user.uid,
           actorName: userProfile?.name || user.displayName || 'সম্মানিত নাগরিক',
-          actorAvatar: userProfile?.photoURL || user.photoURL || 'https://our-puthia-app.vercel.app/puthia_official_full_logo.jpg',
+          actorAvatar: userProfile?.photoURL || user.photoURL || 'https://ourputhia.com/puthia_official_full_logo.jpg',
+          type: 'friend_request',
+          targetId: user.uid,
+          targetType: 'user',
           title: '👥 বন্ধুত্বের অনুরোধ',
           message: `${userProfile?.name || user.displayName || 'একজন ব্যবহারকারী'} আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন।`,
-          type: 'friend_request',
-          link: '/friends',
-          read: false,
-          createdAt: serverTimestamp()
+          actionData: { deepLink: '/friends' }
         });
       } catch (e) {
         console.warn("Notification dispatch skipped:", e);
@@ -383,20 +383,19 @@ export const FriendsPage: React.FC = () => {
         });
       } catch (e) {}
 
-      // 3. Dispatch notification to sender
+      // 3. Dispatch notification to sender via secure backend API
       try {
-        await addDoc(collection(db, 'notifications'), {
-          userId: req.senderId,
+        await notificationService.dispatchNotification({
           recipientId: req.senderId,
           actorId: user.uid,
           actorName: userProfile?.name || user.displayName || 'সম্মানিত নাগরিক',
           actorAvatar: userProfile?.photoURL || user.photoURL || '',
+          type: 'friend_request_accepted',
+          targetId: user.uid,
+          targetType: 'user',
           title: '🤝 বন্ধুত্বের অনুরোধ গৃহীত হয়েছে!',
           message: `${userProfile?.name || user.displayName || 'আপনার বন্ধু'} আপনার ফ্রেন্ড রিকোয়েস্ট গ্রহণ করেছেন।`,
-          type: 'friend_accepted',
-          link: `/profile/${user.uid}`,
-          read: false,
-          createdAt: serverTimestamp()
+          actionData: { deepLink: `/profile/${user.uid}` }
         });
       } catch (e) {}
 
@@ -513,6 +512,8 @@ export const FriendsPage: React.FC = () => {
       <SEO 
         title="বন্ধুরা - পুঠিয়া সোশ্যাল" 
         description="পুঠিয়া উপজেলার সহ-নাগরিকদের সাথে বন্ধুত্ব ও সংযোগ স্থাপন করুন।"
+        path="/friends"
+        noIndex={true}
       />
 
       <AddaFacebookHeader />

@@ -47,6 +47,7 @@ import {
 } from "firebase/firestore";
 import { getNoticeItems, addNoticeItem, updateNoticeItem, deleteNoticeItem, getAllUsers } from "../../api";
 import { NoticeItem } from "../../types";
+import { notificationService } from "../../services/notificationService";
 
 // Types definition
 interface DispatchedNotification {
@@ -218,29 +219,19 @@ export default function CommunicationManagement() {
 
     setSendingPush(true);
     try {
-      const allUsers = await getAllUsers();
-      let targeted = allUsers;
-      if (pushAudience === 'business') {
-        targeted = allUsers.filter(u => u.role === 'business' || u.hasBusiness);
-      } else if (pushAudience === 'premium') {
-        targeted = allUsers.filter(u => u.isPremium || u.role === 'premium' || u.subscriptionActive);
-      }
-
-      const count = targeted.length > 0 ? targeted.length : totalRecipients[pushAudience];
-
-      // Dispatch user notifications inside DB
-      const promises = (targeted.length > 0 ? targeted : [{ uid: 'system_test_user' }]).map(u => {
-        return addDoc(collection(db, "notifications"), {
-          userId: u.uid,
-          title: notifTitle,
-          body: notifBody,
-          imageUrl: notifImage || null,
-          read: false,
-          createdAt: new Date().toISOString(),
-          type: 'push_broadcast'
-        });
+      // Dispatch broadcast notifications via secure backend endpoint
+      const broadcastRes = await notificationService.broadcastAdminAnnouncement({
+        adminId: 'admin',
+        adminName: 'আমাদের পুঠিয়া (অ্যাডমিন)',
+        title: notifTitle,
+        message: notifBody,
+        priority: 'high',
+        targetAudience: pushAudience,
+        imageUrl: notifImage || undefined,
+        reason: 'Communication Center Push Broadcast'
       });
-      await Promise.all(promises);
+
+      const count = broadcastRes.deliveredCount;
 
       // Save push history logs
       const log: DispatchedNotification = {

@@ -21,6 +21,7 @@ import { emergencyServicesList, EmergencyServiceItem } from "./EmergencyServices
 import { useAuth } from '../../contexts/AuthContext';
 import { Heart, Copy, Compass, Check, MapPin, Clock, Share2, Trash2, History, Sparkles, BookmarkCheck, Eye, CheckCircle2, WifiOff, SearchX, Type, Contrast, Volume2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import SEO from '../../components/SEO';
 
 // Icon mapping to handle dynamic icons from Firestore
 const iconMap: { [key: string]: React.ReactNode } = {
@@ -575,6 +576,12 @@ const ResourcesHubPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="রিসোর্স হাব ও গুরুত্বপূর্ণ সরকারি লিংক – পুঠিয়া"
+        description="সরকারি ওয়েবসাইট, জরুরি হেল্পলাইন, নাগরিক সেবা নির্দেশিকা ও প্রয়োজনীয় ফরমের সমন্বিত ডিজিটাল হাব।"
+        keywords="রিসোর্স হাব, সরকারি ওয়েবসাইট, জরুরি নম্বর, পুঠিয়া"
+        path="/resources"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

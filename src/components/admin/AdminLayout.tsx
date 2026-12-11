@@ -17,6 +17,7 @@ import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import puthiaIconLogo from '../../assets/images/puthia_official_icon_logo.jpg';
+import SEO from '../SEO';
 
 interface NavSubItem {
   name: string;
@@ -646,6 +647,7 @@ const AdminLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans antialiased text-slate-900">
+      <SEO title={roleConfig.title} path={location.pathname} noIndex={true} scope="template" />
       {/* Sidebar Mobile Overlay with Glass Blur */}
       <AnimatePresence>
         {sidebarOpen && (

@@ -118,7 +118,7 @@ export const PwaInstallPrompt: React.FC = () => {
   const domainName =
     typeof window !== 'undefined' && window.location.hostname
       ? window.location.hostname
-      : 'our-puthia-app.vercel.app';
+      : 'ourputhia.com';
 
   return (
     <>

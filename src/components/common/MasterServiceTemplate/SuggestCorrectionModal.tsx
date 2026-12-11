@@ -5,8 +5,9 @@ import {
   Clock, Building2, Sparkles, Award, ArrowLeft, ArrowRight, Eye, CloudOff
 } from 'lucide-react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { auth, db } from '../../../firebase';
 import { useAuth } from '../../../contexts/AuthContext';
+import { classifyFirestoreWriteError } from '../../../api';
 import { ServiceConfig } from '../../../config/servicesConfig';
 import { indexedDbQueueService } from '../../../services/indexedDbQueueService';
 import { OfflineQueueStatusBanner } from '../../common/OfflineQueueStatusBanner';
@@ -82,6 +83,14 @@ export const SuggestCorrectionModal: React.FC<SuggestCorrectionModalProps> = ({
     setIsSubmitting(true);
     setErrorMessage(null);
 
+    // Authoritative UID check directly against active Firebase Auth session
+    const authUid = auth.currentUser?.uid || null;
+    if (!authUid || !user?.uid || authUid !== user.uid) {
+      setErrorMessage('সংশোধন প্রস্তাব জমা দেওয়ার জন্য অনুগ্রহ করে লগইন করুন।');
+      setIsSubmitting(false);
+      return;
+    }
+
     const isDeviceOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
     const selectedReasonObj = CORRECTION_REASONS.find((r) => r.id === reason);
 
@@ -93,15 +102,15 @@ export const SuggestCorrectionModal: React.FC<SuggestCorrectionModalProps> = ({
       targetCollection: target.collectionName,
       reasonId: reason,
       reasonLabel: selectedReasonObj?.label || reason,
-      correctionDetails: correctionDetails.trim(),
+      correctionDetails: correctionDetails.trim().slice(0, 5000),
       correctPhone: correctPhone.trim(),
       correctAddress: correctAddress.trim(),
       sourceProof: sourceProof.trim(),
       userContact: userContact.trim(),
       status: 'pending', // 🟡 যাচাইাধীন
-      userId: user?.uid || '',
-      userName: userProfile?.name || user?.displayName || 'সচেতন নাগরিক',
-      userEmail: user?.email || '',
+      userId: authUid,
+      userName: userProfile?.name || user?.displayName || auth.currentUser?.displayName || 'সচেতন নাগরিক',
+      userEmail: auth.currentUser?.email || user?.email || '',
       createdAt: new Date().toISOString(),
       timestamp: new Date().toISOString(),
     };
@@ -131,8 +140,26 @@ export const SuggestCorrectionModal: React.FC<SuggestCorrectionModalProps> = ({
         if (onSuccess) onSuccess();
       }, 2500);
     } catch (err: any) {
-      console.warn('[SuggestCorrectionModal] Online submit failed, falling back to offline queue:', err);
+      const errorKind = classifyFirestoreWriteError(err);
+      const isNetworkFailure = errorKind === 'NETWORK_ERROR' || (typeof navigator !== 'undefined' && !navigator.onLine);
+
+      if (!isNetworkFailure) {
+        console.error('[SuggestCorrectionModal] Online submission rejected:', err);
+        setErrorMessage(
+          errorKind === 'PERMISSION_DENIED'
+            ? 'অনুমতি পাওয়া যায়নি। অনুগ্রহ করে সঠিক অ্যাকাউন্টে লগইন করে আবার চেষ্টা করুন।'
+            : 'সংশোধন প্রস্তাব জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে তথ্য যাচাই করে আবার চেষ্টা করুন।'
+        );
+        setStep('form');
+        setIsSubmitting(false);
+        return;
+      }
+
+      console.warn('[SuggestCorrectionModal] Online submit failed due to network error, falling back to offline queue:', err);
       try {
+        if (auth.currentUser?.uid !== authUid) {
+          throw new Error('অ্যাকাউন্ট সেশন পরিবর্তিত হয়েছে। অনুগ্রহ করে আবার লগইন করুন।');
+        }
         await indexedDbQueueService.enqueue('correction', 'corrections', payload, {
           requiresAuth: true,
           isAnonymous: false
@@ -141,7 +168,7 @@ export const SuggestCorrectionModal: React.FC<SuggestCorrectionModalProps> = ({
         setStep('success');
       } catch (fallbackErr: any) {
         console.error('Error submitting correction:', fallbackErr);
-        setErrorMessage('সংশোধন প্রস্তাব জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+        setErrorMessage(fallbackErr?.message || 'সংশোধন প্রস্তাব জমা দিতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
         setStep('form');
       }
     } finally {

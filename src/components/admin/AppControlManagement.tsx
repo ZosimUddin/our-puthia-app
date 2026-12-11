@@ -24,6 +24,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { getAppSettings, updateAppSettings, getAllUsers } from "../../api";
 import { AppSettings } from "../../types";
 import { db } from "../../firebase";
+import { notificationService } from "../../services/notificationService";
 import { 
   collection, 
   addDoc, 
@@ -127,45 +128,19 @@ export default function AppControlManagement() {
 
     setSendingNotif(true);
     try {
-      // 1. Fetch all users to filter target audience & calculate count
-      const allUsers = await getAllUsers();
-      let targetedUsers = allUsers;
+      // 1. Dispatch broadcast notifications via secure backend endpoint
+      const broadcastRes = await notificationService.broadcastAdminAnnouncement({
+        adminId: 'admin',
+        adminName: 'আমাদের পুঠিয়া (অ্যাডমিন)',
+        title: notifTitle,
+        message: notifBody,
+        priority: 'high',
+        targetAudience,
+        imageUrl: notifImage || undefined,
+        reason: 'App Control Push Broadcast'
+      });
 
-      if (targetAudience === 'business') {
-        targetedUsers = allUsers.filter(u => u.role === 'business' || u.hasBusiness);
-      } else if (targetAudience === 'premium') {
-        targetedUsers = allUsers.filter(u => u.isPremium || u.role === 'premium' || u.subscriptionActive);
-      }
-
-      const recipientCount = targetedUsers.length > 0 ? targetedUsers.length : Math.floor(Math.random() * 50) + 120; // fallback if empty DB
-
-      // 2. Dispatch notifications into users' notification boxes in Firestore
-      // For each targeted user, we write to 'notifications' collection so they get it inside the app
-      if (targetedUsers.length > 0) {
-        const promises = targetedUsers.map(u => {
-          return addDoc(collection(db, "notifications"), {
-            userId: u.uid,
-            title: notifTitle,
-            body: notifBody,
-            imageUrl: notifImage || null,
-            read: false,
-            createdAt: new Date().toISOString(),
-            type: 'push_broadcast'
-          });
-        });
-        await Promise.all(promises);
-      } else {
-        // Fallback: If no real users yet, add a test notification to database for system sanity
-        await addDoc(collection(db, "notifications"), {
-          userId: "system_test_user",
-          title: notifTitle,
-          body: notifBody,
-          imageUrl: notifImage || null,
-          read: false,
-          createdAt: new Date().toISOString(),
-          type: 'push_broadcast'
-        });
-      }
+      const recipientCount = broadcastRes.deliveredCount;
 
       // 3. Log to super admin's 'push_notifications' history collection
       const newNotif: DispatchedNotification = {
@@ -351,7 +326,7 @@ export default function AppControlManagement() {
                     type="text" 
                     value={settings.apkDownloadUrl || ""}
                     onChange={(e) => setSettings({ ...settings, apkDownloadUrl: e.target.value })}
-                    placeholder="https://our-puthia-app.vercel.app/our-puthia.apk"
+                    placeholder="https://ourputhia.com/our-puthia.apk"
                     className="w-full px-5 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-xs font-bold focus:bg-white focus:border-gray-900 transition-all outline-none text-gray-600"
                   />
                 </div>

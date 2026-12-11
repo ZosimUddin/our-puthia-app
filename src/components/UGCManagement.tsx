@@ -80,7 +80,7 @@ export default function UGCManagement() {
                                     </div>
                                 </div>
                                 <p className="text-gray-200">{post.text}</p>
-                                {post.images && post.images.length > 0 && <img src={post.images[0]} className="w-full rounded-lg h-40 object-cover" />}
+                                {post.images && post.images.length > 0 && <img src={post.images[0]} alt={post.text?.slice(0, 60) || 'কমিউনিটি পোস্টের ছবি'} className="w-full rounded-lg h-40 object-cover" />}
                                 
                                 <div className="flex gap-2 pt-2">
                                     {updatingId === post.id ? <Loader2 className="animate-spin text-white"/> : (

@@ -28,6 +28,7 @@ import {
   seedInitialFootballDataIfEmpty
 } from '../../services/footballService';
 import SEO from '../../components/SEO';
+import { buildSportsEventListSchema } from '../../utils/seoHelpers';
 
 export const FootballPublicHub: React.FC = () => {
   const [tournaments, setTournaments] = useState<FootballTournament[]>([]);
@@ -68,6 +69,12 @@ export const FootballPublicHub: React.FC = () => {
       <SEO
         title="ফুটবল টুর্নামেন্ট পোর্টাল — আমাদের পুঠিয়া"
         description="পুঠিয়া উপজেলার সকল ফুটবল টুর্নামেন্ট, ম্যাচ শিডিউল, লাইভ স্কোর, ফলাফল, পয়েন্ট টেবিল ও আকর্ষণীয় পোস্টার দেখুন।"
+        path="/football"
+        jsonLd={buildSportsEventListSchema(
+          [...liveMatches, ...upcomingMatches],
+          '/football',
+          'ফুটবল টুর্নামেন্ট পোর্টাল — আমাদের পুঠিয়া'
+        )}
       />
 
       {/* Hero Header */}

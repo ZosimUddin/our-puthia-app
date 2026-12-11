@@ -18,6 +18,7 @@ import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from 'sonner';
 import { UnifiedHeroHeader, UnifiedBottomCTA } from '../../components/common/UnifiedDesignSystem';
+import SEO from '../../components/SEO';
 
 // Icon mapping for categories
 const iconMap: { [key: string]: React.ReactNode } = {
@@ -400,6 +401,12 @@ const DownloadsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="ডাউনলোড সেন্টার – ফরম, পরিপত্র ও নির্দেশিকা"
+        description="সরকারি আবেদন ফরম, প্রয়োজনীয় PDF নথি, নীতিমালা ও ফরম্যাট বিনামূল্যে ডাউনলোড করুন।"
+        keywords="ডাউনলোড সেন্টার, আবেদন ফরম, সরকারি নথি, পুঠিয়া"
+        path="/downloads"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

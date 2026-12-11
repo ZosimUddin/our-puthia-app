@@ -167,6 +167,7 @@ export const BookmarksPage: React.FC = () => {
         title="আমার সংরক্ষিত বুকমার্ক সমূহ | Global Bookmark System"
         description="পুঠিয়া স্মার্ট পোর্টালের সমস্ত সংরক্ষিত ডাক্তার, হাসপাতাল, চাকরি, রেস্টুরেন্ট, ব্যবসা, পর্যটন ও সংবাদ এক ছাতার নিচে।"
         path="/bookmarks"
+        noIndex={true}
       />
 
       <Header

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Clock, MapPin, Radio, ArrowLeft, Trophy } from 'lucide-react';
 import { FootballMatch } from '../../types/football';
 import { subscribeMatches } from '../../services/footballService';
 import SEO from '../../components/SEO';
+import { buildSportsEventListSchema } from '../../utils/seoHelpers';
 
 export const FootballPublicMatches: React.FC = () => {
+  const location = useLocation();
   const [matches, setMatches] = useState<FootballMatch[]>([]);
   const [filter, setFilter] = useState<'all' | 'scheduled' | 'live' | 'full_time'>('all');
 
@@ -23,8 +25,14 @@ export const FootballPublicMatches: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       <SEO
-        title="ফুটবল ম্যাচ সময়সূচি ও ফিক্সচার — আমাদের পুঠিয়া"
+        title={location.pathname.includes('/results') ? "ফুটবল ম্যাচ ফলাফল — আমাদের পুঠিয়া" : "ফুটবল ম্যাচ সময়সূচি ও ফিক্সচার — আমাদের পুঠিয়া"}
         description="সকল ফুটবল টুর্নামেন্টের ম্যাচের তারিখ, সময়, ভেন্যু ও ফলাফল দেখুন।"
+        path={location.pathname}
+        jsonLd={buildSportsEventListSchema(
+          filtered,
+          location.pathname,
+          location.pathname.includes('/results') ? 'ফুটবল ম্যাচ ফলাফল' : 'ফুটবল ম্যাচ সময়সূচি ও ফিক্সচার'
+        )}
       />
 
       <div className="bg-[#0B7A3B] text-white py-8 px-4">

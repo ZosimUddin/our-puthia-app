@@ -2,12 +2,18 @@ import React from "react";
 import { motion } from "motion/react";
 import { Home, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import SEO from "../SEO";
 
 const NotFound = () => {
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <SEO
+        title="পৃষ্ঠাটি পাওয়া যায়নি (৪০৪)"
+        description="দুঃখিত, আপনি যে পৃষ্ঠাটি খুঁজছেন তা সরিয়ে ফেলা হয়েছে অথবা বর্তমানে অনুপলব্ধ।"
+        noIndex={true}
+      />
       <div className="max-w-md w-full text-center">
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}

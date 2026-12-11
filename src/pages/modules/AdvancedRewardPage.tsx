@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { toast } from "sonner";
+import SEO from "../../components/SEO";
 
 export interface UserRewardProfile {
   userId: string;
@@ -211,6 +212,12 @@ export default function AdvancedRewardPage() {
 
   return (
     <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 animate-fadeIn text-slate-800">
+      <SEO
+        title="রিওয়ার্ড ও অবদানকারী লিডারবোর্ড – আমাদের পুঠিয়া"
+        description="পুঠিয়া কমিউনিটিতে অবদান রেখে স্টার, ব্যাজ ও রিওয়ার্ড অর্জন এবং শীর্ষ অবদানকারীদের লিডারবোর্ড দেখুন।"
+        keywords="রিওয়ার্ড, লিডারবোর্ড, ব্যাজ, আমাদের পুঠিয়া"
+        path="/rewards"
+      />
       
       {/* Hero Banner */}
       <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 rounded-[32px] p-6 sm:p-10 text-white shadow-2xl relative overflow-hidden border border-emerald-500/20">

@@ -11,6 +11,7 @@ import Footer from '../../components/home/Footer';
 import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
+import SEO from '../../components/SEO';
 
 export const EXCLUSIVE_FEATURES = [
   { title: 'বাংলাদেশ ভ্রমণ ম্যাপ', desc: '৬৪ জেলার ভ্রমণ ট্র্যাকার, কাস্টম ম্যাপ ও ইমেজ জেনারেটর', icon: <Map size={24} strokeWidth={1.5} />, color: 'text-[#009664]', bg: 'bg-emerald-50', path: '/travel-map' },
@@ -30,6 +31,12 @@ const ExclusiveFeaturesPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="এক্সক্লুসিভ ডিজিটাল ফিচার – আমাদের পুঠিয়া"
+        description="বাংলাদেশ ভ্রমণ ম্যাপ, নিউজ কার্ড মেকার, পুঠিয়া গাড়ি ভাড়া, আবহাওয়া পূর্বাভাস ও ওষুধের মূল্য তালিকা।"
+        keywords="এক্সক্লুসিভ ফিচার, ভ্রমণ ম্যাপ, নিউজ কার্ড মেকার, পুঠিয়া"
+        path="/exclusive-features"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

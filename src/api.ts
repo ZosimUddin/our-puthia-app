@@ -1074,8 +1074,10 @@ export const getComplaints = async (): Promise<Complaint[]> => {
 };
 
 export const addComplaint = async (complaint: Record<string, any>, customId?: string) => {
-  const id = customId || doc(collection(db, 'complaints')).id;
-  const docRef = doc(db, 'complaints', id);
+  const path = 'complaints';
+  const id = customId || doc(collection(db, path)).id;
+  const docRef = doc(db, path, id);
+  const payload = { id, ...complaint };
   if (customId) {
     try {
       const snap = await getDoc(docRef);
@@ -1083,11 +1085,16 @@ export const addComplaint = async (complaint: Record<string, any>, customId?: st
         return id; // Idempotent success: document already saved on server
       }
     } catch (_) {
-      // Proceed to setDoc if getDoc fails or doc does not exist
+      // If getDoc fails (e.g., read permission), proceed directly to setDoc
     }
   }
-  await setDoc(docRef, { id, ...complaint });
-  return id;
+  try {
+    await setDoc(docRef, payload);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+    throw error;
+  }
 };
 
 export const updateComplaint = async (id: string, updates: Partial<Complaint>) => {
@@ -1107,26 +1114,267 @@ export const getFeedbacks = async (): Promise<Feedback[]> => {
   } catch (e) { return []; }
 };
 
-export const addFeedback = async (feedback: Record<string, any>, customId?: string) => {
-  const id = customId || doc(collection(db, 'feedbacks')).id;
-  const docRef = doc(db, 'feedbacks', id);
-  if (customId) {
-    try {
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        return id; // Idempotent success
-      }
-    } catch (_) {
-      // Proceed to setDoc
+export type FeedbackWriteErrorKind =
+  | 'PERMISSION_DENIED'
+  | 'NETWORK_ERROR'
+  | 'PAYLOAD_CONFLICT'
+  | 'VALIDATION_ERROR'
+  | 'UNKNOWN';
+
+export class FeedbackSubmissionError extends Error {
+  public readonly kind: FeedbackWriteErrorKind;
+  public readonly code: string;
+
+  constructor(kind: FeedbackWriteErrorKind, message: string, code?: string) {
+    super(message);
+    this.name = 'FeedbackSubmissionError';
+    this.kind = kind;
+    this.code = code || kind.toLowerCase();
+  }
+}
+
+export function classifyFirestoreWriteError(error: unknown): FeedbackWriteErrorKind {
+  if (error instanceof FeedbackSubmissionError) {
+    return error.kind;
+  }
+  const errObj = error as any;
+  const code = String(errObj?.code || '').toLowerCase();
+  const msg = String(errObj?.message || error || '').toLowerCase();
+
+  if (
+    code === 'payload-conflict' ||
+    msg.includes('payload_conflict') ||
+    msg.includes('payload conflict')
+  ) {
+    return 'PAYLOAD_CONFLICT';
+  }
+
+  if (
+    code === 'permission-denied' ||
+    code === 'unauthenticated' ||
+    msg.includes('permission-denied') ||
+    msg.includes('permission_denied') ||
+    msg.includes('insufficient permissions') ||
+    msg.includes('missing or insufficient permissions') ||
+    msg.includes('auth_required')
+  ) {
+    return 'PERMISSION_DENIED';
+  }
+
+  if (
+    code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
+    code === 'aborted' ||
+    code === 'cancelled' ||
+    msg.includes('unavailable') ||
+    msg.includes('offline') ||
+    msg.includes('network') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('could not reach cloud firestore') ||
+    msg.includes('connection failed') ||
+    msg.includes('etimedout') ||
+    msg.includes('econnreset')
+  ) {
+    return 'NETWORK_ERROR';
+  }
+
+  if (code === 'invalid-argument' || msg.includes('validation_error')) {
+    return 'VALIDATION_ERROR';
+  }
+
+  return 'UNKNOWN';
+}
+
+function stripUndefinedFields<T extends Record<string, any>>(obj: T): Record<string, any> {
+  const clean: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj || {})) {
+    if (value !== undefined) {
+      clean[key] = value;
     }
   }
-  await setDoc(docRef, { id, ...feedback });
-  return id;
+  return clean;
+}
+
+export function areFeedbackPayloadsEqual(
+  existingData: Record<string, any> | undefined | null,
+  candidatePayload: Record<string, any>
+): boolean {
+  if (!existingData || typeof existingData !== 'object') return false;
+  const left = stripUndefinedFields(existingData);
+  const right = stripUndefinedFields(candidatePayload);
+  const leftKeys = Object.keys(left).sort();
+  const rightKeys = Object.keys(right).sort();
+  if (leftKeys.length !== rightKeys.length) return false;
+
+  const deepEqual = (a: any, b: any): boolean => {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== typeof b || a === null || b === null) return false;
+    if (Array.isArray(a) || Array.isArray(b)) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      return a.every((v, idx) => deepEqual(v, b[idx]));
+    }
+    if (typeof a === 'object') {
+      const aKeys = Object.keys(a).sort();
+      const bKeys = Object.keys(b).sort();
+      if (aKeys.length !== bKeys.length) return false;
+      return aKeys.every((k, i) => k === bKeys[i] && deepEqual(a[k], b[k]));
+    }
+    return false;
+  };
+
+  return leftKeys.every((k, i) => k === rightKeys[i] && deepEqual(left[k], right[k]));
+}
+
+export const addFeedback = async (feedback: Record<string, any>, customId?: string) => {
+  const path = 'feedbacks';
+  const activeUid = auth.currentUser?.uid || null;
+
+  // Enforce authenticated UID authority before touching Firestore
+  if (!activeUid) {
+    const authErr = new FeedbackSubmissionError(
+      'PERMISSION_DENIED',
+      'Missing or insufficient permissions: authenticated Firebase user required for feedback submission.',
+      'permission-denied'
+    );
+    handleFirestoreError(authErr, OperationType.WRITE, path);
+    throw authErr;
+  }
+
+  if (typeof feedback?.userId !== 'string' || feedback.userId.trim() === '' || feedback.userId !== activeUid) {
+    const uidErr = new FeedbackSubmissionError(
+      'PERMISSION_DENIED',
+      'Missing or insufficient permissions: feedback userId must match the active authenticated user.',
+      'permission-denied'
+    );
+    handleFirestoreError(uidErr, OperationType.WRITE, path);
+    throw uidErr;
+  }
+
+  if (customId !== undefined && (typeof customId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(customId))) {
+    const idErr = new FeedbackSubmissionError(
+      'VALIDATION_ERROR',
+      'VALIDATION_ERROR: Invalid custom feedback document ID.',
+      'invalid-argument'
+    );
+    handleFirestoreError(idErr, OperationType.WRITE, path);
+    throw idErr;
+  }
+
+  const docRef = customId ? doc(db, path, customId) : doc(collection(db, path));
+  const id = docRef.id;
+  const cleanFeedback = stripUndefinedFields(feedback);
+  const payload: Record<string, any> = { ...cleanFeedback, id };
+
+  // Basic client validation aligned with firestore.rules feedbacks create schema
+  if (
+    typeof payload.name !== 'string' ||
+    payload.name.trim().length < 1 ||
+    payload.name.length > 200 ||
+    typeof payload.rating !== 'number' ||
+    Number.isNaN(payload.rating) ||
+    payload.rating < 1 ||
+    payload.rating > 5 ||
+    typeof payload.message !== 'string' ||
+    payload.message.trim().length < 1 ||
+    payload.message.length > 3000 ||
+    typeof payload.createdAt !== 'string' ||
+    payload.createdAt.length < 1 ||
+    payload.createdAt.length > 64
+  ) {
+    const valErr = new FeedbackSubmissionError(
+      'VALIDATION_ERROR',
+      'VALIDATION_ERROR: Feedback payload failed schema validation.',
+      'invalid-argument'
+    );
+    handleFirestoreError(valErr, OperationType.WRITE, path);
+    throw valErr;
+  }
+
+  try {
+    // Write directly via setDoc:
+    // - New document triggers `allow create` in firestore.rules.
+    // - Identical retry on existing customId triggers `allow update` (`incoming() == existing()`) idempotently.
+    // - Conflicting payload or unauthorized access is rejected by server rules without overwriting.
+    await setDoc(docRef, payload);
+    return id;
+  } catch (writeError) {
+    const writeKind = classifyFirestoreWriteError(writeError);
+
+    if (writeKind === 'NETWORK_ERROR') {
+      const netErr = new FeedbackSubmissionError(
+        'NETWORK_ERROR',
+        `Network error while saving feedback (${id}): ${(writeError as any)?.message || writeError}`,
+        (writeError as any)?.code || 'unavailable'
+      );
+      handleFirestoreError(netErr, OperationType.WRITE, path);
+      throw netErr;
+    }
+
+    if (writeKind === 'PERMISSION_DENIED' && customId) {
+      // Diagnostic read ONLY for callers who may have read access (e.g., staff) to distinguish
+      // PAYLOAD_CONFLICT vs PERMISSION_DENIED. Never treat a getDoc failure as success or retry write.
+      try {
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const existingData = snap.data();
+          if (existingData?.userId === activeUid && !areFeedbackPayloadsEqual(existingData, payload)) {
+            const conflictErr = new FeedbackSubmissionError(
+              'PAYLOAD_CONFLICT',
+              `PAYLOAD_CONFLICT: Feedback document "${id}" already exists with a different payload.`,
+              'payload-conflict'
+            );
+            handleFirestoreError(conflictErr, OperationType.WRITE, path);
+            throw conflictErr;
+          }
+          const ownershipErr = new FeedbackSubmissionError(
+            'PERMISSION_DENIED',
+            `Missing or insufficient permissions for existing feedback document "${id}".`,
+            'permission-denied'
+          );
+          handleFirestoreError(ownershipErr, OperationType.WRITE, path);
+          throw ownershipErr;
+        }
+      } catch (readError) {
+        if (readError instanceof FeedbackSubmissionError) {
+          throw readError;
+        }
+        const readKind = classifyFirestoreWriteError(readError);
+        if (readKind === 'NETWORK_ERROR') {
+          const netErr = new FeedbackSubmissionError(
+            'NETWORK_ERROR',
+            `Network error while verifying feedback document "${id}": ${(readError as any)?.message || readError}`,
+            (readError as any)?.code || 'unavailable'
+          );
+          handleFirestoreError(netErr, OperationType.READ, `${path}/${id}`);
+          throw netErr;
+        }
+        // Non-staff users do not have read access on feedbacks; never treat read permission-denied as success.
+      }
+    }
+
+    const finalErr =
+      writeKind === 'PERMISSION_DENIED'
+        ? new FeedbackSubmissionError(
+            'PERMISSION_DENIED',
+            `Missing or insufficient permissions (or payload conflict on existing ID) writing feedback "${id}".`,
+            'permission-denied'
+          )
+        : new FeedbackSubmissionError(
+            writeKind,
+            (writeError as any)?.message || 'Failed to save feedback.',
+            (writeError as any)?.code
+          );
+
+    handleFirestoreError(finalErr, OperationType.WRITE, path);
+    throw finalErr;
+  }
 };
 
 export const addCorrection = async (correction: Record<string, any>, customId?: string) => {
-  const id = customId || doc(collection(db, 'corrections')).id;
-  const docRef = doc(db, 'corrections', id);
+  const path = 'corrections';
+  const id = customId || doc(collection(db, path)).id;
+  const docRef = doc(db, path, id);
+  const payload = { id, ...correction };
   if (customId) {
     try {
       const snap = await getDoc(docRef);
@@ -1134,11 +1382,16 @@ export const addCorrection = async (correction: Record<string, any>, customId?: 
         return id; // Idempotent success
       }
     } catch (_) {
-      // Proceed to setDoc
+      // If getDoc fails, proceed directly to setDoc
     }
   }
-  await setDoc(docRef, { id, ...correction });
-  return id;
+  try {
+    await setDoc(docRef, payload);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+    throw error;
+  }
 };
 
 export const deleteFeedback = async (id: string) => {

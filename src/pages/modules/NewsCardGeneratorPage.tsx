@@ -15,6 +15,7 @@ import Footer from '../../components/home/Footer';
 import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { toast } from 'sonner';
+import SEO from '../../components/SEO';
 
 // Convert numbers to Bengali digits
 const toBengaliNumber = (num: number | string): string => {
@@ -669,6 +670,12 @@ export const NewsCardGeneratorPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f8faf8] flex flex-col font-sans">
+      <SEO
+        title="নিউজ কার্ড মেকার ও ফটোকার্ড জেনারেটর – পুঠিয়া"
+        description="সামাজিক মাধ্যম ও মিডিয়ার জন্য আকর্ষণীয় বাংলা নিউজ ফটোকার্ড তৈরি ও হাই-রেজোলিউশন ডাউনলোড করুন।"
+        keywords="নিউজ কার্ড মেকার, ফটোকার্ড, photocard bd, বাংলা নিউজ কার্ড"
+        path="/news-card-generator"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

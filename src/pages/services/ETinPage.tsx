@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, ExternalLink, HelpCircle, ChevronDown, ChevronUp, AlertCircle, Info, FileText, Search, RefreshCw, BookOpen, Fingerprint } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
+import { buildFaqPageSchema } from '../../utils/seoHelpers';
 
 export default function ETinPage() {
   const navigate = useNavigate();
@@ -32,6 +34,13 @@ export default function ETinPage() {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] pb-20 font-sans">
+      <SEO
+        title="ই-টিন (e-TIN) রেজিস্ট্রেশন ও তথ্য"
+        description="জাতীয় রাজস্ব বোর্ড (NBR) থেকে অনলাইনে বিনামূল্যে ই-টিন সনদ গ্রহণ, যাচাই ও আয়কর রিটার্ন সংক্রান্ত তথ্য।"
+        keywords="ই-টিন, e-TIN, NBR, আয়কর নিবন্ধন, পুঠিয়া"
+        path="/services/etin"
+        jsonLd={buildFaqPageSchema(faqs) || undefined}
+      />
       {/* Header */}
       <div className="bg-[#b91c1c] px-4 pt-4 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>

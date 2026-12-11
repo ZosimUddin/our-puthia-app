@@ -148,16 +148,13 @@ export default defineConfig(() => {
       'process.env.GOOGLE_MAPS_PLATFORM_KEY': JSON.stringify(process.env.GOOGLE_MAPS_PLATFORM_KEY || '')
     },
     resolve: {
-      dedupe: ['react', 'react-dom'],
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
       alias: {
         '@': path.resolve(process.cwd(), './src'),
-        'react': path.resolve(process.cwd(), './node_modules/react'),
-        'react-dom': path.resolve(process.cwd(), './node_modules/react-dom'),
-        'react/jsx-runtime': path.resolve(process.cwd(), './node_modules/react/jsx-runtime.js'),
-        'react/jsx-dev-runtime': path.resolve(process.cwd(), './node_modules/react/jsx-dev-runtime.js'),
       },
     },
     optimizeDeps: {
+      holdUntilCrawlEnd: false,
       include: [
         'react',
         'react-dom',
@@ -165,6 +162,13 @@ export default defineConfig(() => {
         'react/jsx-runtime',
         'react/jsx-dev-runtime',
         'react-router-dom',
+        'react-helmet-async',
+        'react-hot-toast',
+        'react-leaflet',
+        'react-markdown',
+        'react-qr-code',
+        'recharts',
+        'lottie-react',
         'motion/react',
         'lucide-react',
         'date-fns',
@@ -172,15 +176,29 @@ export default defineConfig(() => {
         'firebase/app',
         'firebase/auth',
         'firebase/firestore',
-        'sonner'
+        'firebase/storage',
+        'firebase/messaging',
+        'firebase/analytics',
+        'sonner',
+        'swiper/react',
+        'swiper/modules',
+        'leaflet',
+        '@vis.gl/react-google-maps',
+        'dompurify',
+        'dom-to-image-more',
+        'html2canvas-pro',
+        'jspdf',
+        'jsqr',
+        'pdf-lib',
+        'pdfjs-dist',
       ],
     },
     server: {
       port: 3000,
       host: '0.0.0.0',
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // HMR is disabled in AI Studio via DISABLE_HMR or CONTROL_PLANE_PORT env var.
+      hmr: (process.env.DISABLE_HMR === 'true' || Boolean(process.env.CONTROL_PLANE_PORT)) ? false : undefined,
+      watch: (process.env.DISABLE_HMR === 'true' || Boolean(process.env.CONTROL_PLANE_PORT)) ? null : {},
     },
   };
 });

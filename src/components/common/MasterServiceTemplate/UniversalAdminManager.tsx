@@ -20,6 +20,7 @@ import { EditServiceModal } from './EditServiceModal';
 import { TrustVerificationManager } from '../../admin/TrustVerificationManager';
 import { logAuditActivity } from '../../../services/auditLogger';
 import { showAdminActivityToast } from '../../../services/adminActivityNotificationService';
+import { notificationService } from '../../../services/notificationService';
 
 type AdminMasterTab =
   | 'overview'
@@ -353,23 +354,28 @@ export const UniversalAdminManager: React.FC = () => {
         }
 
         try {
-          // Push to Firebase Notifications Collection
-          await addDoc(collection(db, 'notifications'), {
-            userId: itemToNotify.userId,
+          // Dispatch via secure backend Notification API
+          await notificationService.dispatchNotification({
+            recipientId: itemToNotify.userId,
+            actorId: user?.uid || 'admin',
+            actorName: userProfile?.name || user?.displayName || 'আমাদের পুঠিয়া (অ্যাডমিন)',
+            actorAvatar: userProfile?.photoURL || '',
+            type: 'moderation',
+            priority: 'high',
+            targetId: id,
+            targetType: 'system',
             title: notifTitle,
             message: notifMessage,
-            type: notifType,
-            status: newStatus,
-            badge: extraPayload.verificationBadge || 'অফিসিয়ালি ভেরিফায়েড',
-            serviceKey: currentConfig.id,
-            serviceTitle: currentConfig.title,
-            itemId: id,
-            read: false,
-            createdAt: new Date().toISOString(),
-            timestamp: serverTimestamp(),
+            actionData: {
+              status: newStatus,
+              badge: extraPayload.verificationBadge || 'অফিসিয়ালি ভেরিফায়েড',
+              serviceKey: currentConfig.id,
+              serviceTitle: currentConfig.title,
+              itemId: id
+            }
           });
         } catch (notifErr) {
-          console.error('Failed to dispatch user notification to Firestore:', notifErr);
+          console.error('Failed to dispatch user notification:', notifErr);
         }
       }
 
@@ -496,16 +502,19 @@ export const UniversalAdminManager: React.FC = () => {
       // 3. Award +5 Star to Citizen
       if (corr.userId && corr.userId !== 'anonymous') {
         await awardPointsAndBadge(corr.userId, 5);
-        // Dispatch notification
-        await addDoc(collection(db, 'notifications'), {
-          userId: corr.userId,
+        // Dispatch notification via secure backend API
+        await notificationService.dispatchNotification({
+          recipientId: corr.userId,
+          actorId: user?.uid || 'admin',
+          actorName: userProfile?.name || user?.displayName || 'এডমিন',
+          actorAvatar: userProfile?.photoURL || '',
+          type: 'moderation',
+          priority: 'high',
+          targetId: corr.id || 'correction',
+          targetType: 'system',
           title: '🎉 আপনার সংশোধন প্রস্তাব অনুমোদিত (+৫ ইস্টার)!',
           message: `ধন্যবাদ! "${corr.targetTitle || 'সেবা'}" সম্পর্কিত আপনার দেওয়া তথ্যের সংশোধন এডমিন কর্তৃক গৃহীত হয়েছে এবং আপনার একাউন্টে +৫ ইস্টার যোগ করা হয়েছে।`,
-          type: 'correction_approved',
-          status: 'approved',
-          read: false,
-          createdAt: new Date().toISOString(),
-          timestamp: serverTimestamp(),
+          actionData: { status: 'approved' }
         });
       }
 
@@ -529,15 +538,18 @@ export const UniversalAdminManager: React.FC = () => {
       });
 
       if (corr.userId && corr.userId !== 'anonymous') {
-        await addDoc(collection(db, 'notifications'), {
-          userId: corr.userId,
+        await notificationService.dispatchNotification({
+          recipientId: corr.userId,
+          actorId: user?.uid || 'admin',
+          actorName: userProfile?.name || user?.displayName || 'এডমিন',
+          actorAvatar: userProfile?.photoURL || '',
+          type: 'moderation',
+          priority: 'normal',
+          targetId: corr.id || 'correction',
+          targetType: 'system',
           title: '❌ আপনার সংশোধন প্রস্তাব গৃহীত হয়নি',
           message: `"${corr.targetTitle || 'সেবা'}" এর সংশোধন প্রস্তাবটি বাতিল করা হয়েছে। কারণ: ${reason}`,
-          type: 'correction_rejected',
-          status: 'rejected',
-          read: false,
-          createdAt: new Date().toISOString(),
-          timestamp: serverTimestamp(),
+          actionData: { status: 'rejected' }
         });
       }
 

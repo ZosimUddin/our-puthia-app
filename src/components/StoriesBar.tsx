@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from './AuthModal';
 import { db } from '../firebase';
+import { notificationService } from '../services/notificationService';
 import { 
   collection, 
   addDoc, 
@@ -740,17 +741,17 @@ export function StoriesBar() {
       // Trigger Mention Notification if mentioned
       if (selectedMentionUid) {
         try {
-          await addDoc(collection(db, "notifications"), {
-            userId: selectedMentionUid,
-            type: "story_mention",
+          await notificationService.dispatchNotification({
+            recipientId: selectedMentionUid,
+            actorId: user.uid,
+            actorName: userProfile?.name || 'ব্যবহারকারী',
+            actorAvatar: userProfile?.photoURL || '',
+            type: 'mention',
+            targetId: docRef.id,
+            targetType: 'story',
             title: "স্টোরিতে মেনশন!",
             message: `📸 ${userProfile?.name || 'একজন ব্যক্তি'} আপনাকে একটি Story-তে Mention করেছেন।`,
-            senderId: user.uid,
-            senderName: userProfile?.name || 'ব্যবহারকারী',
-            senderAvatar: userProfile?.photoURL || '',
-            storyId: docRef.id,
-            read: false,
-            createdAt: serverTimestamp()
+            actionData: { storyId: docRef.id }
           });
         } catch (notifErr) {
           console.warn("Mention notification non-critical error:", notifErr);
@@ -795,20 +796,20 @@ export function StoriesBar() {
         [`reactions.${emoji}`]: newCount
       }, { merge: true });
 
-      // Send Notification to Story Owner
+      // Send Notification to Story Owner via secure backend API
       if (activeStory.userId !== user.uid) {
-        await addDoc(collection(db, "notifications"), {
-          userId: activeStory.userId,
-          type: "story_reaction",
+        await notificationService.dispatchNotification({
+          recipientId: activeStory.userId,
+          actorId: user.uid,
+          actorName: userProfile?.name || 'ব্যবহারকারী',
+          actorAvatar: userProfile?.photoURL || '',
+          type: 'story_interaction',
+          targetId: activeStory.id,
+          targetType: 'story',
           title: "স্টোরিতে প্রতিক্রিয়া!",
           message: `${emoji} ${userProfile?.name || 'একজন ব্যবহারকারী'} আপনার স্টোরিতে একটি প্রতিক্রিয়া দিয়েছেন।`,
-          senderId: user.uid,
-          senderName: userProfile?.name || 'ব্যবহারকারী',
-          senderAvatar: userProfile?.photoURL || '',
-          storyId: activeStory.id,
-          read: false,
-          createdAt: serverTimestamp()
-        });
+          actionData: { storyId: activeStory.id, reactionEmoji: emoji }
+        }).catch(() => {});
       }
     } catch (err) {
       console.error("Error sending reaction:", err);
@@ -841,19 +842,19 @@ export function StoriesBar() {
         read: false
       });
 
-      // Send Notification
-      await addDoc(collection(db, "notifications"), {
-        userId: activeStory.userId,
-        type: "story_reply",
+      // Send Notification via secure backend API
+      await notificationService.dispatchNotification({
+        recipientId: activeStory.userId,
+        actorId: user.uid,
+        actorName: userProfile?.name || 'ব্যবহারকারী',
+        actorAvatar: userProfile?.photoURL || '',
+        type: 'story_interaction',
+        targetId: activeStory.id,
+        targetType: 'story',
         title: "স্টোরিতে বার্তা উত্তর!",
         message: `💬 ${userProfile?.name || 'একজন ব্যক্তি'} আপনার স্টোরিতে রিপ্লাই দিয়েছেন: "${replyText}"`,
-        senderId: user.uid,
-        senderName: userProfile?.name || 'ব্যবহারকারী',
-        senderAvatar: userProfile?.photoURL || '',
-        storyId: activeStory.id,
-        read: false,
-        createdAt: serverTimestamp()
-      });
+        actionData: { storyId: activeStory.id }
+      }).catch(() => {});
 
       toast.success('💬 বার্তা সফলভাবে ইনবক্সে পাঠানো হয়েছে!');
     } catch (err) {

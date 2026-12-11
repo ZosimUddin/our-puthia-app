@@ -56,6 +56,7 @@ export default function ContentPolicyPage() {
       <SEO 
         title="কন্টেন্ট নীতিমালা - Data & Content Policy - আমাদের পুঠিয়া"
         description="আমাদের পুঠিয়া প্ল্যাটফর্মের ডাটা ও কনটেন্ট নীতি এবং ব্যবহারের শর্তাবলী।"
+        path="/content-policy"
       />
 
       <Header />

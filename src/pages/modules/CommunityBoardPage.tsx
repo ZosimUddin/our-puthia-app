@@ -12,6 +12,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -212,6 +213,12 @@ export const CommunityBoardPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="কমিউনিটি বোর্ড ও স্থানীয় আলোচনা – পুঠিয়া"
+        description="পুঠিয়াবাসীর প্রশ্ন, মতামত, স্থানীয় সমস্যা ও সমাধানের উন্মুক্ত কমিউনিটি আলোচনা বোর্ড।"
+        keywords="কমিউনিটি বোর্ড, স্থানীয় আলোচনা, পুঠিয়া"
+        path="/community-board"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

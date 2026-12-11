@@ -13,6 +13,7 @@ import BottomNavigation from '../../components/home/BottomNavigation';
 import { Sidebar } from '../../components/Sidebar';
 import { useAuth } from '../../contexts/AuthContext';
 import { AuthModal } from '../../components/AuthModal';
+import SEO from '../../components/SEO';
 
 // @ts-ignore
 import puthiaBg from "../../assets/images/puthia_temple_bg_1783616072369.jpg";
@@ -196,6 +197,12 @@ export const EDocumentVaultPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] flex flex-col font-sans">
+      <SEO
+        title="ই-ডকুমেন্ট ভল্ট – নিরাপদ ডিজিটাল নথি সংরক্ষণ"
+        description="আপনার NID, জন্ম নিবন্ধন, পাসপোর্ট, ড্রাইভিং লাইসেন্স ও গুরুত্বপূর্ণ PDF ডকুমেন্ট ডিজিটাল ভল্টে নিরাপদে সংরক্ষণ করুন।"
+        keywords="ই-ডকুমেন্ট ভল্ট, ডিজিটাল নথি, ডকুমেন্ট সংরক্ষণ, পুঠিয়া"
+        path="/e-document-vault"
+      />
       <Header 
         user={user} 
         onMenuClick={() => setIsSidebarOpen(true)} 

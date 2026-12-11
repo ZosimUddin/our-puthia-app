@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, useParams, Link } from 'react-router-dom';
 import { Radio, Clock, MapPin, Trophy, Shield, ArrowLeft } from 'lucide-react';
 import { FootballMatch, MatchEvent } from '../../types/football';
 import {
@@ -7,10 +7,13 @@ import {
   subscribeMatchEvents
 } from '../../services/footballService';
 import SEO from '../../components/SEO';
+import { buildSportsEventListSchema } from '../../utils/seoHelpers';
 
 export const FootballPublicLiveCenter: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const matchIdParam = searchParams.get('matchId');
+  const { matchId: routeMatchId } = useParams<{ matchId?: string }>();
+  const location = useLocation();
+  const matchIdParam = routeMatchId || searchParams.get('matchId');
 
   const [matches, setMatches] = useState<FootballMatch[]>([]);
   const [selectedMatchId, setSelectedMatchId] = useState<string>(matchIdParam || '');
@@ -38,8 +41,14 @@ export const FootballPublicLiveCenter: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       <SEO
-        title="লাইভ ফুটবল স্কোর সেন্টার — আমাদের পুঠিয়া"
+        title={currentMatch ? `${currentMatch.homeTeamName} বনাম ${currentMatch.awayTeamName} — লাইভ স্কোর` : "লাইভ ফুটবল স্কোর সেন্টার — আমাদের পুঠিয়া"}
         description="লাইভ ম্যাচের রিয়েল-টাইম স্কোরবোর্ড, মিনিটের হিসাব ও গোল টাইমলাইন সরাসরি দেখুন।"
+        path={routeMatchId ? `/football/matches/${routeMatchId}` : location.pathname}
+        jsonLd={buildSportsEventListSchema(
+          currentMatch ? [currentMatch] : [],
+          routeMatchId ? `/football/matches/${routeMatchId}` : location.pathname,
+          currentMatch ? `${currentMatch.homeTeamName} বনাম ${currentMatch.awayTeamName}` : 'লাইভ ফুটবল স্কোর সেন্টার'
+        )}
       />
 
       <div className="bg-slate-900 text-white py-6 px-4 border-b border-slate-800">
@@ -50,7 +59,7 @@ export const FootballPublicLiveCenter: React.FC = () => {
           </Link>
           <div className="flex items-center gap-2">
             <Radio size={14} className="text-rose-500 animate-pulse" />
-            <span className="text-xs font-black text-rose-400">লাইভ স্কোর সেন্টার</span>
+            <h1 className="text-xs sm:text-sm font-black text-rose-400">লাইভ স্কোর সেন্টার</h1>
           </div>
         </div>
       </div>

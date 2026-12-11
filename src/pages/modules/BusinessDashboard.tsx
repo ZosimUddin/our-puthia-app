@@ -13,6 +13,7 @@ import { collection, query, where, getDocs, doc, onSnapshot, orderBy, limit } fr
 import { db } from '../../firebase';
 import { Business, Review } from '../../types';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import SEO from '../../components/SEO';
 
 const BusinessDashboard: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -102,6 +103,12 @@ const BusinessDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
+      <SEO
+        title="বিজনেস ড্যাশবোর্ড"
+        description="আপনার ব্যবসার তথ্য, রিভিউ ও পারফরম্যান্স ড্যাশবোর্ড।"
+        path="/business/dashboard"
+        noIndex={true}
+      />
       {/* Header */}
       <header className="bg-white border-b border-slate-100 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">

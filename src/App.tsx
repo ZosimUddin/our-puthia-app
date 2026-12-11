@@ -85,7 +85,7 @@ const ParlorPage = lazyWithRetry(() => import("./pages/modules/ParlorPage"));
 const ContentCreatorsPage = lazyWithRetry(() => import("./pages/modules/ContentCreatorsPage"));
 const RestaurantsPage = lazyWithRetry(() => import("./pages/modules/RestaurantsPage"));
 import { DesktopSidebar } from "./components/home/DesktopSidebar";
-const Home = lazyWithRetry(() => import("./components/home/Home"));
+import Home from "./components/home/Home";
 const Login = lazyWithRetry(() => import("./components/auth/Login"));
 const Register = lazyWithRetry(() => import("./components/auth/Register"));
 const Profile = lazyWithRetry(() => import("./components/auth/Profile"));
@@ -175,7 +175,7 @@ const MelaManagement = lazyWithRetry(() => import("./pages/admin/MelaManagement"
 const EventManagement = lazyWithRetry(() => import("./pages/admin/EventManagement"));
 const TourismManagement = lazyWithRetry(() => import("./pages/admin/TourismManagement"));
 const ContentManagementPage = lazyWithRetry(() => import("./pages/admin/ContentManagementPage"));
-const GalleryManagement = lazyWithRetry(() => import("./pages/admin/Placeholders").then(m => ({ default: m.GalleryManagement })));
+const GalleryManagement = lazyWithRetry(() => import("./pages/admin/GalleryManagement"));
 const ProductApproval = lazyWithRetry(() => import("./pages/admin/Placeholders").then(m => ({ default: m.ProductApproval })));
 const HouseRentApproval = lazyWithRetry(() => import("./pages/admin/Placeholders").then(m => ({ default: m.HouseRentApproval })));
 const AdvertisementManagement = lazyWithRetry(() => import("./pages/admin/Placeholders").then(m => ({ default: m.AdvertisementManagement })));
@@ -458,7 +458,7 @@ const MainAppContent = () => {
         <AutoReturnTimer />
         <ErrorBoundary>
           <OfflineManager>
-            <SEO />
+            <SEO scope="global" />
             <PushNotificationListener />
             <AdminActivityNotifier />
             <ReloadPrompt />
@@ -999,6 +999,7 @@ const MainAppContent = () => {
                   <Route path="wallet-recharge" element={<AdminMonetizationDashboard />} />
                   <Route path="password" element={<ChangePassword />} />
                   <Route path="change-password" element={<ChangePassword />} />
+                  <Route path="gallery" element={<GalleryManagement />} />
                   {/* ⚽ Football Tournament routes also accessible via /super-admin/football */}
                   <Route path="football" element={<FootballAdminLayout />}>
                     <Route index element={<FootballDashboardPage />} />

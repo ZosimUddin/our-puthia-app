@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileText, Download, ExternalLink, Filter, Search, BookOpen, AlertCircle, FileCheck, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
 
 export default function GovernmentPDFPage() {
   const navigate = useNavigate();
@@ -68,6 +69,12 @@ export default function GovernmentPDFPage() {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] pb-20 font-sans">
+      <SEO
+        title="সরকারি গেজেট, পরিপত্র ও PDF আর্কাইভ"
+        description="প্রয়োজনীয় সরকারি গেজেট, পরিপত্র, নির্দেশিকা, হ্যান্ডবুক ও অফিসিয়াল PDF ডাউনলোড।"
+        keywords="সরকারি PDF, গেজেট, পরিপত্র, হ্যান্ডবুক, পুঠিয়া"
+        path="/downloads/pdf"
+      />
       {/* Header */}
       <div className="bg-indigo-600 px-4 pt-4 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>

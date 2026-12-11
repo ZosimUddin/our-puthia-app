@@ -15,6 +15,7 @@ import {
   orderBy,
   limit
 } from "firebase/firestore";
+import { notificationService } from "./notificationService";
 
 // ==========================================
 // 1. TYPES & INTERFACES
@@ -351,15 +352,17 @@ export async function sendFriendRequest(senderId: string, receiverId: string): P
       createdAt: serverTimestamp()
     });
 
-    // Send Real-time Notification
-    await addDoc(collection(db, "notifications"), {
+    // Send Real-time Notification via secure backend API
+    await notificationService.dispatchNotification({
       recipientId: receiverId,
-      senderId: senderId,
+      actorId: senderId,
+      actorName: "একজন নাগরিক",
+      actorAvatar: "",
       type: "friend_request",
+      targetId: reqDocId,
+      targetType: "user",
       title: "নতুন বন্ধুত্বের অনুরোধ! 👥",
-      content: "একজন নাগরিক আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন।",
-      read: false,
-      createdAt: serverTimestamp()
+      message: "একজন নাগরিক আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন।"
     });
 
     await logProfileAudit(senderId, "FRIEND_ACTION", `User ${receiverId} কে ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে।`);
@@ -387,15 +390,17 @@ export async function acceptFriendRequest(senderId: string, receiverId: string):
     await setDoc(doc(db, "follows", `${senderId}_${receiverId}`), { followerId: senderId, followingId: receiverId, createdAt: serverTimestamp() });
     await setDoc(doc(db, "follows", `${receiverId}_${senderId}`), { followerId: receiverId, followingId: senderId, createdAt: serverTimestamp() });
 
-    // Send Acceptance Notification
-    await addDoc(collection(db, "notifications"), {
+    // Send Acceptance Notification via secure backend API
+    await notificationService.dispatchNotification({
       recipientId: senderId,
-      senderId: receiverId,
-      type: "friend_accept",
+      actorId: receiverId,
+      actorName: "একজন নাগরিক",
+      actorAvatar: "",
+      type: "friend_request_accepted",
+      targetId: receiverId,
+      targetType: "user",
       title: "বন্ধুত্বের অনুরোধ গৃহীত হয়েছে! 🤝",
-      content: "আপনার ফ্রেন্ড রিকোয়েস্ট গ্রহণ করা হয়েছে।",
-      read: false,
-      createdAt: serverTimestamp()
+      message: "আপনার ফ্রেন্ড রিকোয়েস্ট গ্রহণ করা হয়েছে।"
     });
 
     await logProfileAudit(receiverId, "FRIEND_ACTION", `User ${senderId} এর ফ্রেন্ড রিকোয়েস্ট গ্রহণ করা হয়েছে।`);
@@ -438,15 +443,17 @@ export async function followUser(followerId: string, followingId: string): Promi
       createdAt: serverTimestamp()
     });
 
-    // Follow Notification
-    await addDoc(collection(db, "notifications"), {
+    // Follow Notification via secure backend API
+    await notificationService.dispatchNotification({
       recipientId: followingId,
-      senderId: followerId,
+      actorId: followerId,
+      actorName: "একজন নাগরিক",
+      actorAvatar: "",
       type: "follow",
+      targetId: followerId,
+      targetType: "user",
       title: "নতুন ফলোয়ার! 🔔",
-      content: "একজন নতুন নাগরিক আপনাকে ফলো করা শুরু করেছেন।",
-      read: false,
-      createdAt: serverTimestamp()
+      message: "একজন নতুন নাগরিক আপনাকে ফলো করা শুরু করেছেন।"
     });
 
     await logProfileAudit(followerId, "FOLLOW_ACTION", `User ${followingId} কে ফলো করা হয়েছে।`);

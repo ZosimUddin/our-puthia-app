@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Briefcase, CheckCircle, ExternalLink, HelpCircle, ChevronDown, ChevronUp, AlertCircle, Info, FileText, RefreshCw, Calculator, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import SEO from '../../components/SEO';
+import { buildFaqPageSchema } from '../../utils/seoHelpers';
 
 export default function TradeLicensePage() {
   const navigate = useNavigate();
@@ -32,6 +34,13 @@ export default function TradeLicensePage() {
 
   return (
     <div className="min-h-screen bg-[#fafcfb] pb-20 font-sans">
+      <SEO
+        title="ট্রেড লাইসেন্স আবেদন ও নবায়ন গাইড"
+        description="পৌরসভা ও ইউনিয়ন পরিষদ থেকে নতুন ট্রেড লাইসেন্স গ্রহণ, নবায়ন, ফি ও প্রয়োজনীয় কাগজপত্রের বিস্তারিত।"
+        keywords="ট্রেড লাইসেন্স, ব্যবসা লাইসেন্স, পৌরসভা, ইউনিয়ন পরিষদ, পুঠিয়া"
+        path="/services/trade-license"
+        jsonLd={buildFaqPageSchema(faqs) || undefined}
+      />
       {/* Header */}
       <div className="bg-[#059669] px-4 pt-4 pb-12 rounded-b-[40px] shadow-lg relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>

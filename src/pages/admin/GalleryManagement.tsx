@@ -1,13 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ImageIcon, Folder, Plus, Trash2, Edit, Save, X, Eye, Settings, Image as ImageLucide, BarChart3, MessageSquare, Video } from 'lucide-react';
-import { db } from '../../firebase';
-import { collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { ImageIcon, Folder, Plus, Trash2, Edit, Save, X, Eye, Settings, Image as ImageLucide, BarChart3, MessageSquare, Video, UploadCloud } from 'lucide-react';
+import { toast } from 'sonner';
+import { db, handleFirestoreError, OperationType } from '../../firebase';
+import { collection, query, onSnapshot } from 'firebase/firestore';
+import { useAuth } from '../../contexts/AuthContext';
 import CommentApproval from './gallery/CommentApproval';
+import BatchUploadModal from './gallery/BatchUploadModal';
 import { PhotoAlbum, Photo } from '../modules/PhotoGallery/types';
 import { GALLERY_CATEGORIES, UNIONS } from '../modules/PhotoGallery/constants';
+import {
+  deleteAlbumRecord,
+  deleteVideoRecord,
+  saveAlbumRecord,
+  saveVideoRecord,
+  toggleVideoApprovalRecord,
+} from '../../services/galleryService';
 
 const GalleryManagement: React.FC = () => {
+  const { user, userProfile } = useAuth();
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,6 +27,16 @@ const GalleryManagement: React.FC = () => {
   const [editingVideo, setEditingVideo] = useState<any | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isVideoFormOpen, setIsVideoFormOpen] = useState(false);
+  const [batchModalMode, setBatchModalMode] = useState<'standalone' | 'album-form' | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ type: 'album' | 'video'; item: any } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const actorInfo = {
+    uid: user?.uid || '',
+    name: userProfile?.name || user?.displayName || user?.email || 'এডমিন',
+    email: user?.email || null,
+    role: userProfile?.role || 'admin',
+  };
 
   // Form State
   const [formTitle, setFormTitle] = useState("");
@@ -51,7 +72,7 @@ const GalleryManagement: React.FC = () => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as PhotoAlbum[];
       setAlbums(data);
     }, (error) => {
-      console.error("Error fetching photo albums:", error);
+      handleFirestoreError(error, OperationType.LIST, "photo_albums");
     });
 
     const qVideos = query(collection(db, "videos"));
@@ -60,7 +81,7 @@ const GalleryManagement: React.FC = () => {
       setVideos(data);
       setLoading(false);
     }, (error) => {
-      console.error("Error fetching videos:", error);
+      handleFirestoreError(error, OperationType.LIST, "videos");
       setLoading(false);
     });
 
@@ -102,7 +123,10 @@ const GalleryManagement: React.FC = () => {
 
   const handleBulkUpload = () => {
     const urls = bulkUrls.split('\n').filter(url => url.trim() !== '');
-    if (urls.length === 0) return;
+    if (urls.length === 0) {
+      toast.error("অনুগ্রহ করে অন্তত একটি ছবির URL দিন।");
+      return;
+    }
     
     const newPhotos: Photo[] = urls.map((url, i) => ({
       id: Date.now().toString() + i,
@@ -116,7 +140,11 @@ const GalleryManagement: React.FC = () => {
     }));
 
     setFormPhotos(prev => [...prev, ...newPhotos]);
+    if (!formCoverImage.trim() && newPhotos[0]?.url) {
+      setFormCoverImage(newPhotos[0].url);
+    }
     setBulkUrls("");
+    toast.success(`${newPhotos.length}টি ছবির লিঙ্ক যুক্ত হয়েছে।`);
   };
 
   const removePhoto = (photoId: string) => {
@@ -126,7 +154,7 @@ const GalleryManagement: React.FC = () => {
   const toggleFeaturedPhoto = (photoId: string) => {
     setFormPhotos(prev => prev.map(p => ({
       ...p,
-      isFeatured: p.id === photoId ? !p.isFeatured : false // Only one featured photo per album usually, or can be multiple, but let's toggle
+      isFeatured: p.id === photoId ? !p.isFeatured : false
     })));
   };
 
@@ -137,52 +165,35 @@ const GalleryManagement: React.FC = () => {
   const handleSaveAlbum = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim() || !formCoverImage.trim()) {
-      alert("শিরোনাম এবং কভার ছবি আবশ্যক!");
+      toast.error("শিরোনাম এবং কভার ছবি আবশ্যক!");
       return;
     }
 
     try {
-      const albumData = {
-        title: formTitle,
-        description: formDescription,
-        category: formCategory,
-        union: formUnion,
-        year: formYear,
-        coverImage: formCoverImage,
-        photographer: formPhotographer,
-        status: formStatus,
-        photos: formPhotos,
-        uploadDate: editingAlbum ? editingAlbum.uploadDate : new Date().toISOString().split('T')[0],
-        views: editingAlbum ? editingAlbum.views : 0,
-        likes: editingAlbum ? editingAlbum.likes : 0,
-        comments: editingAlbum ? editingAlbum.comments : [],
-        updatedAt: serverTimestamp(),
-      };
-
-      if (editingAlbum && editingAlbum.id) {
-        await updateDoc(doc(db, "photo_albums", editingAlbum.id), albumData);
-      } else {
-        await addDoc(collection(db, "photo_albums"), {
-          ...albumData,
-          createdAt: serverTimestamp(),
-        });
-      }
-
+      await saveAlbumRecord(
+        editingAlbum,
+        {
+          title: formTitle.trim(),
+          description: formDescription.trim(),
+          category: formCategory,
+          union: formUnion,
+          year: formYear,
+          coverImage: formCoverImage.trim(),
+          photographer: formPhotographer.trim(),
+          status: formStatus,
+          photos: formPhotos,
+        },
+        actorInfo
+      );
+      toast.success(editingAlbum ? "অ্যালবাম আপডেট হয়েছে!" : "নতুন অ্যালবাম সংরক্ষিত হয়েছে!");
       resetForm();
-    } catch (error) {
-      console.error("Error saving album:", error);
-      alert("সংরক্ষণ করতে সমস্যা হয়েছে।");
+    } catch (error: any) {
+      toast.error(error?.message || "সংরক্ষণ করতে সমস্যা হয়েছে।");
     }
   };
 
-  const handleDeleteAlbum = async (id: string) => {
-    if (true) {
-      try {
-        await deleteDoc(doc(db, "photo_albums", id));
-      } catch (error) {
-        console.error("Error deleting album:", error);
-      }
-    }
+  const handleDeleteAlbum = (album: PhotoAlbum) => {
+    setPendingDelete({ type: 'album', item: album });
   };
 
   const resetVideoForm = () => {
@@ -216,7 +227,7 @@ const GalleryManagement: React.FC = () => {
   const handleSaveVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!videoTitle.trim() || !videoUrl.trim()) {
-      alert("ভিডিওর শিরোনাম এবং লিঙ্ক আবশ্যক!");
+      toast.error("ভিডিওর শিরোনাম এবং লিঙ্ক আবশ্যক!");
       return;
     }
 
@@ -231,50 +242,45 @@ const GalleryManagement: React.FC = () => {
         duration: videoDuration,
         playlist: videoPlaylist,
         isApproved: videoStatus,
-        updatedAt: serverTimestamp(),
       };
 
-      if (editingVideo && editingVideo.id) {
-        await updateDoc(doc(db, "videos", editingVideo.id), videoData);
-      } else {
-        await addDoc(collection(db, "videos"), {
-          ...videoData,
-          views: 0,
-          likes: 0,
-          shares: 0,
-          createdBy: "এডমিন",
-          createdByUid: "admin",
-          isFeatured: false,
-          createdAt: new Date().toISOString()
-        });
-      }
-
+      await saveVideoRecord(editingVideo, videoData, actorInfo);
+      toast.success(editingVideo ? "ভিডিও আপডেট হয়েছে!" : "নতুন ভিডিও যুক্ত হয়েছে!");
       resetVideoForm();
-    } catch (error) {
-      console.error("Error saving video:", error);
-      alert("ভিডিও সংরক্ষণ করতে সমস্যা হয়েছে।");
+    } catch (error: any) {
+      toast.error(error?.message || "ভিডিও সংরক্ষণ করতে সমস্যা হয়েছে।");
     }
   };
 
-  const handleDeleteVideo = async (id: string) => {
-    if (true) {
-      try {
-        await deleteDoc(doc(db, "videos", id));
-      } catch (error) {
-        console.error("Error deleting video:", error);
+  const handleDeleteVideo = (video: any) => {
+    setPendingDelete({ type: 'video', item: video });
+  };
+
+  const confirmDeleteAction = async () => {
+    if (!pendingDelete) return;
+    setIsDeleting(true);
+    try {
+      if (pendingDelete.type === 'album') {
+        await deleteAlbumRecord(pendingDelete.item, actorInfo);
+        toast.success("অ্যালবামটি মুছে ফেলা হয়েছে।");
+      } else {
+        await deleteVideoRecord(pendingDelete.item, actorInfo);
+        toast.success("ভিডিওটি মুছে ফেলা হয়েছে।");
       }
+      setPendingDelete(null);
+    } catch (error: any) {
+      toast.error(error?.message || "মুছে ফেলতে সমস্যা হয়েছে।");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   const toggleVideoStatus = async (id: string, currentStatus: string) => {
     try {
-      const nextStatus = currentStatus === 'approved' ? 'pending' : 'approved';
-      await updateDoc(doc(db, "videos", id), {
-        isApproved: nextStatus,
-        updatedAt: serverTimestamp()
-      });
-    } catch (error) {
-      console.error("Error toggling video status:", error);
+      const nextStatus = await toggleVideoApprovalRecord(id, currentStatus);
+      toast.success(`ভিডিও স্ট্যাটাস ${nextStatus === 'approved' ? 'অনুমোদিত' : 'অপেক্ষমাণ'} করা হয়েছে।`);
+    } catch (error: any) {
+      toast.error(error?.message || "স্ট্যাটাস পরিবর্তন করতে সমস্যা হয়েছে।");
     }
   };
 
@@ -286,13 +292,24 @@ const GalleryManagement: React.FC = () => {
           <p className="text-sm font-medium text-gray-500 mt-1">ফটোগ্যালারি, অ্যালবাম এবং মন্তব্য নিয়ন্ত্রণ</p>
         </div>
         {!isFormOpen && !isVideoFormOpen && activeTab === 'albums' && (
-          <button
-            onClick={() => setIsFormOpen(true)}
-            className="flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors shadow-sm"
-          >
-            <Plus size={18} />
-            নতুন অ্যালবাম
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setBatchModalMode('standalone')}
+              className="min-h-[44px] flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-colors shadow-sm whitespace-nowrap"
+            >
+              <UploadCloud size={18} />
+              ব্যাচ ইমেজ আপলোড
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFormOpen(true)}
+              className="min-h-[44px] flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors shadow-sm whitespace-nowrap"
+            >
+              <Plus size={18} />
+              নতুন অ্যালবাম
+            </button>
+          </div>
         )}
         {!isFormOpen && !isVideoFormOpen && activeTab === 'videos' && (
           <button
@@ -401,13 +418,23 @@ const GalleryManagement: React.FC = () => {
 
             {/* Photos Management */}
             <div className="mt-8 border-t border-gray-100 pt-8">
-              <h3 className="text-lg font-black text-gray-800 mb-4 flex items-center gap-2">
-                <ImageLucide className="text-emerald-600" /> অ্যালবামের ছবি  ({formPhotos.length})
-              </h3>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <h3 className="text-lg font-black text-gray-800 flex items-center gap-2">
+                  <ImageLucide className="text-emerald-600" /> অ্যালবামের ছবি ({formPhotos.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setBatchModalMode('album-form')}
+                  className="min-h-[44px] px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 shadow-sm whitespace-nowrap"
+                >
+                  <UploadCloud size={17} />
+                  ফাইল থেকে ব্যাচ আপলোড (প্রগতি বার + মেটাডাটা)
+                </button>
+              </div>
               
-              {/* Bulk Upload Input */}
+              {/* Bulk URL Upload Input */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">বাল্ক আপলোড (প্রতি লাইনে একটি ছবির URL দিন)</label>
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 block">লিংক দিয়ে বাল্ক যোগ করুন (প্রতি লাইনে একটি ছবির URL দিন)</label>
                 <textarea 
                   value={bulkUrls || ""} 
                   onChange={e => setBulkUrls(e.target.value)}
@@ -415,32 +442,32 @@ const GalleryManagement: React.FC = () => {
                   placeholder="https://image1.jpg&#10;https://image2.jpg"
                 />
                 <div className="flex justify-end mt-2">
-                  <button type="button" onClick={handleBulkUpload} className="px-4 py-2 bg-slate-800 text-white rounded-lg font-bold text-sm hover:bg-slate-700">ছবিগুলো যোগ করুন</button>
+                  <button type="button" onClick={handleBulkUpload} className="min-h-[44px] px-4 py-2 bg-slate-800 text-white rounded-lg font-bold text-sm hover:bg-slate-700 whitespace-nowrap">ছবিগুলো যোগ করুন</button>
                 </div>
               </div>
 
               {/* Photos List */}
               {formPhotos.length > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {formPhotos.map((photo, index) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                  {formPhotos.map((photo) => (
                     <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex flex-col">
                       <div className="relative">
-                        <img src={photo.url} className="w-full h-32 object-cover" alt="album photo" />
-                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2">
-                          <div className="flex justify-between">
+                        <img src={photo.url} className="w-full h-36 object-cover" alt={photo.title || photo.caption || "album photo"} />
+                        <div className="absolute inset-0 bg-black/50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2">
+                          <div className="flex justify-between gap-1">
                             <button 
                               type="button" 
                               onClick={() => toggleFeaturedPhoto(photo.id)}
-                              className={`p-1.5 rounded-lg text-xs font-bold shadow-sm ${photo.isFeatured ? 'bg-amber-500 text-white' : 'bg-white/80 text-slate-700 hover:bg-white'}`}
+                              className={`px-2 py-1.5 rounded-lg text-xs font-bold shadow-sm ${photo.isFeatured ? 'bg-amber-500 text-white' : 'bg-white/90 text-slate-700 hover:bg-white'}`}
                               title="Featured করুন"
                             >
-                              Featured
+                              {photo.isFeatured ? 'Featured ★' : 'Featured'}
                             </button>
                             <div className="flex gap-1">
                               <button 
                                 type="button" 
                                 onClick={() => setEditingPhoto(photo)}
-                                className="p-1.5 bg-blue-500 text-white rounded-lg shadow-sm hover:bg-blue-600"
+                                className="p-2 bg-blue-500 text-white rounded-lg shadow-sm hover:bg-blue-600"
                                 title="এডিট করুন"
                               >
                                 <Edit size={14} />
@@ -448,7 +475,8 @@ const GalleryManagement: React.FC = () => {
                               <button 
                                 type="button" 
                                 onClick={() => removePhoto(photo.id)}
-                                className="p-1.5 bg-rose-500 text-white rounded-lg shadow-sm hover:bg-rose-600"
+                                className="p-2 bg-rose-500 text-white rounded-lg shadow-sm hover:bg-rose-600"
+                                title="মুছুন"
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -458,14 +486,19 @@ const GalleryManagement: React.FC = () => {
                         {photo.status === 'pending' && <span className="absolute bottom-2 left-2 px-2 py-1 bg-amber-500 text-white text-[10px] font-bold rounded">Pending</span>}
                         {photo.status === 'rejected' && <span className="absolute bottom-2 left-2 px-2 py-1 bg-rose-500 text-white text-[10px] font-bold rounded">Rejected</span>}
                       </div>
-                      <div className="p-2 flex-1 flex flex-col gap-2">
+                      <div className="p-2.5 flex-1 flex flex-col gap-1.5">
                         {photo.title && <div className="text-xs font-bold text-gray-800 truncate">{photo.title}</div>}
+                        {(photo.photographer || photo.location) && (
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {[photo.photographer, photo.location].filter(Boolean).join(' • ')}
+                          </div>
+                        )}
                         <input 
                           type="text" 
                           value={photo.caption || ''} 
                           onChange={(e) => updatePhotoCaption(photo.id, e.target.value)}
                           placeholder="ক্যাপশন..."
-                          className="w-full text-xs px-2 py-1 border border-slate-200 rounded mt-auto"
+                          className="w-full text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg mt-auto"
                         />
                       </div>
                     </div>
@@ -587,9 +620,9 @@ const GalleryManagement: React.FC = () => {
                       {album.status}
                     </span>
                   </div>
-                  <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => openEdit(album)} className="p-2 bg-white text-blue-600 rounded-xl hover:bg-blue-50 shadow-sm"><Edit size={14} /></button>
-                    <button onClick={() => handleDeleteAlbum(album.id!)} className="p-2 bg-white text-rose-600 rounded-xl hover:bg-rose-50 shadow-sm"><Trash2 size={14} /></button>
+                  <div className="absolute top-3 right-3 flex gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <button type="button" onClick={() => openEdit(album)} className="p-2.5 bg-white text-blue-600 rounded-xl hover:bg-blue-50 shadow-sm"><Edit size={15} /></button>
+                    <button type="button" onClick={() => handleDeleteAlbum(album)} className="p-2.5 bg-white text-rose-600 rounded-xl hover:bg-rose-50 shadow-sm"><Trash2 size={15} /></button>
                   </div>
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
@@ -670,8 +703,8 @@ const GalleryManagement: React.FC = () => {
                         </td>
                         <td className="py-4 px-6 text-right">
                           <div className="flex justify-end gap-1.5">
-                            <button onClick={() => openEditVideo(video)} className="p-2 text-blue-600 bg-blue-50/50 hover:bg-blue-50 border border-blue-100/50 rounded-xl transition-colors"><Edit size={14} /></button>
-                            <button onClick={() => handleDeleteVideo(video.id)} className="p-2 text-rose-600 bg-rose-50/50 hover:bg-rose-50 border border-rose-100/50 rounded-xl transition-colors"><Trash2 size={14} /></button>
+                            <button type="button" onClick={() => openEditVideo(video)} className="p-2.5 text-blue-600 bg-blue-50/50 hover:bg-blue-50 border border-blue-100/50 rounded-xl transition-colors"><Edit size={14} /></button>
+                            <button type="button" onClick={() => handleDeleteVideo(video)} className="p-2.5 text-rose-600 bg-rose-50/50 hover:bg-rose-50 border border-rose-100/50 rounded-xl transition-colors"><Trash2 size={14} /></button>
                           </div>
                         </td>
                       </tr>
@@ -847,6 +880,57 @@ const GalleryManagement: React.FC = () => {
                 className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl mt-4 hover:bg-emerald-700"
               >
                 সংরক্ষণ করুন
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Batch Upload Modal */}
+      {batchModalMode && (
+        <BatchUploadModal
+          isOpen={true}
+          mode={batchModalMode}
+          albums={albums}
+          defaultAlbumCategory={formCategory}
+          defaultAlbumUnion={formUnion}
+          defaultAlbumPhotographer={formPhotographer}
+          actor={actorInfo}
+          onClose={() => setBatchModalMode(null)}
+          onAlbumPhotosReady={(newPhotos, suggestedCoverImage) => {
+            setFormPhotos(prev => [...prev, ...newPhotos]);
+            if (!formCoverImage.trim() && suggestedCoverImage) {
+              setFormCoverImage(suggestedCoverImage);
+            }
+          }}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {pendingDelete && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-[24px] p-6 max-w-md w-full border border-slate-200 shadow-xl space-y-4">
+            <h3 className="text-lg font-black text-slate-900">
+              {pendingDelete.type === 'album' ? 'অ্যালবাম মুছে ফেলতে চান?' : 'ভিডিও মুছে ফেলতে চান?'}
+            </h3>
+            <p className="text-sm text-slate-600">
+              <span className="font-bold text-slate-800">"{pendingDelete.item?.title || 'নির্বাচিত আইটেম'}"</span> স্থায়ীভাবে মুছে ফেলা হবে। এই কাজটি আর ফিরিয়ে নেওয়া যাবে না।
+            </p>
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setPendingDelete(null)}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmDeleteAction}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 disabled:opacity-60"
+              >
+                {isDeleting ? 'মুছে ফেলা হচ্ছে...' : 'নিশ্চিত মুছুন'}
               </button>
             </div>
           </div>

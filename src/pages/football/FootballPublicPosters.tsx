@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import { Palette, Download, ArrowLeft, Share2, Sparkles } from 'lucide-react';
 import { FootballPosterConfig } from '../../types/football';
 import { subscribePosters } from '../../services/footballService';
@@ -8,6 +8,7 @@ import SEO from '../../components/SEO';
 
 export const FootballPublicPosters: React.FC = () => {
   const { posterId } = useParams<{ posterId?: string }>();
+  const location = useLocation();
   const [posters, setPosters] = useState<FootballPosterConfig[]>([]);
   const [selectedPosterId, setSelectedPosterId] = useState<string>(posterId || '');
 
@@ -28,6 +29,7 @@ export const FootballPublicPosters: React.FC = () => {
       <SEO
         title="ফুটবল টুর্নামেন্ট ব্যানার ও পোস্টার গ্যালারি — আমাদের পুঠিয়া"
         description="ফুটবল টুর্নামেন্টের আকর্ষণীয় অফিসিয়াল ব্যানার ও পোস্টার সরাসরি দেখুন এবং হাই-রেজ্যুলেশনে ডাউনলোড করুন।"
+        path={posterId ? `/football/posters/${posterId}` : location.pathname}
       />
 
       <div className="bg-[#0B7A3B] text-white py-8 px-4">

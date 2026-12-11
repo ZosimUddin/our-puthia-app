@@ -8,6 +8,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
+import SEO from '../../components/SEO';
 
 const PLACE_DETAILS_FALLBACK: Record<string, any> = {
   "p1": {
@@ -209,8 +210,48 @@ const ImportantPlaceDetailsPage: React.FC = () => {
     return <div className="min-h-screen flex items-center justify-center">তথ্য পাওয়া যায়নি</div>;
   }
 
+  const placePath = id ? `/important-places/${id}` : '/important-places';
+  const placeUrl = `https://ourputhia.com${placePath}`;
+  const rawImg = (place.image || (place.gallery && place.gallery[0]) || '').replace(/^['"]|['"]$/g, '');
+  const validPlaceImage = rawImg && !rawImg.toLowerCase().includes('.svg') ? rawImg : undefined;
+  const placeJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোমপেজ', item: 'https://ourputhia.com/' },
+          { '@type': 'ListItem', position: 2, name: 'গুরুত্বপূর্ণ স্থান', item: 'https://ourputhia.com/important-places' },
+          { '@type': 'ListItem', position: 3, name: place.name, item: placeUrl },
+        ],
+      },
+      {
+        '@type': 'TouristAttraction',
+        '@id': `${placeUrl}#place`,
+        name: place.name,
+        description: place.desc || `${place.name} – পুঠিয়া উপজেলার গুরুত্বপূর্ণ দর্শনীয় স্থান।`,
+        url: placeUrl,
+        ...(validPlaceImage ? { image: validPlaceImage } : {}),
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: place.address || 'পুঠিয়া, রাজশাহী',
+          addressLocality: 'পুঠিয়া',
+          addressRegion: 'রাজশাহী',
+          addressCountry: 'BD',
+        },
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-slate-50/50 pb-20 font-sans">
+      <SEO
+        title={`${place.name} – পুঠিয়ার গুরুত্বপূর্ণ স্থান`}
+        description={place.desc || `${place.name} (${place.address || 'পুঠিয়া, রাজশাহী'}) সম্পর্কিত বিস্তারিত তথ্য, ইতিহাস ও যাতায়াত।`}
+        image={validPlaceImage}
+        path={placePath}
+        jsonLd={placeJsonLd}
+      />
       {/* Header */}
       <div className="bg-white sticky top-0 z-30 shadow-sm border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-4">

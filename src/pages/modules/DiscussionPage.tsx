@@ -590,17 +590,6 @@ export default function DiscussionPage() {
           const actorName = userProfile?.name || user.displayName || 'সম্মানিত নাগরিক';
           const actorAvatar = userProfile?.photoURL || user.photoURL || '';
           
-          sendNotification(
-            postAuthorId,
-            user.uid,
-            actorName,
-            actorAvatar,
-            'POST_REACTION',
-            post.id,
-            'post',
-            `আপনার পোস্টে রিয়্যাক্ট দিয়েছেন।`
-          ).catch(() => {});
-
           notificationService.dispatchNotification({
             recipientId: postAuthorId,
             actorId: user.uid,
@@ -975,6 +964,7 @@ export default function DiscussionPage() {
           title="আড্ডা – পুঠিয়ার মানুষের সোশ্যাল প্ল্যাটফর্ম" 
           description="পুঠিয়ার মানুষের নিজেদের আড্ডাখানা — ছবি ও কথা শেয়ার করুন, স্টোরি দিন, একে অপরকে মেসেজ করুন।"
           path="/adda"
+          noIndex={true}
         />
 
         {/* Floating Avatars / Emojis Graphic */}
@@ -2064,7 +2054,7 @@ export default function DiscussionPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://our-puthia-app.vercel.app';
+                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com';
                   const url = `${origin}/adda#post-${sharingPost.id}`;
                   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent((sharingPost.content || 'আড্ডা পোস্ট') + '\n' + url)}`, '_blank');
                   setSharingPost(null);
@@ -2081,7 +2071,7 @@ export default function DiscussionPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://our-puthia-app.vercel.app';
+                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com';
                   const url = `${origin}/adda#post-${sharingPost.id}`;
                   window.open(`https://www.facebook.com/dialog/send?link=${encodeURIComponent(url)}&app_id=291494419107518&redirect_uri=${encodeURIComponent(url)}`, '_blank');
                   setSharingPost(null);
@@ -2098,7 +2088,7 @@ export default function DiscussionPage() {
               <button
                 type="button"
                 onClick={async () => {
-                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://our-puthia-app.vercel.app';
+                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com';
                   const url = `${origin}/adda#post-${sharingPost.id}`;
                   const success = await copyToClipboard(url);
                   if (success) {
@@ -2118,7 +2108,7 @@ export default function DiscussionPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://our-puthia-app.vercel.app';
+                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com';
                   const postUrl = `${origin}/adda#post-${sharingPost.id}`;
                   if (navigator.share) {
                     navigator.share({
