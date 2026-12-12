@@ -23,7 +23,7 @@ export const DEFAULT_SEO_SETTINGS: SeoSettings = {
   geoRegion: "BD-54",
   geoPlacename: "Puthia, Rajshahi",
   geoPosition: "24.3683;88.8358",
-  googleSearchConsole: "google-site-verification=AmaderPuthiaPortalVerificationToken2026",
+  googleSearchConsole: "KKW_nra2SA9WX3XHFDBrvXS9WRxGg92qi9c5tVRjyiM",
   bingVerification: "",
   googleAnalyticsId: "G-XXXXXXXXXX",
   schemaJsonLd: JSON.stringify({

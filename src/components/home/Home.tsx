@@ -19,8 +19,6 @@ import BottomNavigation from "./BottomNavigation";
 import HomepageAdSection from "./HomepageAdSection";
 import AppDownloadBanner from "./AppDownloadBanner";
 import {
-  ServicesGridSkeleton,
-  BloodDonationSectionSkeleton,
   CommunicationHubSectionSkeleton,
   AdvertisementSectionSkeleton
 } from "./Skeleton";
@@ -31,12 +29,36 @@ import { smartSearchMatch } from "../../utils/searchUtils";
 import PullToRefresh from "./PullToRefresh";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
 
-const ServicesGrid = React.lazy(() => import("./ServicesGrid"));
-const LatestNoticeSection = React.lazy(() => import("./LatestNoticeSection"));
-const TrainingSection = React.lazy(() => import("./TrainingSection"));
-const AdvertisementSection = React.lazy(() => import("./AdvertisementSection"));
-const Footer = React.lazy(() => import("./Footer"));
-const SearchResults = React.lazy(() => import("./SearchResults"));
+import ServicesGrid from "./ServicesGrid";
+
+function lazySection<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return React.lazy(async () => {
+    const attempts = 3;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        return await factory();
+      } catch (err) {
+        if (i < attempts - 1) {
+          await new Promise((r) => setTimeout(r, (i + 1) * 400));
+        } else {
+          console.warn("Homepage lazy section fallback after retries:", err);
+          return {
+            default: (() => null) as unknown as T,
+          };
+        }
+      }
+    }
+    return { default: (() => null) as unknown as T };
+  });
+}
+
+const LatestNoticeSection = lazySection(() => import("./LatestNoticeSection"));
+const TrainingSection = lazySection(() => import("./TrainingSection"));
+const AdvertisementSection = lazySection(() => import("./AdvertisementSection"));
+const Footer = lazySection(() => import("./Footer"));
+const SearchResults = lazySection(() => import("./SearchResults"));
 
 const Home: React.FC = () => {
   const { user } = useAuth();
@@ -354,7 +376,7 @@ const Home: React.FC = () => {
           
           <NoticeTickerBar />
           <HeroBannerSlider />
-          <Suspense fallback={<ServicesGridSkeleton />}><ServicesGrid /></Suspense>
+          <ServicesGrid />
           <HomepageAdSection />
 
           <AppDownloadBanner />

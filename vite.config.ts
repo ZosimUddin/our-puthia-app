@@ -148,13 +148,13 @@ export default defineConfig(() => {
       'process.env.GOOGLE_MAPS_PLATFORM_KEY': JSON.stringify(process.env.GOOGLE_MAPS_PLATFORM_KEY || '')
     },
     resolve: {
-      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-is'],
       alias: {
         '@': path.resolve(process.cwd(), './src'),
       },
     },
     optimizeDeps: {
-      holdUntilCrawlEnd: false,
+      holdUntilCrawlEnd: true,
       include: [
         'react',
         'react-dom',
