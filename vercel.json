@@ -2,6 +2,19 @@
   "installCommand": "npm install",
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "our-puthia-app\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://ourputhia.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/news/:id",
