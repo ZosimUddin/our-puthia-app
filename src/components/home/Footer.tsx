@@ -15,7 +15,7 @@ const Footer: React.FC<{ className?: string }> = ({ className }) => {
           <Link to="/terms" className="hover:text-emerald-700 transition-colors">ব্যবহারের শর্তাবলী</Link>
           <Link to="/privacy" className="hover:text-emerald-700 transition-colors">গোপনীয়তা নীতি</Link>
           <Link to="/delete-account" className="hover:text-emerald-700 transition-colors">অ্যাকাউন্ট মুছুন</Link>
-          <Link to="/guidelines" className="hover:text-emerald-700 transition-colors">শিশু সুরক্ষা</Link>
+          <Link to="/child-safety" className="hover:text-emerald-700 transition-colors">শিশু সুরক্ষা</Link>
         </div>
 
         {/* Copyright row */}

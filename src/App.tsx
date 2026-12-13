@@ -147,6 +147,7 @@ const Hotels = lazyWithRetry(() => import("./pages/modules/Hotels"));
 const Business = lazyWithRetry(() => import("./pages/modules/Business"));
 const BusinessDashboard = lazyWithRetry(() => import("./pages/modules/BusinessDashboard"));
 const DeleteAccountPage = lazyWithRetry(() => import("./pages/DeleteAccountPage"));
+const ChildSafetyPage = lazyWithRetry(() => import("./pages/ChildSafetyPage"));
 
 // Admin Pages
 import AdminRoute from "./components/admin/AdminRoute";
@@ -861,6 +862,7 @@ const MainAppContent = () => {
                 <Route path="/football/posters" element={<FootballPublicPosters />} />
                 <Route path="/football/posters/:posterId" element={<FootballPublicPosters />} />
                 <Route path="/delete-account" element={<DeleteAccountPage />} />
+                <Route path="/child-safety" element={<ChildSafetyPage />} />
 
                 {/* Admin Routes */}
                 <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
