@@ -80,7 +80,7 @@ export default function DownloadAppPage() {
     toast.info("📱 Chrome ব্রাউজারের উপরে (⋮) থ্রি-ডট মেনু থেকে 'Add to Home screen' বা 'Install app' চাপুন।");
   };
 
-  const GITHUB_APK_MIRROR = "https://github.com/ZosimUddin/our-puthia-android-app/releases/download/v1.0.0/app-debug.apk";
+  const GITHUB_APK_MIRROR = "https://github.com/ZosimUddin/our-puthia-app/releases/download/v1.0.0/app-debug.apk";
 
   const handleDownloadApk = (e?: React.MouseEvent) => {
     if (e) e.preventDefault();

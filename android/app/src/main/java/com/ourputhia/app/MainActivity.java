@@ -43,7 +43,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 public class MainActivity extends AppCompatActivity {
 
-    public static final String TARGET_URL = "https://our-puthia-app.vercel.app/";
+    public static final String TARGET_URL = "https://ourputhia.com/";
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefreshLayout;
@@ -265,10 +265,33 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private String resolveTargetUrlFromIntent(Intent intent) {
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            Uri data = intent.getData();
+            String host = data.getHost();
+            if ("ourputhia.com".equalsIgnoreCase(host) || "www.ourputhia.com".equalsIgnoreCase(host)) {
+                return data.buildUpon().scheme("https").authority("ourputhia.com").build().toString();
+            } else if ("our-puthia-app.vercel.app".equalsIgnoreCase(host)) {
+                return data.buildUpon().scheme("https").authority("ourputhia.com").build().toString();
+            }
+        }
+        return TARGET_URL;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webView != null && NetworkUtils.isNetworkAvailable(this)) {
+            hideOfflineScreen();
+            webView.loadUrl(resolveTargetUrlFromIntent(intent));
+        }
+    }
+
     private void loadPortalUrl() {
         if (NetworkUtils.isNetworkAvailable(this)) {
             hideOfflineScreen();
-            webView.loadUrl(TARGET_URL);
+            webView.loadUrl(resolveTargetUrlFromIntent(getIntent()));
         } else {
             showOfflineScreen();
         }

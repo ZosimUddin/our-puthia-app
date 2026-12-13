@@ -44,7 +44,7 @@ public class AppUpdateManager {
     private static final String PREF_NAME = "puthia_update_prefs";
     private static final String KEY_SKIPPED_VERSION = "skipped_version_code";
 
-    private static final String PRIMARY_MANIFEST_URL = "https://our-puthia-app.vercel.app/update-manifest.json";
+    private static final String PRIMARY_MANIFEST_URL = "https://ourputhia.com/update-manifest.json";
     private static final String GITHUB_RELEASE_API_URL = "https://api.github.com/repos/ZosimUddin/our-puthia-app/releases/latest";
 
     private static File sPendingInstallFile = null;

@@ -54,6 +54,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="portrait">
@@ -63,6 +64,12 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="ourputhia.com" />
+                <data
+                    android:scheme="https"
+                    android:host="www.ourputhia.com" />
                 <data
                     android:scheme="https"
                     android:host="our-puthia-app.vercel.app" />
