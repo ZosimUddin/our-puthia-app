@@ -280,15 +280,31 @@ function toBrandedActionUrl(rawLink: string): string {
   }
 }
 
-function formatFromAddress(rawFrom?: string): string {
+function formatFromAddresses(rawFrom?: string): { primary: string; asciiFallback: string } {
   const trimmed = rawFrom?.trim();
-  if (!trimmed) {
-    return "আমাদের পুঠিয়া <support@ourputhia.com>";
+  let emailPart = "support@ourputhia.com";
+  let namePart = "আমাদের পুঠিয়া";
+
+  if (trimmed) {
+    const angleMatch = trimmed.match(/^(.*)<([^>]+)>$/);
+    if (angleMatch) {
+      const parsedName = angleMatch[1].trim().replace(/^["']|["']$/g, "");
+      const parsedEmail = angleMatch[2].trim();
+      if (parsedEmail) emailPart = parsedEmail;
+      if (parsedName) namePart = parsedName;
+    } else {
+      emailPart = trimmed;
+    }
   }
-  if (!trimmed.includes("<")) {
-    return `আমাদের পুঠিয়া <${trimmed}>`;
-  }
-  return trimmed;
+
+  const encodedName = /[^\x00-\x7F]/.test(namePart)
+    ? `=?UTF-8?B?${Buffer.from(namePart, "utf8").toString("base64")}?=`
+    : namePart;
+
+  return {
+    primary: `${encodedName} <${emailPart}>`,
+    asciiFallback: `Our Puthia <${emailPart}>`,
+  };
 }
 
 function buildPasswordResetEmailHtml(displayName: string, resetLink: string): string {
@@ -430,8 +446,19 @@ export default async function handler(req: any, res: any) {
     return res.end();
   }
 
+  if (req.method === "GET") {
+    const resendReady = Boolean(process.env.RESEND_API_KEY?.trim());
+    const adminReady = Boolean(resolveServiceAccountFromEnv());
+    return sendJson(res, 200, {
+      ok: true,
+      configured: resendReady && adminReady,
+      resendConfigured: resendReady,
+      firebaseAdminConfigured: adminReady,
+    });
+  }
+
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "GET, POST");
     return sendJson(res, 405, { ok: false, error: "Method Not Allowed" });
   }
 
@@ -474,8 +501,10 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  let step = "oauth";
   try {
     const accessToken = await getGoogleAccessToken(serviceAccount);
+    step = "lookup";
     const userInfo = await lookupFirebaseUser(serviceAccount, accessToken, rawEmail);
 
     if (!userInfo.exists || userInfo.disabled) {
@@ -483,27 +512,37 @@ export default async function handler(req: any, res: any) {
       return sendJson(res, 200, { ok: true, sent: true });
     }
 
+    step = "oob_link";
     const rawResetLink = await generateFirebasePasswordResetLink(serviceAccount, accessToken, rawEmail);
     const resetLink = toBrandedActionUrl(rawResetLink);
 
-    const fromAddress = formatFromAddress(process.env.RESEND_FROM_EMAIL);
+    step = "resend";
+    const { primary: primaryFrom, asciiFallback } = formatFromAddresses(process.env.RESEND_FROM_EMAIL);
     const replyToAddress = process.env.RESEND_REPLY_TO?.trim() || "support@ourputhia.com";
+    const htmlBody = buildPasswordResetEmailHtml(userInfo.displayName, resetLink);
+    const textBody = buildPasswordResetEmailText(userInfo.displayName, resetLink);
 
-    const resendRes = await fetch(RESEND_API_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [rawEmail],
-        reply_to: replyToAddress,
-        subject: "আমাদের পুঠিয়া | পাসওয়ার্ড পরিবর্তনের অনুরোধ",
-        html: buildPasswordResetEmailHtml(userInfo.displayName, resetLink),
-        text: buildPasswordResetEmailText(userInfo.displayName, resetLink),
-      }),
-    });
+    const sendWithResend = (fromHeader: string) =>
+      fetch(RESEND_API_ENDPOINT, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromHeader,
+          to: [rawEmail],
+          reply_to: replyToAddress,
+          subject: "আমাদের পুঠিয়া | পাসওয়ার্ড পরিবর্তনের অনুরোধ",
+          html: htmlBody,
+          text: textBody,
+        }),
+      });
+
+    let resendRes = await sendWithResend(primaryFrom);
+    if ((resendRes.status === 400 || resendRes.status === 422) && primaryFrom !== asciiFallback) {
+      resendRes = await sendWithResend(asciiFallback);
+    }
 
     if (!resendRes.ok) {
       const errText = await resendRes.text().catch(() => "");
@@ -511,7 +550,7 @@ export default async function handler(req: any, res: any) {
       return sendJson(res, 502, {
         ok: false,
         fallbackToClientFirebase: true,
-        reason: "resend_delivery_failed",
+        reason: `resend_failed_${resendRes.status}`,
       });
     }
 
@@ -521,11 +560,11 @@ export default async function handler(req: any, res: any) {
       provider: "resend",
     });
   } catch (err: any) {
-    console.error("[SendPasswordReset] Error:", err?.message || err);
+    console.error(`[SendPasswordReset:${step}] Error:`, err?.message || err);
     return sendJson(res, 500, {
       ok: false,
       fallbackToClientFirebase: true,
-      reason: "internal_error",
+      reason: `step_${step}_error`,
     });
   }
 }

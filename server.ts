@@ -1148,7 +1148,7 @@ ${contextString}`;
     await handleAdminNotificationBroadcast(req, res);
   });
 
-  app.post("/api/send-password-reset", async (req, res) => {
+  app.all("/api/send-password-reset", async (req, res) => {
     await sendPasswordResetHandler(req, res);
   });
 
