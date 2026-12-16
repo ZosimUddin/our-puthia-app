@@ -1,8 +1,13 @@
-import { initializeApp, getApps, getApp, cert, type ServiceAccount } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import crypto from "node:crypto";
 
 const DEFAULT_PROJECT_ID = "our-puthia-45c6e";
 const RESEND_API_ENDPOINT = "https://api.resend.com/emails";
+const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+const GOOGLE_AUTH_SCOPES = [
+  "https://www.googleapis.com/auth/cloud-platform",
+  "https://www.googleapis.com/auth/identitytoolkit",
+  "https://www.googleapis.com/auth/userinfo.email",
+].join(" ");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -14,6 +19,15 @@ const MAX_TRACKER_ENTRIES = 2000;
 
 const emailHits = new Map<string, number[]>();
 const ipHits = new Map<string, number[]>();
+
+let cachedAccessToken: string | null = null;
+let cachedTokenExpiresAt = 0;
+
+interface ServiceAccountCreds {
+  projectId: string;
+  clientEmail: string;
+  privateKey: string;
+}
 
 function isRateLimited(store: Map<string, number[]>, key: string, maxHits: number): boolean {
   const now = Date.now();
@@ -54,7 +68,7 @@ function normalizePrivateKey(rawKey: string): string {
   return trimmed.replace(/\\n/g, "\n");
 }
 
-function resolveServiceAccountFromEnv(): { projectId: string; serviceAccount: ServiceAccount } | null {
+function resolveServiceAccountFromEnv(): ServiceAccountCreds | null {
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
   if (rawJson) {
     try {
@@ -72,12 +86,9 @@ function resolveServiceAccountFromEnv(): { projectId: string; serviceAccount: Se
       const privateKey = parsed.private_key || parsed.privateKey;
       if (clientEmail && privateKey) {
         return {
-          projectId,
-          serviceAccount: {
-            projectId,
-            clientEmail: String(clientEmail).trim(),
-            privateKey: normalizePrivateKey(String(privateKey)),
-          },
+          projectId: String(projectId).trim(),
+          clientEmail: String(clientEmail).trim(),
+          privateKey: normalizePrivateKey(String(privateKey)),
         };
       }
     } catch {
@@ -99,12 +110,9 @@ function resolveServiceAccountFromEnv(): { projectId: string; serviceAccount: Se
       const privateKey = parsed.private_key || parsed.privateKey;
       if (clientEmail && privateKey) {
         return {
-          projectId,
-          serviceAccount: {
-            projectId,
-            clientEmail: String(clientEmail).trim(),
-            privateKey: normalizePrivateKey(String(privateKey)),
-          },
+          projectId: String(projectId).trim(),
+          clientEmail: String(clientEmail).trim(),
+          privateKey: normalizePrivateKey(String(privateKey)),
         };
       }
     } catch {
@@ -121,29 +129,138 @@ function resolveServiceAccountFromEnv(): { projectId: string; serviceAccount: Se
       DEFAULT_PROJECT_ID;
     return {
       projectId,
-      serviceAccount: {
-        projectId,
-        clientEmail,
-        privateKey: normalizePrivateKey(privateKey),
-      },
+      clientEmail,
+      privateKey: normalizePrivateKey(privateKey),
     };
   }
 
   return null;
 }
 
-function getOrInitAdminAuth() {
-  const existingApps = getApps();
-  if (existingApps.length > 0) {
-    return getAuth(getApp());
+function base64UrlEncode(input: string | Buffer): string {
+  return Buffer.from(input)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+async function getGoogleAccessToken(creds: ServiceAccountCreds): Promise<string> {
+  const nowMs = Date.now();
+  if (cachedAccessToken && nowMs < cachedTokenExpiresAt - 60_000) {
+    return cachedAccessToken;
   }
-  const creds = resolveServiceAccountFromEnv();
-  if (!creds) return null;
-  const app = initializeApp({
-    credential: cert(creds.serviceAccount),
-    projectId: creds.projectId,
+
+  const nowSec = Math.floor(nowMs / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const payload = base64UrlEncode(
+    JSON.stringify({
+      iss: creds.clientEmail,
+      scope: GOOGLE_AUTH_SCOPES,
+      aud: GOOGLE_TOKEN_ENDPOINT,
+      iat: nowSec,
+      exp: nowSec + 3600,
+    })
+  );
+
+  const signingInput = `${header}.${payload}`;
+  const signer = crypto.createSign("RSA-SHA256");
+  signer.update(signingInput);
+  signer.end();
+  const signature = base64UrlEncode(signer.sign(creds.privateKey));
+  const assertion = `${signingInput}.${signature}`;
+
+  const tokenRes = await fetch(GOOGLE_TOKEN_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    }).toString(),
   });
-  return getAuth(app);
+
+  if (!tokenRes.ok) {
+    const errText = await tokenRes.text().catch(() => "");
+    throw new Error(`Google OAuth token exchange failed (${tokenRes.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const tokenData = (await tokenRes.json()) as { access_token?: string; expires_in?: number };
+  if (!tokenData.access_token) {
+    throw new Error("Missing access_token in Google OAuth response");
+  }
+
+  cachedAccessToken = tokenData.access_token;
+  cachedTokenExpiresAt = nowMs + ((tokenData.expires_in || 3600) * 1000);
+  return cachedAccessToken;
+}
+
+async function lookupFirebaseUser(
+  creds: ServiceAccountCreds,
+  accessToken: string,
+  email: string
+): Promise<{ exists: boolean; disabled: boolean; displayName: string }> {
+  const url = `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(creds.projectId)}/accounts:lookup`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email: [email] }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`IdentityToolkit lookup failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as {
+    users?: Array<{ displayName?: string; disabled?: boolean }>;
+  };
+
+  const user = data.users?.[0];
+  if (!user) {
+    return { exists: false, disabled: false, displayName: "ব্যবহারকারী" };
+  }
+
+  return {
+    exists: true,
+    disabled: Boolean(user.disabled),
+    displayName: user.displayName?.trim() || "ব্যবহারকারী",
+  };
+}
+
+async function generateFirebasePasswordResetLink(
+  creds: ServiceAccountCreds,
+  accessToken: string,
+  email: string
+): Promise<string> {
+  const url = `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(creds.projectId)}/accounts:sendOobCode`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      requestType: "PASSWORD_RESET",
+      email,
+      continueUrl: "https://ourputhia.com/login",
+      canHandleCodeInApp: false,
+      returnOobLink: true,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`IdentityToolkit sendOobCode failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as { oobLink?: string };
+  if (!data.oobLink) {
+    throw new Error("Missing oobLink in IdentityToolkit response");
+  }
+  return data.oobLink;
 }
 
 function toBrandedActionUrl(rawLink: string): string {
@@ -161,6 +278,17 @@ function toBrandedActionUrl(rawLink: string): string {
   } catch {
     return rawLink;
   }
+}
+
+function formatFromAddress(rawFrom?: string): string {
+  const trimmed = rawFrom?.trim();
+  if (!trimmed) {
+    return "আমাদের পুঠিয়া <support@ourputhia.com>";
+  }
+  if (!trimmed.includes("<")) {
+    return `আমাদের পুঠিয়া <${trimmed}>`;
+  }
+  return trimmed;
 }
 
 function buildPasswordResetEmailHtml(displayName: string, resetLink: string): string {
@@ -336,9 +464,9 @@ export default async function handler(req: any, res: any) {
   }
 
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
-  const adminAuth = getOrInitAdminAuth();
+  const serviceAccount = resolveServiceAccountFromEnv();
 
-  if (!resendApiKey || !adminAuth) {
+  if (!resendApiKey || !serviceAccount) {
     return sendJson(res, 503, {
       ok: false,
       fallbackToClientFirebase: true,
@@ -347,34 +475,19 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    let displayName = "ব্যবহারকারী";
-    try {
-      const userRecord = await adminAuth.getUserByEmail(rawEmail);
-      if (userRecord.disabled) {
-        // Silent 200 prevents account status enumeration
-        return sendJson(res, 200, { ok: true, sent: true });
-      }
-      if (userRecord.displayName?.trim()) {
-        displayName = userRecord.displayName.trim();
-      }
-    } catch (lookupErr: any) {
-      if (lookupErr?.code === "auth/user-not-found") {
-        // Silent 200 prevents email enumeration
-        return sendJson(res, 200, { ok: true, sent: true });
-      }
-      throw lookupErr;
+    const accessToken = await getGoogleAccessToken(serviceAccount);
+    const userInfo = await lookupFirebaseUser(serviceAccount, accessToken, rawEmail);
+
+    if (!userInfo.exists || userInfo.disabled) {
+      // Silent 200 prevents account enumeration
+      return sendJson(res, 200, { ok: true, sent: true });
     }
 
-    const rawResetLink = await adminAuth.generatePasswordResetLink(rawEmail, {
-      url: "https://ourputhia.com/login",
-      handleCodeInApp: false,
-    });
+    const rawResetLink = await generateFirebasePasswordResetLink(serviceAccount, accessToken, rawEmail);
     const resetLink = toBrandedActionUrl(rawResetLink);
 
-    const fromAddress =
-      process.env.RESEND_FROM_EMAIL?.trim() || "আমাদের পুঠিয়া <support@ourputhia.com>";
-    const replyToAddress =
-      process.env.RESEND_REPLY_TO?.trim() || "support@ourputhia.com";
+    const fromAddress = formatFromAddress(process.env.RESEND_FROM_EMAIL);
+    const replyToAddress = process.env.RESEND_REPLY_TO?.trim() || "support@ourputhia.com";
 
     const resendRes = await fetch(RESEND_API_ENDPOINT, {
       method: "POST",
@@ -387,8 +500,8 @@ export default async function handler(req: any, res: any) {
         to: [rawEmail],
         reply_to: replyToAddress,
         subject: "আমাদের পুঠিয়া | পাসওয়ার্ড পরিবর্তনের অনুরোধ",
-        html: buildPasswordResetEmailHtml(displayName, resetLink),
-        text: buildPasswordResetEmailText(displayName, resetLink),
+        html: buildPasswordResetEmailHtml(userInfo.displayName, resetLink),
+        text: buildPasswordResetEmailText(userInfo.displayName, resetLink),
       }),
     });
 
@@ -408,7 +521,7 @@ export default async function handler(req: any, res: any) {
       provider: "resend",
     });
   } catch (err: any) {
-    console.error("[SendPasswordReset] Error:", err?.code || err?.message || err);
+    console.error("[SendPasswordReset] Error:", err?.message || err);
     return sendJson(res, 500, {
       ok: false,
       fallbackToClientFirebase: true,
