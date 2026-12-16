@@ -6,6 +6,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import ogPreviewHandler from "./api/og-preview.ts";
+import sendPasswordResetHandler from "./api/send-password-reset.ts";
 import { getFirebaseAdminStatus } from "./server/firebaseAdmin.ts";
 import {
   handleNotificationDispatch,
@@ -1145,6 +1146,10 @@ ${contextString}`;
 
   app.post("/api/admin/notifications/broadcast", async (req, res) => {
     await handleAdminNotificationBroadcast(req, res);
+  });
+
+  app.post("/api/send-password-reset", async (req, res) => {
+    await sendPasswordResetHandler(req, res);
   });
 
   // Vite Integration (non-blocking startup so port 3000 binds immediately for health checks)

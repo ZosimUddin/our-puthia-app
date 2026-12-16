@@ -149,25 +149,17 @@ const ForgotPassword = () => {
             </div>
             
             <div className="bg-white p-4 rounded-[18px] border border-emerald-200/80 text-slate-700 text-xs leading-relaxed space-y-2 shadow-xs">
-              <p className="font-black text-[#01412F] border-b border-emerald-50 pb-1 flex items-center justify-between">
-                <span>ইনবক্সে প্রেরিত বার্তার বিবরণ:</span>
-                <span className="text-[10px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">আমাদের পুঠিয়া</span>
+              <p className="font-black text-[#01412F] border-b border-emerald-50 pb-1.5 flex items-center justify-between">
+                <span>পরবর্তী করণীয়</span>
+                <span className="text-[10px] text-emerald-700 font-bold">আমাদের পুঠিয়া</span>
               </p>
-              <p className="text-slate-700 font-semibold whitespace-pre-line text-[11.5px] leading-relaxed">
-                {`প্রিয় ব্যবহারকারী,
-
-আপনি আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করার অনুরোধ করেছেন।
-
-আপনার অ্যাকাউন্টে আবার নিরাপদে প্রবেশ করতে নিচের বাটনে ক্লিক করে নতুন পাসওয়ার্ড সেট করুন।
-
-👉 [নতুন পাসওয়ার্ড সেট করুন]
-
-নিরাপত্তার জন্য এই লিংকটি সীমিত সময়ের জন্য কার্যকর থাকবে।`}
+              <p className="text-slate-700 font-semibold text-xs leading-relaxed">
+                আপনার <span className="font-bold text-slate-900">{emailOrPhone}</span> ঠিকানায় পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে। ইমেইলের লিংকে ক্লিক করে সরাসরি নতুন পাসওয়ার্ড সেট করতে পারবেন।
               </p>
             </div>
 
             <p className="text-[11px] text-emerald-800 font-bold flex items-center gap-1.5">
-              <span>📩 আপনার ইমেইলের ইনবক্স (Inbox) অথবা স্প্যাম (Spam) ফোল্ডার চেক করুন।</span>
+              <span>📩 ইনবক্সে না পেলে স্প্যাম (Spam) বা Promotions ফোল্ডার চেক করুন।</span>
             </p>
           </motion.div>
         )}
@@ -238,7 +230,7 @@ const ForgotPassword = () => {
             <div className="bg-[#E5FDF6]/60 border border-emerald-100 rounded-[20px] p-4 flex gap-3 shadow-sm">
               <Info className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <p className="text-xs sm:text-[13px] text-emerald-900/80 font-bold leading-relaxed">
-                আপনার {method === 'email' ? 'ইমেইল এ' : 'মোবাইল নম্বরে'} একটি পাসওয়ার্ড রিসেট লিঙ্ক পাঠানো হবে। লিঙ্কটি ১৫ মিনিটের জন্য কার্যকর থাকবে।
+                আপনার {method === 'email' ? 'ইমেইলে' : 'মোবাইল নম্বরে'} একটি নিরাপদ পাসওয়ার্ড রিসেট লিংক পাঠানো হবে। লিংকটি সীমিত সময়ের জন্য কার্যকর থাকবে।
               </p>
             </div>
 

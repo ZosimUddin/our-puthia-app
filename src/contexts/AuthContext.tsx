@@ -653,19 +653,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resetPassword = async (email: string) => {
     setLoading(true);
     try {
-      const actionCodeSettings = {
-        url: `${window.location.origin}/login`,
-        handleCodeInApp: false,
-      };
-      await sendPasswordResetEmail(auth, email, actionCodeSettings);
-      // Also queue custom formatted password reset notification
+      const normalizedEmail = email.trim().toLowerCase();
+      let handledByServer = false;
+
       try {
-        await sendPasswordResetCustomEmail({
-          to: email,
-          name: email.split("@")[0]
+        const res = await fetch("/api/send-password-reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: normalizedEmail }),
         });
-      } catch (customErr) {
-        console.warn("Custom password reset email queue notice:", customErr);
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data?.ok) {
+          handledByServer = true;
+        } else if (res.status === 400 || res.status === 429) {
+          throw new Error(data?.error || "সঠিক ইমেইল ঠিকানা প্রদান করুন।");
+        }
+      } catch (apiErr: any) {
+        if (apiErr instanceof Error && !apiErr.message.includes("fetch")) {
+          throw apiErr;
+        }
+      }
+
+      if (!handledByServer) {
+        const actionCodeSettings = {
+          url: `${window.location.origin}/login`,
+          handleCodeInApp: false,
+        };
+        await sendPasswordResetEmail(auth, normalizedEmail, actionCodeSettings);
+        try {
+          await sendPasswordResetCustomEmail({
+            to: normalizedEmail,
+            name: userProfile?.displayName || normalizedEmail.split("@")[0]
+          });
+        } catch (customErr) {
+          console.warn("Custom password reset email queue notice:", customErr);
+        }
       }
     } catch (error) {
       console.error("Password reset error:", error);

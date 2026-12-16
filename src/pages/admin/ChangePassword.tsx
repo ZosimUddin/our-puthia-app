@@ -11,6 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFriendlyAuthErrorMessage } from '../../utils/authMessages';
 import { logAuditActivity } from '../../services/auditLogger';
+import { sendPasswordResetCustomEmail } from '../../services/emailService';
 import { 
   Lock, 
   Key, 
@@ -189,11 +190,43 @@ export const ChangePassword: React.FC = () => {
     setError('');
 
     try {
-      const actionCodeSettings = {
-        url: `${window.location.origin}/login`,
-        handleCodeInApp: false,
-      };
-      await sendPasswordResetEmail(auth, userEmail, actionCodeSettings);
+      const normalizedEmail = userEmail.trim().toLowerCase();
+      let handledByServer = false;
+
+      try {
+        const res = await fetch('/api/send-password-reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: normalizedEmail }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.ok) {
+          handledByServer = true;
+        } else if (res.status === 400 || res.status === 429) {
+          throw new Error(data?.error || 'ইমেইল পাঠানো সম্ভব হয়নি।');
+        }
+      } catch (apiErr: any) {
+        if (apiErr instanceof Error && !apiErr.message.includes('fetch')) {
+          throw apiErr;
+        }
+      }
+
+      if (!handledByServer) {
+        const actionCodeSettings = {
+          url: `${window.location.origin}/login`,
+          handleCodeInApp: false,
+        };
+        await sendPasswordResetEmail(auth, normalizedEmail, actionCodeSettings);
+        try {
+          await sendPasswordResetCustomEmail({
+            to: normalizedEmail,
+            name: userProfile?.displayName || normalizedEmail.split('@')[0],
+          });
+        } catch (customErr) {
+          console.warn('Custom password reset email queue notice:', customErr);
+        }
+      }
+
       const msg = `${userEmail} ঠিকানায় পাসওয়ার্ড রিসেট লিংক সফলভাবে পাঠানো হয়েছে! ইনবক্স অথবা স্প্যাম ফোল্ডার চেক করুন।`;
       setResetEmailSuccess(msg);
       toast.success('পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে');

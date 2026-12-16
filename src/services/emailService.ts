@@ -87,8 +87,8 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
   welcomeBonusStars: 20,
 
   passwordResetEmailEnabled: true,
-  passwordResetSubject: "আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করুন 🔐",
-  passwordResetButtonText: "নতুন পাসওয়ার্ড সেট করুন",
+  passwordResetSubject: "আমাদের পুঠিয়া | পাসওয়ার্ড পরিবর্তনের অনুরোধ",
+  passwordResetButtonText: "পাসওয়ার্ড রিসেট করুন",
 
   securityAlertEmailEnabled: true,
   securityAlertSubject: "সতর্কতা: আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টে নতুন বা অস্বাভাবিক লগইন কার্যক্রম শনাক্ত করা হয়েছে 🛡️",
@@ -259,7 +259,7 @@ export function generateWelcomeEmailHtml(data: {
                     </td>
                   </tr>
                 </table>
-                <div style="margin-top: 14px; pt-2; border-top: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #047857;">
+                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 13px; font-weight: 700; color: #047857;">
                   🌿 সুস্থ থাকুন, সুন্দর থাকুন, পুঠিয়ার সাথেই থাকুন।
                 </div>
               </div>
@@ -293,95 +293,78 @@ export function generatePasswordResetEmailHtml(data: {
   buttonText?: string;
 }): string {
   const appUrl = data.appUrl || "https://ourputhia.com";
-  const userName = data.name || data.email.split("@")[0] || "ব্যবহারকারী";
-  const resetLink = data.resetLink || `${appUrl}/login?reset=true&email=${encodeURIComponent(data.email)}`;
+  const userName = data.name || "ব্যবহারকারী";
+  const resetLink = data.resetLink || `${appUrl}/forgot-password`;
   const senderName = data.senderName || "আমাদের পুঠিয়া টিম";
-  const buttonText = data.buttonText || "নতুন পাসওয়ার্ড সেট করুন";
+  const buttonText = data.buttonText || "পাসওয়ার্ড রিসেট করুন";
 
   return `<!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>পাসওয়ার্ড রিসেট - আমাদের পুঠিয়া</title>
+  <title>আমাদের পুঠিয়া | পাসওয়ার্ড পরিবর্তনের অনুরোধ</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'SolaimanLipi', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #1e293b; line-height: 1.6;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; padding: 32px 12px;">
+<body style="margin: 0; padding: 0; background-color: #f3f6f4; font-family: 'Hind Siliguri', 'SolaimanLipi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #1e293b; line-height: 1.65;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f3f6f4; padding: 28px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width: 600px; background-color: #ffffff; border-radius: 28px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0;">
+        <table role="presentation" width="100%" style="max-width: 580px; background-color: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);">
           <tr>
-            <td style="background: linear-gradient(135deg, #005a3e 0%, #007a55 50%, #004d33 100%); padding: 36px 30px 32px; text-align: center; color: #ffffff;">
-              <div style="display: inline-block; background-color: #ffffff; width: 68px; height: 68px; border-radius: 22px; line-height: 68px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.18);">
-                <span style="font-size: 32px; line-height: 68px;">🔐</span>
-              </div>
-              <h1 style="margin: 0; font-size: 26px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px;">আমাদের পুঠিয়া</h1>
-              <p style="margin: 6px 0 0; font-size: 13px; color: #a7f3d0; font-weight: 600;">অ্যাকাউন্ট নিরাপত্তা ও পাসওয়ার্ড পরিবর্তন</p>
+            <td style="padding: 24px 28px 18px; border-bottom: 1px solid #eef2ef; background-color: #ffffff;">
+              <p style="margin: 0; font-size: 14px; font-weight: 800; color: #0e7a46;">আমাদের পুঠিয়া</p>
+              <h1 style="margin: 6px 0 0; font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.3;">পাসওয়ার্ড রিসেট করুন</h1>
             </td>
           </tr>
 
           <tr>
-            <td style="padding: 36px 32px 28px;">
-              <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 800; color: #0f172a;">
+            <td style="padding: 26px 28px 24px;">
+              <p style="margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #0f172a;">
                 প্রিয় ${userName},
-              </h2>
-
-              <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.7; color: #334155;">
-                আপনি আপনার <strong>“আমাদের পুঠিয়া”</strong> অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করার অনুরোধ করেছেন।
               </p>
 
-              <p style="margin: 0 0 26px; font-size: 15px; line-height: 1.7; color: #334155;">
-                আপনার অ্যাকাউন্টে আবার নিরাপদে প্রবেশ করতে নিচের বাটনে ক্লিক করে নতুন পাসওয়ার্ড সেট করুন।
+              <p style="margin: 0 0 14px; font-size: 15px; color: #334155;">
+                আপনার <strong>Our Puthia</strong> অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তনের অনুরোধ পাওয়া গেছে।
               </p>
 
-              <table role="presentation" width="100%" style="margin: 24px 0 28px;">
+              <p style="margin: 0 0 22px; font-size: 15px; color: #334155;">
+                আপনার অ্যাকাউন্টের নিরাপত্তা নিশ্চিত করতে নিচের বাটনে ক্লিক করে নতুন পাসওয়ার্ড সেট করুন।
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #edf7f1; border: 1px solid #ccebd8; border-radius: 16px; margin: 0 0 24px;">
                 <tr>
-                  <td align="center">
-                    <a href="${resetLink}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #007a55 0%, #005a3e 100%); color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 800; padding: 16px 38px; border-radius: 50px; box-shadow: 0 6px 18px rgba(0, 122, 85, 0.35); text-align: center; letter-spacing: 0.3px;">
-                      👉 ${buttonText}
+                  <td align="center" style="padding: 22px 18px;">
+                    <p style="margin: 0 0 14px; font-size: 15px; font-weight: 800; color: #0f172a;">
+                      পাসওয়ার্ড পরিবর্তন করতে
+                    </p>
+                    <a href="${resetLink}" target="_blank" style="display: inline-block; background-color: #0e7a46; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 800; padding: 14px 32px; border-radius: 10px;">
+                      ${buttonText}
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <table role="presentation" width="100%" style="background-color: #fefce8; border-left: 4px solid #eab308; border-radius: 12px; margin: 20px 0 24px;">
-                <tr>
-                  <td style="padding: 14px 18px;">
-                    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #854d0e; font-weight: 600;">
-                      ⏱️ <strong>মনে রাখবেন:</strong> নিরাপত্তার জন্য এই লিংকটি সীমিত সময়ের জন্য কার্যকর থাকবে।
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.7; color: #475569;">
-                আপনি যদি পাসওয়ার্ড পরিবর্তনের অনুরোধ না করে থাকেন, তাহলে এই ইমেইলটি উপেক্ষা করুন। আপনার বর্তমান পাসওয়ার্ড পরিবর্তন হবে না।
+              <p style="margin: 0 0 10px; font-size: 15px; font-weight: 800; color: #0f172a;">
+                নিরাপত্তা সংক্রান্ত গুরুত্বপূর্ণ তথ্য:
               </p>
+              <ul style="margin: 0 0 22px; padding-left: 20px; font-size: 14px; color: #334155;">
+                <li style="margin-bottom: 6px;">এই অনুরোধ আপনি না করে থাকলে ইমেইলটি উপেক্ষা করুন।</li>
+                <li style="margin-bottom: 6px;">আপনার পাসওয়ার্ড বা রিসেট লিংক অন্য কারও সঙ্গে শেয়ার করবেন না।</li>
+                <li>নিরাপত্তার জন্য রিসেট লিংকটি সীমিত সময়ের জন্য কার্যকর থাকবে।</li>
+              </ul>
 
-              <table role="presentation" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; margin: 20px 0 26px;">
-                <tr>
-                  <td style="padding: 16px 20px;">
-                    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #334155;">
-                      🛡️ <strong>নিরাপত্তা পরামর্শ:</strong> আপনার অ্যাকাউন্টের নিরাপত্তা আমাদের কাছে গুরুত্বপূর্ণ। কখনোই আপনার পাসওয়ার্ড বা নিরাপত্তা কোড অন্য কারও সঙ্গে শেয়ার করবেন না।
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-              <div style="margin-top: 26px; padding-top: 20px; border-top: 1px dashed #cbd5e1;">
-                <p style="margin: 0; font-size: 14px; color: #64748b;">শুভেচ্ছান্তে,</p>
-                <h4 style="margin: 4px 0 0; font-size: 16px; font-weight: 800; color: #007a55;">${senderName}</h4>
-                <p style="margin: 6px 0 0; font-size: 13px;">
-                  🌐 <a href="${appUrl}" target="_blank" style="color: #007a55; text-decoration: none; font-weight: 600;">${appUrl}</a>
-                </p>
-              </div>
+              <p style="margin: 0 0 4px; font-size: 14px; color: #475569;">ধন্যবাদান্তে,</p>
+              <p style="margin: 0; font-size: 15px; font-weight: 800; color: #0f172a;">${senderName}</p>
             </td>
           </tr>
 
           <tr>
-            <td style="background-color: #f8fafc; padding: 22px 28px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">
-              <p style="margin: 0; font-weight: 500;">
-                © 2026 আমাদের পুঠিয়া। সর্বস্বত্ব সংরক্ষিত।
+            <td style="background-color: #f8faf9; padding: 18px 28px; text-align: center; border-top: 1px solid #e2e8f0;">
+              <p style="margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #475569;">
+                আমাদের পুঠিয়া | Our Puthia
+              </p>
+              <p style="margin: 0; font-size: 12px;">
+                <a href="${appUrl}" target="_blank" style="color: #0e7a46; text-decoration: none; font-weight: 600;">${appUrl}</a>
               </p>
             </td>
           </tr>
@@ -913,10 +896,10 @@ export async function sendPasswordResetCustomEmail(data: PasswordResetEmailData)
       return false;
     }
 
-    const userName = data.name || recipientEmail.split("@")[0] || "সম্মানিত ব্যবহারকারী";
+    const userName = data.name || recipientEmail.split("@")[0] || "সম্মানিত নাগরিক";
     const appUrl = config.websiteUrl || "https://ourputhia.com";
-    const subject = config.passwordResetSubject || "আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করুন 🔐";
-    const resetLink = data.resetLink || `${appUrl}/login?reset=true&email=${encodeURIComponent(recipientEmail)}`;
+    const subject = config.passwordResetSubject || "আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের পাসওয়ার্ড রিসেট করুন";
+    const resetLink = data.resetLink || `${appUrl}/forgot-password`;
 
     const htmlContent = generatePasswordResetEmailHtml({
       name: userName,
@@ -929,21 +912,17 @@ export async function sendPasswordResetCustomEmail(data: PasswordResetEmailData)
 
     const plainText = `প্রিয় ${userName},
 
-আপনি আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করার অনুরোধ করেছেন।
+আপনার “আমাদের পুঠিয়া” (${recipientEmail}) অ্যাকাউন্টের পাসওয়ার্ড রিসেট করার জন্য অনুরোধ করা হয়েছে।
 
-আপনার অ্যাকাউন্টে আবার নিরাপদে প্রবেশ করতে নিচের বাটনে ক্লিক করে নতুন পাসওয়ার্ড সেট করুন।
-
-👉 নতুন পাসওয়ার্ড সেট করুন: ${resetLink}
+নিরাপদে নতুন পাসওয়ার্ড সেট করতে নিচের লিংকটিতে যান:
+${resetLink}
 
 নিরাপত্তার জন্য এই লিংকটি সীমিত সময়ের জন্য কার্যকর থাকবে।
 
-আপনি যদি পাসওয়ার্ড পরিবর্তনের অনুরোধ না করে থাকেন, তাহলে এই ইমেইলটি উপেক্ষা করুন। আপনার বর্তমান পাসওয়ার্ড পরিবর্তন হবে না।
-
-আপনার অ্যাকাউন্টের নিরাপত্তা আমাদের কাছে গুরুত্বপূর্ণ। কখনোই আপনার পাসওয়ার্ড অন্য কারও সঙ্গে শেয়ার করবেন না।
+আপনি যদি পাসওয়ার্ড রিসেটের অনুরোধ না করে থাকেন, তাহলে এই ইমেইলটি উপেক্ষা করতে পারেন — আপনার বর্তমান পাসওয়ার্ড সম্পূর্ণ নিরাপদ থাকবে।
 
 শুভেচ্ছান্তে,
 ${config.senderName}
-
 🌐 ${appUrl}`;
 
     await addDoc(collection(db, "mail"), {

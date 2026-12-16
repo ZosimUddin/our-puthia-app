@@ -22,7 +22,9 @@ import {
   ShieldAlert,
   Shield,
   UserCheck,
-  Bell
+  Bell,
+  Copy,
+  Check
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -76,6 +78,18 @@ const AdminSettings: React.FC = () => {
   const [testEmail, setTestEmail] = useState("");
   const [testName, setTestName] = useState("টেস্ট নাগরিক");
   const [isSendingTest, setIsSendingTest] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopyText = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      toast.success("কপি করা হয়েছে!");
+      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+    } catch {
+      toast.error("কপি করা যায়নি, অনুগ্রহ করে ম্যানুয়ালি কপি করুন");
+    }
+  };
 
   useEffect(() => {
     loadEmailSettings();
@@ -666,8 +680,73 @@ const AdminSettings: React.FC = () => {
                         নিরাপত্তা নোট:
                       </p>
                       <p className="text-amber-800 leading-relaxed">
-                        ইমেইলে স্বয়ংক্রিয়ভাবে আপনার সাইটের নিরাপদ লিঙ্ক <code>https://ourputhia.com</code> সংযুক্ত থাকে এবং নিরাপত্তার স্বার্থে নির্ধারিত সময় পর লিঙ্কটি মেয়াদোত্তীর্ণ হবে।
+                        ইমেইলে স্বয়ংক্রিয়ভাবে আপনার সাইটের নিরাপদ লিঙ্ক <code>https://ourputhia.com/auth/action</code> সংযুক্ত থাকে এবং নিরাপত্তার স্বার্থে নির্ধারিত সময় পর লিঙ্কটি মেয়াদোত্তীর্ণ হবে।
                       </p>
+                    </div>
+
+                    <div className="p-5 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-3 text-xs">
+                      <div className="space-y-1">
+                        <p className="font-black text-emerald-950 text-sm">
+                          Resend ও Vercel সেটআপ গাইড (কাস্টম HTML পাসওয়ার্ড রিসেট ইমেইল)
+                        </p>
+                        <p className="text-emerald-900/80 leading-relaxed">
+                          নিচের ৩টি Environment Variable আপনার Vercel প্রজেক্টে (Settings → Environment Variables) যোগ করলে হুবহু কাস্টম বাংলা HTML ডিজাইনে <code>ourputhia.com/auth/action</code> লিংকসহ রিসেট ইমেইল যাবে:
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        {[
+                          {
+                            key: "resend-key",
+                            label: "১. Resend API Key (resend.com → API Keys)",
+                            value: "RESEND_API_KEY",
+                          },
+                          {
+                            key: "resend-from",
+                            label: "২. প্রেরক ঠিকানা (RESEND_FROM_EMAIL এর মান হিসেবে বসান)",
+                            value: "আমাদের পুঠিয়া <support@ourputhia.com>",
+                          },
+                          {
+                            key: "fb-admin",
+                            label: "৩. Firebase Service Account JSON (Firebase → Project Settings → Service accounts)",
+                            value: "FIREBASE_SERVICE_ACCOUNT_JSON",
+                          },
+                          {
+                            key: "action-url",
+                            label: "৪. (ঐচ্ছিক) Firebase Authentication → Templates → Customize action URL",
+                            value: "https://ourputhia.com/auth/action",
+                          },
+                        ].map((item) => (
+                          <div
+                            key={item.key}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-emerald-200/80 rounded-xl p-3"
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <p className="text-[11px] font-bold text-slate-600">{item.label}</p>
+                              <p className="font-mono text-xs font-bold text-emerald-950 break-all">
+                                {item.value}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(item.key, item.value)}
+                              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[36px] bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-lg font-bold text-xs shrink-0 transition cursor-pointer"
+                            >
+                              {copiedKey === item.key ? (
+                                <>
+                                  <Check size={14} />
+                                  <span>কপি হয়েছে</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy size={14} />
+                                  <span>কপি করুন</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 ) : activeMainTab === "security_alert_email" ? (

@@ -107,6 +107,7 @@ const MyAdvertisementsPage = lazyWithRetry(() => import("./pages/modules/MyAdver
 const ProfessionalDashboardPage = lazyWithRetry(() => import("./pages/modules/ProfessionalDashboardPage"));
 const UserPrivilegesPortal = lazyWithRetry(() => import("./components/user/UserPrivilegesPortal"));
 const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"));
+const AuthActionPage = lazyWithRetry(() => import("./pages/AuthActionPage"));
 const BirthRegistrationPage = lazyWithRetry(() => import("./pages/services/BirthRegistrationPage"));
 const NIDPage = lazyWithRetry(() => import("./pages/services/NIDPage"));
 const PassportPage = lazyWithRetry(() => import("./pages/services/PassportPage"));
@@ -491,6 +492,7 @@ const MainAppContent = () => {
                 <Route path="/register" element={<Register />} />
 
                 <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/auth/action" element={<AuthActionPage />} />
                 
                 {/* Protected Routes */}
                 <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
