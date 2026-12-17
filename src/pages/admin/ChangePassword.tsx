@@ -204,6 +204,8 @@ export const ChangePassword: React.FC = () => {
           handledByServer = true;
         } else if (res.status === 400 || res.status === 429) {
           throw new Error(data?.error || 'ইমেইল পাঠানো সম্ভব হয়নি।');
+        } else {
+          console.warn('Server reset mailer fallback:', res.status, data?.reason, data?.providerError || '');
         }
       } catch (apiErr: any) {
         if (apiErr instanceof Error && !apiErr.message.includes('fetch')) {

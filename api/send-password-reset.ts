@@ -280,31 +280,64 @@ function toBrandedActionUrl(rawLink: string): string {
   }
 }
 
-function formatFromAddresses(rawFrom?: string): { primary: string; asciiFallback: string } {
-  const trimmed = rawFrom?.trim();
+function stripWrappingQuotes(value?: string): string {
+  const trimmed = (value || "").trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function buildFromCandidates(rawFrom?: string): { candidates: string[]; domain: string } {
+  const trimmed = stripWrappingQuotes(rawFrom);
   let emailPart = "support@ourputhia.com";
   let namePart = "আমাদের পুঠিয়া";
 
   if (trimmed) {
     const angleMatch = trimmed.match(/^(.*)<([^>]+)>$/);
     if (angleMatch) {
-      const parsedName = angleMatch[1].trim().replace(/^["']|["']$/g, "");
-      const parsedEmail = angleMatch[2].trim();
-      if (parsedEmail) emailPart = parsedEmail;
+      const parsedName = stripWrappingQuotes(angleMatch[1]);
+      const parsedEmail = stripWrappingQuotes(angleMatch[2]);
+      if (parsedEmail && EMAIL_REGEX.test(parsedEmail)) emailPart = parsedEmail;
       if (parsedName) namePart = parsedName;
-    } else {
+    } else if (EMAIL_REGEX.test(trimmed)) {
       emailPart = trimmed;
     }
   }
 
-  const encodedName = /[^\x00-\x7F]/.test(namePart)
-    ? `=?UTF-8?B?${Buffer.from(namePart, "utf8").toString("base64")}?=`
-    : namePart;
+  const domain = emailPart.includes("@") ? emailPart.split("@")[1] : "ourputhia.com";
+  const utf8Display = `${namePart} <${emailPart}>`;
+  const asciiDisplay = `Our Puthia <${emailPart}>`;
+  const rfc2047Display = /[^\x00-\x7F]/.test(namePart)
+    ? `=?UTF-8?B?${Buffer.from(namePart, "utf8").toString("base64")}?= <${emailPart}>`
+    : utf8Display;
 
-  return {
-    primary: `${encodedName} <${emailPart}>`,
-    asciiFallback: `Our Puthia <${emailPart}>`,
-  };
+  const candidates = Array.from(new Set([utf8Display, asciiDisplay, emailPart, rfc2047Display]));
+  return { candidates, domain };
+}
+
+function extractSafeResendError(rawBody: string): string {
+  const sanitize = (msg: string) =>
+    msg
+      .replace(/re_[A-Za-z0-9_]+/g, "[key]")
+      .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 180);
+
+  try {
+    const parsed = JSON.parse(rawBody);
+    const parts = [parsed?.name, parsed?.message].filter((v) => typeof v === "string" && v.trim());
+    if (parts.length > 0) {
+      return sanitize(parts.join(": "));
+    }
+  } catch {
+    // Plain text fallback
+  }
+  return sanitize(rawBody);
 }
 
 function buildPasswordResetEmailHtml(displayName: string, resetLink: string): string {
@@ -447,13 +480,15 @@ export default async function handler(req: any, res: any) {
   }
 
   if (req.method === "GET") {
-    const resendReady = Boolean(process.env.RESEND_API_KEY?.trim());
+    const resendReady = Boolean(stripWrappingQuotes(process.env.RESEND_API_KEY));
     const adminReady = Boolean(resolveServiceAccountFromEnv());
+    const { domain } = buildFromCandidates(process.env.RESEND_FROM_EMAIL);
     return sendJson(res, 200, {
       ok: true,
       configured: resendReady && adminReady,
       resendConfigured: resendReady,
       firebaseAdminConfigured: adminReady,
+      fromDomain: domain,
     });
   }
 
@@ -490,7 +525,7 @@ export default async function handler(req: any, res: any) {
     });
   }
 
-  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const resendApiKey = stripWrappingQuotes(process.env.RESEND_API_KEY);
   const serviceAccount = resolveServiceAccountFromEnv();
 
   if (!resendApiKey || !serviceAccount) {
@@ -517,40 +552,47 @@ export default async function handler(req: any, res: any) {
     const resetLink = toBrandedActionUrl(rawResetLink);
 
     step = "resend";
-    const { primary: primaryFrom, asciiFallback } = formatFromAddresses(process.env.RESEND_FROM_EMAIL);
-    const replyToAddress = process.env.RESEND_REPLY_TO?.trim() || "support@ourputhia.com";
+    const { candidates: fromCandidates } = buildFromCandidates(process.env.RESEND_FROM_EMAIL);
+    const rawReplyTo = stripWrappingQuotes(process.env.RESEND_REPLY_TO) || "support@ourputhia.com";
+    const replyToAddress = EMAIL_REGEX.test(rawReplyTo) ? rawReplyTo : undefined;
     const htmlBody = buildPasswordResetEmailHtml(userInfo.displayName, resetLink);
     const textBody = buildPasswordResetEmailText(userInfo.displayName, resetLink);
 
-    const sendWithResend = (fromHeader: string) =>
+    const sendWithResend = (fromHeader: string, includeReplyTo = true) =>
       fetch(RESEND_API_ENDPOINT, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${resendApiKey}`,
           "Content-Type": "application/json",
+          "User-Agent": "our-puthia-mailer/1.0",
         },
         body: JSON.stringify({
           from: fromHeader,
           to: [rawEmail],
-          reply_to: replyToAddress,
+          ...(includeReplyTo && replyToAddress ? { reply_to: [replyToAddress] } : {}),
           subject: "আমাদের পুঠিয়া | পাসওয়ার্ড পরিবর্তনের অনুরোধ",
           html: htmlBody,
           text: textBody,
         }),
       });
 
-    let resendRes = await sendWithResend(primaryFrom);
-    if ((resendRes.status === 400 || resendRes.status === 422) && primaryFrom !== asciiFallback) {
-      resendRes = await sendWithResend(asciiFallback);
+    let resendRes = await sendWithResend(fromCandidates[0], true);
+    for (let i = 1; i < fromCandidates.length && (resendRes.status === 400 || resendRes.status === 422); i++) {
+      resendRes = await sendWithResend(fromCandidates[i], true);
+    }
+    if (resendRes.status === 422 && replyToAddress) {
+      resendRes = await sendWithResend(fromCandidates[1] || fromCandidates[0], false);
     }
 
     if (!resendRes.ok) {
       const errText = await resendRes.text().catch(() => "");
+      const providerError = extractSafeResendError(errText);
       console.error("[Resend] API delivery failed:", resendRes.status, errText.slice(0, 300));
       return sendJson(res, 502, {
         ok: false,
         fallbackToClientFirebase: true,
         reason: `resend_failed_${resendRes.status}`,
+        ...(providerError ? { providerError } : {}),
       });
     }
 

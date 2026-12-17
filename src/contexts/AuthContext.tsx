@@ -668,6 +668,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           handledByServer = true;
         } else if (res.status === 400 || res.status === 429) {
           throw new Error(data?.error || "সঠিক ইমেইল ঠিকানা প্রদান করুন।");
+        } else {
+          console.warn("Server reset mailer fallback:", res.status, data?.reason, data?.providerError || "");
         }
       } catch (apiErr: any) {
         if (apiErr instanceof Error && !apiErr.message.includes("fetch")) {

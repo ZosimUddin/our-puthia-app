@@ -33,7 +33,6 @@ import {
   getEmailSettings,
   updateEmailSettings,
   sendWelcomeEmail,
-  sendPasswordResetCustomEmail,
   sendSecurityAlertEmail,
   sendProfileReminderEmail,
   sendAnnouncementEmail,
@@ -79,6 +78,7 @@ const AdminSettings: React.FC = () => {
   const [testName, setTestName] = useState("টেস্ট নাগরিক");
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [resetDiagnostic, setResetDiagnostic] = useState<{ ok: boolean; message: string } | null>(null);
 
   const handleCopyText = async (key: string, value: string) => {
     try {
@@ -132,7 +132,28 @@ const AdminSettings: React.FC = () => {
     }
 
     setIsSendingTest(true);
+    setResetDiagnostic(null);
     try {
+      if (type === "reset") {
+        const res = await fetch("/api/send-password-reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: testEmail.trim().toLowerCase() }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.ok) {
+          const msg = `Resend দিয়ে কাস্টম বাংলা পাসওয়ার্ড রিসেট ইমেইল সফলভাবে পাঠানো হয়েছে (${testEmail.trim()})!`;
+          setResetDiagnostic({ ok: true, message: msg });
+          toast.success(msg);
+        } else {
+          const detail = [data?.reason, data?.providerError || data?.error].filter(Boolean).join(" — ");
+          const msg = `Resend সার্ভারে সমস্যা হয়েছে (${res.status}): ${detail || "অজানা ত্রুটি"}`;
+          setResetDiagnostic({ ok: false, message: msg });
+          toast.error(msg);
+        }
+        return;
+      }
+
       let success = false;
       if (type === "welcome") {
         success = await sendWelcomeEmail({
@@ -144,11 +165,6 @@ const AdminSettings: React.FC = () => {
         success = await sendProfileReminderEmail({
           to: testEmail.trim(),
           name: testName.trim() || "সম্মানিত নাগরিক"
-        });
-      } else if (type === "reset") {
-        success = await sendPasswordResetCustomEmail({
-          to: testEmail.trim(),
-          name: testName.trim() || "সম্মানিত ব্যবহারকারী"
         });
       } else if (type === "security") {
         success = await sendSecurityAlertEmail({
@@ -174,8 +190,6 @@ const AdminSettings: React.FC = () => {
             ? "স্বাগতম"
             : type === "profile"
             ? "প্রোফাইল রিমাইন্ডার"
-            : type === "reset"
-            ? "পাসওয়ার্ড রিসেট"
             : type === "security"
             ? "নিরাপত্তা সতর্কতা"
             : "ঘোষণা ও আপডেট";
@@ -1082,6 +1096,18 @@ const AdminSettings: React.FC = () => {
                   </button>
                 </div>
               </div>
+
+              {resetDiagnostic && activeMainTab === "password_reset_email" && (
+                <div
+                  className={`p-3.5 rounded-2xl border text-xs font-bold ${
+                    resetDiagnostic.ok
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                      : "bg-rose-50 border-rose-200 text-rose-800"
+                  }`}
+                >
+                  {resetDiagnostic.message}
+                </div>
+              )}
             </div>
           </div>
         )}
