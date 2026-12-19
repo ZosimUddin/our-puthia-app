@@ -24,7 +24,9 @@ import {
   UserCheck,
   Bell,
   Copy,
-  Check
+  Check,
+  Droplet,
+  MailCheck
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -32,17 +34,23 @@ import {
   DEFAULT_EMAIL_SETTINGS,
   getEmailSettings,
   updateEmailSettings,
-  sendWelcomeEmail,
-  sendSecurityAlertEmail,
-  sendProfileReminderEmail,
-  sendAnnouncementEmail,
+  sendVerificationEmail,
+  sendWelcomeEmailDetailed,
+  sendSecurityAlertEmailDetailed,
+  sendProfileReminderEmailDetailed,
+  sendProfileReminderBroadcast,
+  sendAnnouncementEmailDetailed,
+  sendAnnouncementBroadcast,
+  generateVerificationEmailHtml,
   generateWelcomeEmailHtml,
   generatePasswordResetEmailHtml,
   generateSecurityAlertEmailHtml,
   generateProfileReminderEmailHtml,
-  generateAnnouncementEmailHtml
+  generateAnnouncementEmailHtml,
+  generateBloodAlertEmailHtml
 } from "../../services/emailService";
 import { useAuth } from "../../contexts/AuthContext";
+import { auth } from "../../firebase";
 import toast from "react-hot-toast";
 import { useSearchParams } from "react-router-dom";
 import { VerifiedBadgePaymentSettings } from "../../components/admin/VerifiedBadgePaymentSettings";
@@ -52,10 +60,12 @@ const AdminSettings: React.FC = () => {
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const [activeMainTab, setActiveMainTab] = useState<
-    "welcome_email" | "profile_reminder_email" | "password_reset_email" | "security_alert_email" | "announcement_email" | "site" | "verified_badge"
+    "welcome_email" | "verification_email" | "profile_reminder_email" | "password_reset_email" | "security_alert_email" | "announcement_email" | "blood_alert_email" | "site" | "verified_badge"
   >(() => {
     if (tabParam === "verified_badge" || tabParam === "badge_payment") return "verified_badge";
     if (tabParam === "site") return "site";
+    if (tabParam === "blood_alert") return "blood_alert_email";
+    if (tabParam === "verification" || tabParam === "verify_email") return "verification_email";
     return "welcome_email";
   });
 
@@ -64,6 +74,10 @@ const AdminSettings: React.FC = () => {
       setActiveMainTab("verified_badge");
     } else if (tabParam === "site") {
       setActiveMainTab("site");
+    } else if (tabParam === "blood_alert") {
+      setActiveMainTab("blood_alert_email");
+    } else if (tabParam === "verification" || tabParam === "verify_email") {
+      setActiveMainTab("verification_email");
     }
   }, [tabParam]);
 
@@ -71,14 +85,20 @@ const AdminSettings: React.FC = () => {
   const [emailConfig, setEmailConfig] = useState<EmailSettings>(DEFAULT_EMAIL_SETTINGS);
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [showPreviewModal, setShowPreviewModal] = useState<"welcome" | "profile" | "reset" | "security" | "announcement" | null>(null);
+  const [showPreviewModal, setShowPreviewModal] = useState<"welcome" | "verify_email" | "profile" | "reset" | "security" | "announcement" | "blood_alert" | null>(null);
 
   // Test Email State
   const [testEmail, setTestEmail] = useState("");
   const [testName, setTestName] = useState("টেস্ট নাগরিক");
+  const [testBloodGroup, setTestBloodGroup] = useState("B+");
+  const [testBloodHospital, setTestBloodHospital] = useState("পুঠিয়া উপজেলা স্বাস্থ্য কমপ্লেক্স");
   const [isSendingTest, setIsSendingTest] = useState(false);
+  const [isSendingBroadcast, setIsSendingBroadcast] = useState(false);
+  const [isSendingBloodBroadcast, setIsSendingBloodBroadcast] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [resetDiagnostic, setResetDiagnostic] = useState<{ ok: boolean; message: string } | null>(null);
+  const [emailDiagnostic, setEmailDiagnostic] = useState<{ ok: boolean; message: string } | null>(null);
+  const [bloodDiagnostic, setBloodDiagnostic] = useState<{ ok: boolean; message: string } | null>(null);
 
   const handleCopyText = async (key: string, value: string) => {
     try {
@@ -125,7 +145,7 @@ const AdminSettings: React.FC = () => {
     }
   };
 
-  const handleSendTestEmail = async (type: "welcome" | "profile" | "reset" | "security" | "announcement") => {
+  const handleSendTestEmail = async (type: "welcome" | "verify_email" | "profile" | "reset" | "security" | "announcement") => {
     if (!testEmail || !testEmail.includes("@")) {
       toast.error("দয়া করে সঠিক টেস্ট ইমেইল ঠিকানা প্রদান করুন");
       return;
@@ -133,6 +153,7 @@ const AdminSettings: React.FC = () => {
 
     setIsSendingTest(true);
     setResetDiagnostic(null);
+    setEmailDiagnostic(null);
     try {
       if (type === "reset") {
         const res = await fetch("/api/send-password-reset", {
@@ -154,54 +175,200 @@ const AdminSettings: React.FC = () => {
         return;
       }
 
-      let success = false;
-      if (type === "welcome") {
-        success = await sendWelcomeEmail({
-          to: testEmail.trim(),
-          name: testName.trim() || "সম্মানিত নাগরিক",
-          stars: emailConfig.welcomeBonusStars || 20
+      const cleanTestEmail = testEmail.trim().toLowerCase();
+      const cleanTestName = testName.trim() || "সম্মানিত নাগরিক";
+      let res;
+      if (type === "verify_email") {
+        res = await sendVerificationEmail({
+          testMode: true,
+          testEmail: cleanTestEmail,
+          name: cleanTestName
+        });
+      } else if (type === "welcome") {
+        res = await sendWelcomeEmailDetailed({
+          to: cleanTestEmail,
+          name: cleanTestName,
+          stars: emailConfig.welcomeBonusStars || 20,
+          testMode: true
         });
       } else if (type === "profile") {
-        success = await sendProfileReminderEmail({
-          to: testEmail.trim(),
-          name: testName.trim() || "সম্মানিত নাগরিক"
+        res = await sendProfileReminderEmailDetailed({
+          to: cleanTestEmail,
+          name: cleanTestName,
+          testMode: true
         });
       } else if (type === "security") {
-        success = await sendSecurityAlertEmail({
-          to: testEmail.trim(),
-          name: testName.trim() || "সম্মানিত ব্যবহারকারী",
+        res = await sendSecurityAlertEmailDetailed({
+          to: cleanTestEmail,
+          name: cleanTestName,
           device: "Google Chrome (Windows 11)",
-          location: "পুঠিয়া, রাজশাহী (আনুমানিক)"
+          location: "পুঠিয়া, রাজশাহী (আনুমানিক)",
+          testMode: true
         });
       } else {
-        success = await sendAnnouncementEmail({
-          to: testEmail.trim(),
-          name: testName.trim() || "সম্মানিত নাগরিক",
+        res = await sendAnnouncementEmailDetailed({
+          to: cleanTestEmail,
+          name: cleanTestName,
           title: emailConfig.announcementDefaultTitle || "ওয়েবসাইটের গুরুত্বপূর্ণ আপডেট",
           details:
             emailConfig.announcementDefaultDetails ||
-            "আমাদের পুঠিয়া ওয়েবসাইটের নতুন সুযোগ-সুবিধা ও সেবা সম্পর্কে বিস্তারিত জানতে নিয়মিত ভিজিট করুন।"
+            "আমাদের পুঠিয়া ওয়েবসাইটের নতুন সুযোগ-সুবিধা ও সেবা সম্পর্কে বিস্তারিত জানতে নিয়মিত ভিজিট করুন।",
+          testMode: true
         });
       }
 
-      if (success) {
-        const typeLabel =
-          type === "welcome"
-            ? "স্বাগতম"
-            : type === "profile"
-            ? "প্রোফাইল রিমাইন্ডার"
-            : type === "security"
-            ? "নিরাপত্তা সতর্কতা"
-            : "ঘোষণা ও আপডেট";
-        toast.success(`টেস্ট ${typeLabel} ইমেইল সফলভাবে মেইল কিউতে যুক্ত করা হয়েছে (${testEmail})!`);
+      const typeLabel =
+        type === "verify_email"
+          ? "ইমেইল ভেরিফিকেশন"
+          : type === "welcome"
+          ? "স্বাগতম"
+          : type === "profile"
+          ? "প্রোফাইল রিমাইন্ডার"
+          : type === "security"
+          ? "নিরাপত্তা সতর্কতা"
+          : "ঘোষণা ও আপডেট";
+
+      if (res.ok && (res.sent || (res.sentCount || 0) > 0)) {
+        const msg = `Resend দিয়ে টেস্ট ${typeLabel} ইমেইল সফলভাবে পাঠানো হয়েছে (${cleanTestEmail})!`;
+        setEmailDiagnostic({ ok: true, message: msg });
+        toast.success(msg);
       } else {
-        toast.error("ইমেইল সার্ভিস বর্তমানে নিষ্ক্রিয় রয়েছে অথবা ভুল ইমেইল প্রদান করা হয়েছে");
+        const detail = [res.reason, res.providerError || res.error].filter(Boolean).join(" — ");
+        const msg = `Resend দিয়ে পাঠানো যায়নি: ${detail || "অজানা ত্রুটি"}`;
+        setEmailDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
       }
     } catch (err) {
       console.error("Error sending test email:", err);
-      toast.error("টেস্ট ইমেইল পাঠাতে ব্যর্থ হয়েছে");
+      const msg = "টেস্ট ইমেইল পাঠাতে ব্যর্থ হয়েছে";
+      setEmailDiagnostic({ ok: false, message: msg });
+      toast.error(msg);
     } finally {
       setIsSendingTest(false);
+    }
+  };
+
+  const handleSendLiveCampaignBroadcast = async (type: "profile" | "announcement") => {
+    setIsSendingBroadcast(true);
+    setEmailDiagnostic(null);
+    try {
+      const res =
+        type === "profile"
+          ? await sendProfileReminderBroadcast()
+          : await sendAnnouncementBroadcast({
+              title: emailConfig.announcementDefaultTitle,
+              details: emailConfig.announcementDefaultDetails,
+              websiteLink: emailConfig.websiteUrl
+            });
+
+      if (res.skippedDisabled) {
+        const msg = "এই ইমেইল সার্ভিসটি বর্তমানে বন্ধ আছে। আগে উপরের টগল চালু করে সেভ করুন।";
+        setEmailDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
+      } else if (res.ok && (res.sentCount || 0) > 0) {
+        const msg =
+          type === "profile"
+            ? `অসম্পূর্ণ প্রোফাইলের ${res.sentCount} জন নাগরিকের ইনবক্সে Resend দিয়ে রিমাইন্ডার পাঠানো হয়েছে!`
+            : `সকল সক্রিয় ${res.sentCount} জন নাগরিকের ইনবক্সে Resend দিয়ে ঘোষণা পাঠানো হয়েছে!`;
+        setEmailDiagnostic({ ok: true, message: msg });
+        toast.success(msg);
+      } else if (res.ok && (res.matchedRecipients || 0) === 0) {
+        const msg =
+          type === "profile"
+            ? "বর্তমানে অসম্পূর্ণ প্রোফাইলযুক্ত কোনো ইমেইল প্রাপক পাওয়া যায়নি।"
+            : "ইমেইল পাঠানোর মতো কোনো নিবন্ধিত নাগরিক পাওয়া যায়নি।";
+        setEmailDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
+      } else {
+        const detail = [res.reason, res.providerError || res.error].filter(Boolean).join(" — ");
+        const msg = `ব্রডকাস্ট ব্যর্থ হয়েছে: ${detail || "অজানা ত্রুটি"}`;
+        setEmailDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
+      }
+    } catch {
+      const msg = "ব্রডকাস্ট পাঠাতে সার্ভার সমস্যা হয়েছে।";
+      setEmailDiagnostic({ ok: false, message: msg });
+      toast.error(msg);
+    } finally {
+      setIsSendingBroadcast(false);
+    }
+  };
+
+  const handleSendBloodAlertFromSettings = async (mode: "test" | "broadcast") => {
+    if (mode === "test" && (!testEmail || !testEmail.includes("@"))) {
+      toast.error("টেস্ট অ্যালার্ট পাঠাতে অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন");
+      return;
+    }
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      toast.error("সেশন যাচাই করা যায়নি। পুনরায় লগইন করুন।");
+      return;
+    }
+
+    if (mode === "test") setIsSendingTest(true);
+    else setIsSendingBloodBroadcast(true);
+    setBloodDiagnostic(null);
+
+    try {
+      const idToken = await currentUser.getIdToken();
+      const res = await fetch("/api/send-blood-alert", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          mode,
+          testEmail: mode === "test" ? testEmail.trim().toLowerCase() : undefined,
+          donorName: mode === "test" ? (testName.trim() || "টেস্ট রক্তদাতা") : undefined,
+          bloodGroup: testBloodGroup,
+          hospital: testBloodHospital.trim() || "পুঠিয়া উপজেলা স্বাস্থ্য কমপ্লেক্স",
+          patientName: mode === "test" ? "মোঃ করিম উদ্দিন (টেস্ট)" : "জরুরি রোগী",
+          units: "১ ব্যাগ",
+          neededTime: "আজ অতি জরুরি",
+          contactName: emailConfig.senderName || "আমাদের পুঠিয়া টিম",
+          contactPhone: "01700000000",
+          reason:
+            mode === "test"
+              ? "অ্যাডমিন প্যানেল থেকে পরীক্ষামূলক জরুরি রক্তদান অ্যালার্ট।"
+              : `জরুরি ভিত্তিতে ${testBloodGroup} গ্রুপের রক্তের প্রয়োজন হয়েছে।`,
+          urgency: "emergency",
+          isEmergency: true,
+          includeSelf: mode === "broadcast"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        const msg = data?.error || data?.providerError || `সার্ভার ত্রুটি (${res.status})`;
+        setBloodDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
+        return;
+      }
+
+      if (mode === "test") {
+        const msg = `${testBloodGroup} গ্রুপের টেস্ট রক্তদান অ্যালার্ট সফলভাবে পাঠানো হয়েছে (${testEmail.trim()})!`;
+        setBloodDiagnostic({ ok: true, message: msg });
+        toast.success(msg);
+      } else if (data.skippedDisabled) {
+        const msg = "রক্তদান অ্যালার্ট সার্ভিস বর্তমানে বন্ধ রয়েছে। আগে উপরের টগল চালু করে সেভ করুন।";
+        setBloodDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
+      } else if ((data.sentCount || 0) > 0) {
+        const msg = `${testBloodGroup} গ্রুপের ${data.sentCount} জন নিবন্ধিত রক্তদাতার ইনবক্সে জরুরি অ্যালার্ট পাঠানো হয়েছে!`;
+        setBloodDiagnostic({ ok: true, message: msg });
+        toast.success(msg);
+      } else {
+        const msg = `${testBloodGroup} গ্রুপের ইমেইলযুক্ত কোনো সক্রিয় রক্তদাতা বর্তমানে পাওয়া যায়নি।`;
+        setBloodDiagnostic({ ok: false, message: msg });
+        toast.error(msg);
+      }
+    } catch (err: any) {
+      const msg = err?.message || "রক্তদান অ্যালার্ট পাঠাতে সমস্যা হয়েছে।";
+      setBloodDiagnostic({ ok: false, message: msg });
+      toast.error(msg);
+    } finally {
+      setIsSendingTest(false);
+      setIsSendingBloodBroadcast(false);
     }
   };
 
@@ -225,7 +392,7 @@ const AdminSettings: React.FC = () => {
             <div className="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 overflow-x-auto w-full max-w-full scrollbar-none">
               <button
                 type="button"
-                onClick={() => setActiveMainTab("welcome_email")}
+                onClick={() => { setActiveMainTab("welcome_email"); setEmailDiagnostic(null); }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   activeMainTab === "welcome_email"
                     ? "bg-white text-emerald-800 shadow-xs ring-1 ring-slate-200"
@@ -234,6 +401,19 @@ const AdminSettings: React.FC = () => {
               >
                 <Mail size={14} className={`shrink-0 ${activeMainTab === "welcome_email" ? "text-emerald-600" : "text-slate-400"}`} />
                 <span>স্বাগতম ইমেইল</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setActiveMainTab("verification_email"); setEmailDiagnostic(null); }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeMainTab === "verification_email"
+                    ? "bg-white text-emerald-800 shadow-xs ring-1 ring-slate-200"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <MailCheck size={14} className={`shrink-0 ${activeMainTab === "verification_email" ? "text-emerald-600" : "text-slate-400"}`} />
+                <span>ইমেইল ভেরিফিকেশন</span>
               </button>
 
               <button
@@ -290,6 +470,19 @@ const AdminSettings: React.FC = () => {
 
               <button
                 type="button"
+                onClick={() => setActiveMainTab("blood_alert_email")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeMainTab === "blood_alert_email"
+                    ? "bg-white text-rose-800 shadow-xs ring-1 ring-rose-200"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Droplet size={14} className={`shrink-0 ${activeMainTab === "blood_alert_email" ? "text-red-600 fill-red-600" : "text-slate-400"}`} />
+                <span>রক্তদান অ্যালার্ট</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveMainTab("site")}
                 className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   activeMainTab === "site"
@@ -329,7 +522,7 @@ const AdminSettings: React.FC = () => {
             {/* 1. Header Hero Card */}
             <div
               className={`rounded-3xl p-6 shadow-md border relative overflow-hidden text-white ${
-                activeMainTab === "security_alert_email"
+                activeMainTab === "security_alert_email" || activeMainTab === "blood_alert_email"
                   ? "bg-gradient-to-r from-rose-950 via-red-900 to-rose-900 border-rose-800/50"
                   : activeMainTab === "announcement_email"
                   ? "bg-gradient-to-r from-amber-950 via-amber-900 to-emerald-950 border-amber-700/50"
@@ -343,35 +536,47 @@ const AdminSettings: React.FC = () => {
                     <span className="px-3 py-1 bg-white/10 text-white border border-white/20 rounded-full text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5">
                       {activeMainTab === "welcome_email" ? (
                         <Mail size={12} className="text-emerald-300" />
+                      ) : activeMainTab === "verification_email" ? (
+                        <MailCheck size={12} className="text-emerald-300" />
                       ) : activeMainTab === "profile_reminder_email" ? (
                         <UserCheck size={12} className="text-emerald-300" />
                       ) : activeMainTab === "password_reset_email" ? (
                         <KeyRound size={12} className="text-emerald-300" />
                       ) : activeMainTab === "security_alert_email" ? (
                         <Shield size={12} className="text-rose-300" />
+                      ) : activeMainTab === "blood_alert_email" ? (
+                        <Droplet size={12} className="text-red-300 fill-red-300" />
                       ) : (
                         <Bell size={12} className="text-amber-300" />
                       )}
                       {activeMainTab === "welcome_email"
                         ? "স্বাগতম ইমেইল কনফিগারেশন"
+                        : activeMainTab === "verification_email"
+                        ? "ইমেইল ভেরিফিকেশন কনফিগারেশন"
                         : activeMainTab === "profile_reminder_email"
                         ? "প্রোফাইল রিমাইন্ডার কনফিগারেশন"
                         : activeMainTab === "password_reset_email"
                         ? "পাসওয়ার্ড রিসেট ইমেইল কনফিগারেশন"
                         : activeMainTab === "security_alert_email"
                         ? "লগইন নিরাপত্তা অ্যালার্ট ইমেইল"
+                        : activeMainTab === "blood_alert_email"
+                        ? "জরুরি রক্তদান অ্যালার্ট ইমেইল"
                         : "ঘোষণা ও আপডেট ইমেইল কনফিগারেশন"}
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
                         (activeMainTab === "welcome_email"
                           ? emailConfig.welcomeEmailEnabled
+                          : activeMainTab === "verification_email"
+                          ? emailConfig.verificationEmailEnabled
                           : activeMainTab === "profile_reminder_email"
                           ? emailConfig.profileReminderEmailEnabled
                           : activeMainTab === "password_reset_email"
                           ? emailConfig.passwordResetEmailEnabled
                           : activeMainTab === "security_alert_email"
                           ? emailConfig.securityAlertEmailEnabled
+                          : activeMainTab === "blood_alert_email"
+                          ? emailConfig.bloodAlertEmailEnabled
                           : emailConfig.announcementEmailEnabled)
                           ? "bg-emerald-400/20 text-emerald-300 border-emerald-400/40"
                           : "bg-rose-500/20 text-rose-300 border-rose-400/40"
@@ -379,12 +584,16 @@ const AdminSettings: React.FC = () => {
                     >
                       {(activeMainTab === "welcome_email"
                         ? emailConfig.welcomeEmailEnabled
+                        : activeMainTab === "verification_email"
+                        ? emailConfig.verificationEmailEnabled
                         : activeMainTab === "profile_reminder_email"
                         ? emailConfig.profileReminderEmailEnabled
                         : activeMainTab === "password_reset_email"
                         ? emailConfig.passwordResetEmailEnabled
                         : activeMainTab === "security_alert_email"
                         ? emailConfig.securityAlertEmailEnabled
+                        : activeMainTab === "blood_alert_email"
+                        ? emailConfig.bloodAlertEmailEnabled
                         : emailConfig.announcementEmailEnabled)
                         ? "🟢 সার্ভিস সক্রিয়"
                         : "🔴 সার্ভিস নিষ্ক্রিয়"}
@@ -394,24 +603,32 @@ const AdminSettings: React.FC = () => {
                   <h2 className="text-2xl font-black text-white">
                     {activeMainTab === "welcome_email"
                       ? "নতুন অ্যাকাউন্ট স্বাগতম ইমেইল পরিচালনা"
+                      : activeMainTab === "verification_email"
+                      ? "নাগরিক ইমেইল ঠিকানা যাচাইকরণ (Verification Email)"
                       : activeMainTab === "profile_reminder_email"
                       ? "অসম্পূর্ণ প্রোফাইল সম্পন্নকরণ রিমাইন্ডার ইমেইল পরিচালনা"
                       : activeMainTab === "password_reset_email"
                       ? "পাসওয়ার্ড পরিবর্তন ও রিসেট ইমেইল পরিচালনা"
                       : activeMainTab === "security_alert_email"
                       ? "অস্বাভাবিক বা নতুন লগইন কার্যক্রম শনাক্তকরণ অ্যালার্ট"
+                      : activeMainTab === "blood_alert_email"
+                      ? "জরুরি রক্তের প্রয়োজনে রক্তদাতা ইমেইল অ্যালার্ট"
                       : "অফিসিয়াল ঘোষণা ও ওয়েবসাইটের নতুন আপডেট ইমেইল"}
                   </h2>
                   <p className="text-xs md:text-sm text-slate-100/90 max-w-2xl font-medium">
                     {activeMainTab === "welcome_email"
-                      ? "নতুন ব্যবহারকারী একাউন্ট রেজিস্ট্রেশন করলে তাদের ইনবক্সে পুঠিয়ার আন্তরিক স্বাগতম বার্তা পৌঁছাবে। এখানে বার্তা ও প্রেরকের তথ্য কাস্টমাইজ করুন।"
+                      ? "নতুন ব্যবহারকারী একাউন্ট রেজিস্ট্রেশন করলে তাদের ইনবক্সে পুঠিয়ার আন্তরিক স্বাগতম বার্তা Resend দিয়ে পৌঁছাবে।"
+                      : activeMainTab === "verification_email"
+                      ? "নতুন ইমেইল সাইনআপ বা প্রোফাইল ভেরিফিকেশন থেকে ব্যবহারকারীর ইনবক্সে Resend দিয়ে বাংলা ভেরিফিকেশন লিংক পাঠানো হয়।"
                       : activeMainTab === "profile_reminder_email"
-                      ? "যেসব নাগরিকের প্রোফাইল ছবি বা তথ্য এখনো অসম্পূর্ণ রয়েছে, তাদের পুঠিয়া কমিউনিটিতে যুক্ত হওয়ার জন্য প্রোফাইল আপডেট রিমাইন্ডার পাঠান।"
+                      ? "যেসব নাগরিকের প্রোফাইল ছবি বা তথ্য এখনো অসম্পূর্ণ রয়েছে, তাদের প্রোফাইল আপডেট রিমাইন্ডার পাঠান।"
                       : activeMainTab === "password_reset_email"
                       ? "ব্যবহারকারী পাসওয়ার্ড পরিবর্তন অনুরোধ করলে তাদের ইনবক্সে পাঠানো সুরক্ষিত রিসেট ইমেইল বার্তা ও বোতাম পরিচালনা করুন।"
                       : activeMainTab === "security_alert_email"
-                      ? "নতুন ডিভাইস বা অপরিচিত অবস্থান থেকে লগইন হলে ব্যবহারকারীকে তাৎক্ষণিক নিরাপত্তা সতর্কবার্তা ও ডিভাইস লগইন বিবরণ পাঠিয়ে অ্যাকাউন্ট সুরক্ষিত রাখুন।"
-                      : "ওয়েবসাইটের গুরুত্বপূর্ণ ঘোষণা, নতুন ফিচার ও জরুরি বার্তা সকল নিবন্ধিত নাগরিকের কাছে সরাসরি ইমেইলে পৌঁছে দিন।"}
+                      ? "পাসওয়ার্ড পরিবর্তন বা নতুন ডিভাইস থেকে লগইন হলে ব্যবহারকারীকে তাৎক্ষণিক নিরাপত্তা সতর্কবার্তা পাঠিয়ে অ্যাকাউন্ট সুরক্ষিত রাখুন।"
+                      : activeMainTab === "blood_alert_email"
+                      ? "নির্দিষ্ট রক্তের গ্রুপের জরুরি আবেদন পোস্ট হলে বা অ্যাডমিন প্যানেল থেকে বাটনে ক্লিক করলে ওই গ্রুপের সকল সক্রিয় রক্তদাতার ইনবক্সে Resend দিয়ে দ্রুত ইমেইল অ্যালার্ট পৌঁছাবে।"
+                      : "ওয়েবসাইটের গুরুত্বপূর্ণ ঘোষণা, নতুন ফিচার ও জরুরি বার্তা সকল নিবন্ধিত নাগরিকের কাছে Resend দিয়ে সরাসরি পৌঁছে দিন।"}
                   </p>
                 </div>
 
@@ -422,12 +639,16 @@ const AdminSettings: React.FC = () => {
                       setShowPreviewModal(
                         activeMainTab === "welcome_email"
                           ? "welcome"
+                          : activeMainTab === "verification_email"
+                          ? "verify_email"
                           : activeMainTab === "profile_reminder_email"
                           ? "profile"
                           : activeMainTab === "password_reset_email"
                           ? "reset"
                           : activeMainTab === "security_alert_email"
                           ? "security"
+                          : activeMainTab === "blood_alert_email"
+                          ? "blood_alert"
                           : "announcement"
                       )
                     }
@@ -456,35 +677,47 @@ const AdminSettings: React.FC = () => {
                         <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
                           {activeMainTab === "welcome_email"
                             ? "✨"
+                            : activeMainTab === "verification_email"
+                            ? "✉️"
                             : activeMainTab === "profile_reminder_email"
                             ? "👤"
                             : activeMainTab === "password_reset_email"
                             ? "🔐"
                             : activeMainTab === "security_alert_email"
                             ? "🛡️"
+                            : activeMainTab === "blood_alert_email"
+                            ? "🩸"
                             : "📢"}
                         </span>
                         <h3 className="text-base font-black text-slate-900">
                           {activeMainTab === "welcome_email"
                             ? "স্বয়ংক্রিয় ওয়েলকাম ইমেইল সার্ভিস (Welcome Email Toggle)"
+                            : activeMainTab === "verification_email"
+                            ? "ইমেইল ভেরিফিকেশন সার্ভিস (Email Verification Toggle)"
                             : activeMainTab === "profile_reminder_email"
                             ? "প্রোফাইল সম্পূর্ণকরণ রিমাইন্ডার সার্ভিস (Profile Reminder Toggle)"
                             : activeMainTab === "password_reset_email"
                             ? "স্বয়ংক্রিয় পাসওয়ার্ড রিসেট ইমেইল সার্ভিস (Password Reset Toggle)"
                             : activeMainTab === "security_alert_email"
-                            ? "নতুন/অস্বাভাবিক লগইন নিরাপত্তা অ্যালার্ট (Security Alert Toggle)"
+                            ? "নতুন ডিভাইস ও পাসওয়ার্ড নিরাপত্তা অ্যালার্ট (Security Alert Toggle)"
+                            : activeMainTab === "blood_alert_email"
+                            ? "জরুরি রক্তদান ইমেইল অ্যালার্ট সার্ভিস (Blood Alert Toggle)"
                             : "অফিসিয়াল ঘোষণা ও আপডেট ইমেইল সার্ভিস (Announcement Email Toggle)"}
                         </h3>
                       </div>
                       <p className="text-xs text-slate-600 font-medium pl-10 max-w-2xl">
                         {activeMainTab === "welcome_email"
-                          ? "সক্রিয় থাকলে কোনো নতুন নাগরিক একাউন্ট রেজিস্ট্রেশন করার সাথে সাথে স্বয়ংক্রিয়ভাবে তার ইনবক্সে সুন্দর একটি পুঠিয়া শুভেচ্ছা ইমেইল চলে যাবে।"
+                          ? "সক্রিয় থাকলে নতুন নাগরিক ইমেইল বা গুগল দিয়ে সাইন-আপ করলেই স্বয়ংক্রিয়ভাবে Resend থেকে বাংলা স্বাগতম ইমেইল যাবে।"
+                          : activeMainTab === "verification_email"
+                          ? "সক্রিয় থাকলে নতুন ইমেইল রেজিস্ট্রেশন বা প্রোফাইল সেটিংস থেকে কাস্টম বাংলা ভেরিফিকেশন লিংক ইমেইল পাঠানো যাবে।"
                           : activeMainTab === "profile_reminder_email"
-                          ? "সক্রিয় থাকলে প্রোফাইল অসম্পূর্ণ থাকা নাগরিকদের সহজে তথ্য যুক্ত করার জন্য উৎসাহমূলক রিমাইন্ডার ইমেইল পাঠানো যাবে।"
+                          ? "সক্রিয় থাকলে অসম্পূর্ণ প্রোফাইলধারী নাগরিকদের প্রোফাইল আপডেটের রিমাইন্ডার ইমেইল পাঠানো যাবে।"
                           : activeMainTab === "password_reset_email"
-                          ? "সক্রিয় থাকলে কোনো ব্যবহারকারী পাসওয়ার্ড রিসেট করতে চাইলে ফায়ারবেসের মাধ্যমে তার ইনবক্সে এই নির্ধারিত নিরাপত্তা বার্তাটি চলে যাবে।"
+                          ? "সক্রিয় থাকলে পাসওয়ার্ড রিসেট অনুরোধে আপনার সাইটের নিরাপদ রিসেট লিংকসহ বাংলা ইমেইল যাবে।"
                           : activeMainTab === "security_alert_email"
-                          ? "সক্রিয় থাকলে অ্যাকাউন্টে কোনো নতুন ডিভাইস বা স্থান থেকে লগইন কার্যক্রম শনাক্ত হলে তাৎক্ষণিক সতর্কতা বার্তা পাঠানো হবে।"
+                          ? "সক্রিয় থাকলে পাসওয়ার্ড পরিবর্তন বা নতুন ডিভাইস থেকে লগইন হলে তাৎক্ষণিক নিরাপত্তা সতর্কতা ইমেইল পাঠানো হবে।"
+                          : activeMainTab === "blood_alert_email"
+                          ? "সক্রিয় থাকলে নাগরিক বা অ্যাডমিন জরুরি রক্তের আবেদন পোস্ট করার সাথে সাথে একই রক্তের গ্রুপের সক্রিয় রক্তদাতাদের ইনবক্সে দ্রুত অ্যালার্ট ইমেইল চলে যাবে।"
                           : "সক্রিয় থাকলে অ্যাডমিন প্যানেল থেকে পুঠিয়ার সকল নিবন্ধিত নাগরিকের কাছে গুরুত্বপূর্ণ ঘোষণা ও আপডেট ইমেইল পাঠানো যাবে।"}
                       </p>
                     </div>
@@ -495,23 +728,31 @@ const AdminSettings: React.FC = () => {
                         checked={
                           activeMainTab === "welcome_email"
                             ? emailConfig.welcomeEmailEnabled
+                            : activeMainTab === "verification_email"
+                            ? emailConfig.verificationEmailEnabled
                             : activeMainTab === "profile_reminder_email"
                             ? emailConfig.profileReminderEmailEnabled
                             : activeMainTab === "password_reset_email"
                             ? emailConfig.passwordResetEmailEnabled
                             : activeMainTab === "security_alert_email"
                             ? emailConfig.securityAlertEmailEnabled
+                            : activeMainTab === "blood_alert_email"
+                            ? emailConfig.bloodAlertEmailEnabled
                             : emailConfig.announcementEmailEnabled
                         }
                         onChange={(e) => {
                           if (activeMainTab === "welcome_email") {
                             setEmailConfig({ ...emailConfig, welcomeEmailEnabled: e.target.checked });
+                          } else if (activeMainTab === "verification_email") {
+                            setEmailConfig({ ...emailConfig, verificationEmailEnabled: e.target.checked });
                           } else if (activeMainTab === "profile_reminder_email") {
                             setEmailConfig({ ...emailConfig, profileReminderEmailEnabled: e.target.checked });
                           } else if (activeMainTab === "password_reset_email") {
                             setEmailConfig({ ...emailConfig, passwordResetEmailEnabled: e.target.checked });
                           } else if (activeMainTab === "security_alert_email") {
                             setEmailConfig({ ...emailConfig, securityAlertEmailEnabled: e.target.checked });
+                          } else if (activeMainTab === "blood_alert_email") {
+                            setEmailConfig({ ...emailConfig, bloodAlertEmailEnabled: e.target.checked });
                           } else {
                             setEmailConfig({ ...emailConfig, announcementEmailEnabled: e.target.checked });
                           }
@@ -588,6 +829,60 @@ const AdminSettings: React.FC = () => {
                           <span className="text-xs font-bold text-slate-500">স্টার</span>
                         </div>
                       )}
+                    </div>
+                  </div>
+                ) : activeMainTab === "verification_email" ? (
+                  /* Email Verification Specific Customization */
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <MailCheck className="text-emerald-600" size={18} />
+                      <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                        ইমেইল ভেরিফিকেশন কনটেন্ট ও লিংক সেটিংস
+                      </h3>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1.5">
+                          ভেরিফিকেশন সাবজেক্ট (Subject Line)
+                        </label>
+                        <input
+                          type="text"
+                          value={emailConfig.verificationSubject}
+                          onChange={(e) =>
+                            setEmailConfig({ ...emailConfig, verificationSubject: e.target.value })
+                          }
+                          placeholder="আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টের ইমেইল যাচাই করুন ✉️"
+                          className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-1">ব্যবহারকারীর ইনবক্সে প্রদর্শিত ভেরিফিকেশন বিষয়।</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1.5">
+                          অ্যাকশন বাটনের টেক্সট (Button Label)
+                        </label>
+                        <input
+                          type="text"
+                          value={emailConfig.verificationButtonText}
+                          onChange={(e) =>
+                            setEmailConfig({ ...emailConfig, verificationButtonText: e.target.value })
+                          }
+                          placeholder="ইমেইল ভেরিফাই করুন"
+                          className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-1">ইমেইলে দেওয়া যাচাই বোতামের নাম।</p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-900 space-y-1">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <ShieldCheck size={15} className="text-emerald-700 shrink-0" />
+                        ব্র্যান্ডেড লিংক ও স্বয়ংক্রিয় যাচাই:
+                      </p>
+                      <p className="text-emerald-800 leading-relaxed">
+                        ইমেইলে থাকা বাটনে ক্লিক করলে ব্যবহারকারী সরাসরি <code>https://ourputhia.com/auth/action</code> পেজে পৌঁছে ইমেইল ভেরিফাই সম্পন্ন করতে পারবেন।
+                      </p>
                     </div>
                   </div>
                 ) : activeMainTab === "profile_reminder_email" ? (
@@ -817,6 +1112,62 @@ const AdminSettings: React.FC = () => {
                       </p>
                     </div>
                   </div>
+                ) : activeMainTab === "blood_alert_email" ? (
+                  /* Urgent Blood Alert Specific Customization */
+                  <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <Droplet className="text-red-600 fill-red-600" size={18} />
+                      <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                        জরুরি রক্তদান অ্যালার্ট ইমেইল কনটেন্ট
+                      </h3>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1.5">
+                          রক্তদান অ্যালার্ট সাবজেক্ট (Subject Line)
+                        </label>
+                        <input
+                          type="text"
+                          value={emailConfig.bloodAlertSubject}
+                          onChange={(e) =>
+                            setEmailConfig({ ...emailConfig, bloodAlertSubject: e.target.value })
+                          }
+                          placeholder="🚨 জরুরি {bloodGroup} রক্তের প্রয়োজন — আমাদের পুঠিয়া"
+                          className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500/30 focus:outline-none"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          বিষয়ে <code>{"{bloodGroup}"}</code> রাখলে স্বয়ংক্রিয়ভাবে রক্তের গ্রুপ (যেমন B+) বসবে।
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1.5">
+                          অ্যাকশন বাটনের টেক্সট (Button Label)
+                        </label>
+                        <input
+                          type="text"
+                          value={emailConfig.bloodAlertButtonText}
+                          onChange={(e) =>
+                            setEmailConfig({ ...emailConfig, bloodAlertButtonText: e.target.value })
+                          }
+                          placeholder="আমি রক্ত দিতে চাই"
+                          className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500/30 focus:outline-none"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-1">ইমেইলে সরাসরি কল বাটনের পাশে এই বোতামটি দেখাবে।</p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-xs text-rose-900 space-y-1">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <CheckCircle2 size={15} className="text-rose-700 shrink-0" />
+                        স্বয়ংক্রিয় রক্তদাতা খোঁজা ও গোপনীয়তা সুরক্ষা:
+                      </p>
+                      <p className="text-rose-800 leading-relaxed">
+                        সিস্টেম সার্ভার থেকে ওই রক্তের গ্রুপের শুধুমাত্র রক্তদানে প্রস্তুত নিবন্ধিত দাতাদের ইমেইল আলাদা করে প্রত্যেকের কাছে ব্যক্তিগতভাবে পাঠায়। অন্য কোনো রক্তদাতার ইমেইল বা তথ্য কখনোই ফাঁস হয় না।
+                      </p>
+                    </div>
+                  </div>
                 ) : (
                   /* Announcement & Update Specific Customization */
                   <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
@@ -1036,77 +1387,198 @@ const AdminSettings: React.FC = () => {
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <Send className="text-emerald-600" size={18} />
                 <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-                  টেস্ট ইমেইল পাঠিয়ে যাচাই করুন (Send Test Email Sandbox)
+                  {activeMainTab === "blood_alert_email"
+                    ? "রক্তদান অ্যালার্ট টেস্ট ও জরুরি ব্রডকাস্ট"
+                    : "টেস্ট ইমেইল পাঠিয়ে যাচাই করুন (Send Test Email Sandbox)"}
                 </h3>
               </div>
               <p className="text-xs text-slate-500">
-                আপনার সেভ করা সেটিংস ও টেমপ্লেট কেমন দেখায় তা পরীক্ষা করতে যেকোনো ইমেইলে একটি পরীক্ষামূলক বার্তা পাঠান:
+                {activeMainTab === "blood_alert_email"
+                  ? "যেকোনো রক্তের গ্রুপ নির্বাচন করে নিজের ইমেইলে টেস্ট অ্যালার্ট পাঠান অথবা সরাসরি সেই গ্রুপের সকল সক্রিয় রক্তদাতাকে জরুরি ইমেইল পাঠান:"
+                  : "আপনার সেভ করা সেটিংস ও টেমপ্লেট কেমন দেখায় তা পরীক্ষা করতে যেকোনো ইমেইলে একটি পরীক্ষামূলক বার্তা পাঠান:"}
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div>
-                  <input
-                    type="text"
-                    value={testName}
-                    onChange={(e) => setTestName(e.target.value)}
-                    placeholder="প্রাপকের নাম"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <input
-                    type="email"
-                    value={testEmail}
-                    onChange={(e) => setTestEmail(e.target.value)}
-                    placeholder="আপনার টেস্ট ইমেইল ঠিকানা"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSendTestEmail(
-                        activeMainTab === "welcome_email"
-                          ? "welcome"
-                          : activeMainTab === "profile_reminder_email"
-                          ? "profile"
-                          : activeMainTab === "password_reset_email"
-                          ? "reset"
-                          : activeMainTab === "security_alert_email"
-                          ? "security"
-                          : "announcement"
-                      )
-                    }
-                    disabled={isSendingTest}
-                    className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
-                  >
-                    {isSendingTest ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
-                    <span>
-                      {activeMainTab === "welcome_email"
-                        ? "টেস্ট ওয়েলকাম"
-                        : activeMainTab === "profile_reminder_email"
-                        ? "টেস্ট রিমাইন্ডার"
-                        : activeMainTab === "password_reset_email"
-                        ? "টেস্ট রিসেট"
-                        : activeMainTab === "security_alert_email"
-                        ? "টেস্ট নিরাপত্তা"
-                        : "টেস্ট ঘোষণা"}
-                    </span>
-                  </button>
-                </div>
-              </div>
+              {activeMainTab === "blood_alert_email" ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <select
+                        value={testBloodGroup}
+                        onChange={(e) => setTestBloodGroup(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs font-black text-rose-800 focus:ring-2 focus:ring-rose-500/30 focus:outline-none"
+                      >
+                        {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((grp) => (
+                          <option key={grp} value={grp}>
+                            রক্তের গ্রুপ: {grp}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <input
+                        type="text"
+                        value={testBloodHospital}
+                        onChange={(e) => setTestBloodHospital(e.target.value)}
+                        placeholder="হাসপাতাল / স্থান"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500/30 focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        type="email"
+                        value={testEmail}
+                        onChange={(e) => setTestEmail(e.target.value)}
+                        placeholder="টেস্টের জন্য আপনার ইমেইল ঠিকানা"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-rose-500/30 focus:outline-none"
+                      />
+                    </div>
+                  </div>
 
-              {resetDiagnostic && activeMainTab === "password_reset_email" && (
-                <div
-                  className={`p-3.5 rounded-2xl border text-xs font-bold ${
-                    resetDiagnostic.ok
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                      : "bg-rose-50 border-rose-200 text-rose-800"
-                  }`}
-                >
-                  {resetDiagnostic.message}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSendBloodAlertFromSettings("test")}
+                      disabled={isSendingTest || isSendingBloodBroadcast}
+                      className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black transition flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
+                    >
+                      {isSendingTest ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                      <span>টেস্ট অ্যালার্ট পাঠান ({testBloodGroup})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSendBloodAlertFromSettings("broadcast")}
+                      disabled={isSendingTest || isSendingBloodBroadcast}
+                      className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-black transition flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95 shadow-sm"
+                    >
+                      {isSendingBloodBroadcast ? <RefreshCw size={14} className="animate-spin" /> : <Droplet size={14} className="fill-white" />}
+                      <span>সকল {testBloodGroup} রক্তদাতাকে লাইভ অ্যালার্ট পাঠান</span>
+                    </button>
+                  </div>
+
+                  {bloodDiagnostic && (
+                    <div
+                      className={`p-3.5 rounded-2xl border text-xs font-bold ${
+                        bloodDiagnostic.ok
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                          : "bg-rose-50 border-rose-200 text-rose-800"
+                      }`}
+                    >
+                      {bloodDiagnostic.message}
+                    </div>
+                  )}
                 </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <input
+                        type="text"
+                        value={testName}
+                        onChange={(e) => setTestName(e.target.value)}
+                        placeholder="প্রাপকের নাম"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        type="email"
+                        value={testEmail}
+                        onChange={(e) => setTestEmail(e.target.value)}
+                        placeholder="আপনার টেস্ট ইমেইল ঠিকানা"
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSendTestEmail(
+                            activeMainTab === "welcome_email"
+                              ? "welcome"
+                              : activeMainTab === "verification_email"
+                              ? "verify_email"
+                              : activeMainTab === "profile_reminder_email"
+                              ? "profile"
+                              : activeMainTab === "password_reset_email"
+                              ? "reset"
+                              : activeMainTab === "security_alert_email"
+                              ? "security"
+                              : "announcement"
+                          )
+                        }
+                        disabled={isSendingTest || isSendingBroadcast}
+                        className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95"
+                      >
+                        {isSendingTest ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                        <span>
+                          {activeMainTab === "welcome_email"
+                            ? "টেস্ট ওয়েলকাম"
+                            : activeMainTab === "verification_email"
+                            ? "টেস্ট ভেরিফিকেশন"
+                            : activeMainTab === "profile_reminder_email"
+                            ? "টেস্ট রিমাইন্ডার"
+                            : activeMainTab === "password_reset_email"
+                            ? "টেস্ট রিসেট"
+                            : activeMainTab === "security_alert_email"
+                            ? "টেস্ট নিরাপত্তা"
+                            : "টেস্ট ঘোষণা"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {(activeMainTab === "profile_reminder_email" || activeMainTab === "announcement_email") && (
+                    <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-[11px] font-bold text-slate-500">
+                        {activeMainTab === "profile_reminder_email"
+                          ? "প্রোফাইলে ছবি বা তথ্য বাকি থাকা সক্রিয় নাগরিকদের সরাসরি Resend দিয়ে রিমাইন্ডার পাঠান।"
+                          : "ওয়েবসাইটের সকল সক্রিয় ও অপ্ট-ইন করা নাগরিকের ইনবক্সে এক ক্লিকে ঘোষণা পাঠান।"}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={isSendingBroadcast || isSendingTest}
+                        onClick={() =>
+                          handleSendLiveCampaignBroadcast(
+                            activeMainTab === "profile_reminder_email" ? "profile" : "announcement"
+                          )
+                        }
+                        className="px-4 py-2.5 min-h-[44px] sm:min-h-[38px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 shadow-xs active:scale-95"
+                      >
+                        {isSendingBroadcast ? <RefreshCw size={14} className="animate-spin" /> : <Send size={14} />}
+                        <span>
+                          {activeMainTab === "profile_reminder_email"
+                            ? "অসম্পূর্ণ প্রোফাইলধারীদের রিমাইন্ডার পাঠান"
+                            : "সকল নাগরিককে লাইভ ঘোষণা পাঠান"}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {resetDiagnostic && activeMainTab === "password_reset_email" && (
+                    <div
+                      className={`p-3.5 rounded-2xl border text-xs font-bold ${
+                        resetDiagnostic.ok
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                          : "bg-rose-50 border-rose-200 text-rose-800"
+                      }`}
+                    >
+                      {resetDiagnostic.message}
+                    </div>
+                  )}
+
+                  {emailDiagnostic && activeMainTab !== "password_reset_email" && (
+                    <div
+                      className={`p-3.5 rounded-2xl border text-xs font-bold ${
+                        emailDiagnostic.ok
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                          : "bg-rose-50 border-rose-200 text-rose-800"
+                      }`}
+                    >
+                      {emailDiagnostic.message}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -1129,12 +1601,16 @@ const AdminSettings: React.FC = () => {
                   <h3 className="text-base font-black text-slate-900">
                     {showPreviewModal === "welcome"
                       ? "স্বাগতম ইমেইল লাইভ প্রিভিউ"
+                      : showPreviewModal === "verify_email"
+                      ? "ইমেইল ভেরিফিকেশন লাইভ প্রিভিউ"
                       : showPreviewModal === "profile"
                       ? "প্রোফাইল রিমাইন্ডার লাইভ প্রিভিউ"
                       : showPreviewModal === "reset"
                       ? "পাসওয়ার্ড রিসেট ইমেইল লাইভ প্রিভিউ"
                       : showPreviewModal === "security"
                       ? "লগইন নিরাপত্তা অ্যালার্ট লাইভ প্রিভিউ"
+                      : showPreviewModal === "blood_alert"
+                      ? "জরুরি রক্তদান অ্যালার্ট লাইভ প্রিভিউ"
                       : "ঘোষণা ও আপডেট ইমেইল লাইভ প্রিভিউ"}
                   </h3>
                 </div>
@@ -1159,6 +1635,17 @@ const AdminSettings: React.FC = () => {
                   }`}
                 >
                   স্বাগতম ইমেইল
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPreviewModal("verify_email")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    showPreviewModal === "verify_email"
+                      ? "bg-emerald-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  ইমেইল ভেরিফিকেশন
                 </button>
                 <button
                   type="button"
@@ -1195,6 +1682,17 @@ const AdminSettings: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setShowPreviewModal("blood_alert")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    showPreviewModal === "blood_alert"
+                      ? "bg-red-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  রক্তদান অ্যালার্ট
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowPreviewModal("announcement")}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                     showPreviewModal === "announcement"
@@ -1219,6 +1717,15 @@ const AdminSettings: React.FC = () => {
                           appUrl: emailConfig.websiteUrl,
                           senderName: emailConfig.senderName,
                           supportEmail: emailConfig.supportEmail
+                        })
+                      : showPreviewModal === "verify_email"
+                      ? generateVerificationEmailHtml({
+                          name: "মো: জোসিম উদ্দিন",
+                          email: "test@example.com",
+                          verifyLink: `${emailConfig.websiteUrl}/auth/action?mode=verifyEmail&lang=bn`,
+                          appUrl: emailConfig.websiteUrl,
+                          senderName: emailConfig.senderName,
+                          buttonText: emailConfig.verificationButtonText
                         })
                       : showPreviewModal === "profile"
                       ? generateProfileReminderEmailHtml({
@@ -1247,6 +1754,20 @@ const AdminSettings: React.FC = () => {
                           appUrl: emailConfig.websiteUrl,
                           securityLink: `${emailConfig.websiteUrl}/profile`,
                           buttonText: emailConfig.securityAlertButtonText
+                        })
+                      : showPreviewModal === "blood_alert"
+                      ? generateBloodAlertEmailHtml({
+                          donorName: "মোঃ রফিকুল ইসলাম",
+                          bloodGroup: testBloodGroup || "B+",
+                          patientName: "মোঃ করিম উদ্দিন",
+                          units: "২ ব্যাগ",
+                          hospital: testBloodHospital || "পুঠিয়া উপজেলা স্বাস্থ্য কমপ্লেক্স",
+                          neededTime: "আজ বিকেল ৪টা (অতি জরুরি)",
+                          contactName: "মোঃ জোসিম উদ্দিন",
+                          contactPhone: "01717694050",
+                          reason: "জরুরি অস্ত্রোপচারের জন্য রক্ত প্রয়োজন।",
+                          appUrl: emailConfig.websiteUrl,
+                          buttonText: emailConfig.bloodAlertButtonText || "আমি রক্ত দিতে চাই"
                         })
                       : generateAnnouncementEmailHtml({
                           name: "মো: জোসিম উদ্দিন",

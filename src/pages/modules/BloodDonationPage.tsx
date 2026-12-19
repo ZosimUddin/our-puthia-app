@@ -34,7 +34,8 @@ import {
   BellRing,
   Radio,
   Users,
-  Check
+  Check,
+  Mail
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -54,7 +55,7 @@ import {
   where,
   limit
 } from "firebase/firestore";
-import { db } from "../../firebase";
+import { auth, db } from "../../firebase";
 import { useAuth } from "../../contexts/AuthContext";
 import BottomNavigation from "../../components/home/BottomNavigation";
 import { AuthModal } from "../../components/AuthModal";
@@ -470,7 +471,8 @@ export default function BloodDonationPage() {
     contactName: userProfile?.name || user?.displayName || "",
     contactPhone: userProfile?.phone || "",
     reason: "",
-    urgency: "emergency" as "emergency" | "regular"
+    urgency: "emergency" as "emergency" | "regular",
+    sendEmailAlert: true
   });
 
   const [completedForm, setCompletedForm] = useState({
@@ -988,10 +990,16 @@ export default function BloodDonationPage() {
     }
     setSubmitting(true);
     try {
+      const cleanEmail =
+        user?.email && !user.email.endsWith("@puthiadiary.com") && !user.email.endsWith("@ourputhia.com")
+          ? user.email.trim().toLowerCase()
+          : "";
+
       const donorData = {
         name: donorForm.name,
         bloodGroup: donorForm.bloodGroup,
         phone: donorForm.phone,
+        ...(cleanEmail ? { email: cleanEmail } : {}),
         gender: donorForm.gender || "পুরুষ",
         area: donorForm.area,
         address: donorForm.address || "",
@@ -1072,6 +1080,9 @@ export default function BloodDonationPage() {
         upazila: "পুঠিয়া"
       };
 
+      const postedBloodGroup = requestForm.bloodGroup;
+      const shouldSendEmailAlert = requestForm.sendEmailAlert;
+
       const newRef = await addDoc(collection(db, "blood_requests"), reqData);
 
       // Add to local state immediately
@@ -1080,6 +1091,39 @@ export default function BloodDonationPage() {
         ...reqData
       };
       setRequests((prev) => [newReq, ...prev]);
+
+      let emailAlertSentCount = 0;
+      if (shouldSendEmailAlert && auth.currentUser) {
+        try {
+          const idToken = await auth.currentUser.getIdToken();
+          const alertRes = await fetch("/api/send-blood-alert", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${idToken}`
+            },
+            body: JSON.stringify({
+              requestId: newRef.id,
+              bloodGroup: postedBloodGroup,
+              patientName: reqData.patientName,
+              units: reqData.units,
+              hospital: reqData.hospital,
+              neededTime: reqData.neededTime,
+              contactName: reqData.contactName,
+              contactPhone: reqData.contactPhone,
+              reason: reqData.reason,
+              urgency: reqData.urgency,
+              isEmergency: reqData.isEmergency
+            })
+          });
+          const alertJson = await alertRes.json().catch(() => ({}));
+          if (alertRes.ok && alertJson?.ok) {
+            emailAlertSentCount = Number(alertJson.sentCount) || 0;
+          }
+        } catch (alertErr) {
+          console.warn("Urgent blood email alert dispatch error:", alertErr);
+        }
+      }
 
       setShowRequestModal(false);
       setRequestForm({
@@ -1092,9 +1136,16 @@ export default function BloodDonationPage() {
         contactName: userProfile?.name || user?.displayName || "",
         contactPhone: userProfile?.phone || "",
         reason: "",
-        urgency: "regular"
+        urgency: "regular",
+        sendEmailAlert: true
       });
-      showToast("🩸 রক্তের অনুরোধ সফলভাবে পোস্ট করা হয়েছে!");
+      if (emailAlertSentCount > 0) {
+        showToast(
+          `🩸 রক্তের অনুরোধ পোস্ট হয়েছে ও ${toBengaliNumerals(emailAlertSentCount)} জন ${postedBloodGroup} রক্তদাতাকে ইমেইল অ্যালার্ট পাঠানো হয়েছে!`
+        );
+      } else {
+        showToast("🩸 রক্তের অনুরোধ সফলভাবে পোস্ট করা হয়েছে!");
+      }
     } catch (err: any) {
       console.error("Request post error:", err);
       showToast("আবেদন সংরক্ষিত হয়েছে। ধন্যবাদ!");
@@ -2407,6 +2458,25 @@ export default function BloodDonationPage() {
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200/90 rounded-2xl text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/30 resize-none transition"
                   />
                 </div>
+
+                {/* 6.5 Urgent Email Alert Toggle */}
+                <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200/80 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={requestForm.sendEmailAlert}
+                    onChange={(e) => setRequestForm({ ...requestForm, sendEmailAlert: e.target.checked })}
+                    className="mt-0.5 w-4 h-4 accent-red-600 rounded"
+                  />
+                  <div className="text-left">
+                    <div className="text-xs font-black text-rose-950 flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                      <span>নিবন্ধিত {requestForm.bloodGroup} রক্তদাতাদের দ্রুত ইমেইল অ্যালার্ট পাঠান</span>
+                    </div>
+                    <p className="text-[11px] font-medium text-rose-800/80 mt-0.5">
+                      আবেদনটি পোস্ট হওয়ার সাথে সাথে একই রক্তের গ্রুপের সক্রিয় দাতাদের ইনবক্সে জরুরি নোটিফিকেশন পৌঁছাবে।
+                    </p>
+                  </div>
+                </label>
 
                 {/* 7. Big Red Submit Button (Matching Image 2) */}
                 <button

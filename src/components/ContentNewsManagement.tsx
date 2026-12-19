@@ -8,9 +8,12 @@ import {
   updateCitizenReportStatus, 
   convertCitizenReportToNews,
   NewsItem, 
-  CitizenNewsReport 
+  CitizenNewsReport,
+  normalizeNewsImage
 } from '../services/newsService';
 import { useAuth } from '../contexts/AuthContext';
+import { WordPressRichEditor } from './editor/WordPressRichEditor';
+import { extractPlainText } from '../utils/sanitizeHtml';
 import { 
   Newspaper, Plus, Edit2, Trash2, Save, X, Loader2, Image as ImageIcon, 
   Send, Clock, User, Tag, Eye, Heart, MessageSquare, CheckCircle, XCircle, 
@@ -38,12 +41,16 @@ export default function ContentNewsManagement() {
   // Form State
   const [formData, setFormData] = useState<Partial<NewsItem>>({
     title: '',
+    subtitle: '',
     content: '',
     category: 'উন্নয়ন',
     image: '',
+    imageCaption: '',
     authorName: 'আমাদের পুঠিয়া প্রতিনিধি',
     reporterLocation: 'পুঠিয়া, রাজশাহী',
     featured: false,
+    isBreaking: false,
+    tags: ['পুঠিয়া'],
     status: 'published'
   });
 
@@ -103,12 +110,16 @@ export default function ContentNewsManagement() {
   const resetForm = () => {
     setFormData({
       title: '',
+      subtitle: '',
       content: '',
       category: 'উন্নয়ন',
       image: '',
+      imageCaption: '',
       authorName: userProfile?.name || 'আমাদের পুঠিয়া প্রতিনিধি',
       reporterLocation: 'পুঠিয়া, রাজশাহী',
       featured: false,
+      isBreaking: false,
+      tags: ['পুঠিয়া'],
       status: 'published'
     });
     setEditingId(null);
@@ -118,12 +129,16 @@ export default function ContentNewsManagement() {
   const handleEdit = (item: NewsItem) => {
     setFormData({
       title: item.title,
+      subtitle: item.subtitle || '',
       content: item.content,
       category: item.category,
-      image: item.image || '',
+      image: normalizeNewsImage(item.image),
+      imageCaption: item.imageCaption || '',
       authorName: item.authorName || 'আমাদের পুঠিয়া প্রতিনিধি',
       reporterLocation: item.reporterLocation || 'পুঠিয়া, রাজশাহী',
       featured: Boolean(item.featured),
+      isBreaking: Boolean(item.isBreaking),
+      tags: Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : [item.category, 'পুঠিয়া'],
       status: item.status || 'published'
     });
     setEditingId(item.id);
@@ -310,15 +325,25 @@ export default function ContentNewsManagement() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-black text-slate-700 uppercase">সংবাদের বিস্তারিত কন্টেন্ট *</label>
-            <textarea 
-              rows={5}
-              value={formData.content || ""}
-              onChange={(e) => setFormData({...formData, content: e.target.value})}
-              className="w-full bg-emerald-50/40 border border-emerald-200 text-slate-900 p-3.5 rounded-xl text-xs focus:outline-none focus:border-[#0B7A3B] leading-relaxed"
-              placeholder="সংবাদের বিস্তারিত এখানে লিখুন..."
+            <label className="text-xs font-black text-slate-700 uppercase">উপ-শিরোনাম / সারসংক্ষেপ (ঐচ্ছিক)</label>
+            <input
+              type="text"
+              value={formData.subtitle || ""}
+              onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
+              className="w-full bg-emerald-50/40 border border-emerald-200 text-slate-900 px-3.5 py-2.5 rounded-xl text-xs font-medium focus:outline-none focus:border-[#0B7A3B]"
+              placeholder="তালিকায় প্রদর্শনের জন্য সংক্ষিপ্ত বিবরণ..."
             />
           </div>
+
+          <WordPressRichEditor
+            value={formData.content || ""}
+            onChange={(html) => setFormData({ ...formData, content: html })}
+            label="সংবাদের বিস্তারিত কন্টেন্ট (WordPress Editor)"
+            required
+            userId={user?.uid || 'admin_news'}
+            placeholder="সংবাদের বিস্তারিত এখানে লিখুন..."
+            minHeight="240px"
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -328,7 +353,7 @@ export default function ContentNewsManagement() {
                 value={formData.image || ""}
                 onChange={(e) => setFormData({...formData, image: e.target.value})}
                 className="w-full bg-emerald-50/40 border border-emerald-200 text-slate-900 px-3.5 py-2.5 rounded-xl text-xs focus:outline-none focus:border-[#0B7A3B]"
-                placeholder='/logo.svg'
+                placeholder="https://..."
               />
             </div>
             <div className="space-y-1">
@@ -343,17 +368,70 @@ export default function ContentNewsManagement() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-1">
-            <input 
-              type="checkbox"
-              id="admin-feat"
-              checked={Boolean(formData.featured)}
-              onChange={(e) => setFormData({...formData, featured: e.target.checked})}
-              className="w-4 h-4 text-[#0B7A3B] rounded cursor-pointer"
-            />
-            <label htmlFor="admin-feat" className="text-xs font-bold text-slate-700 cursor-pointer">
-              প্রধান সংবাদ (Featured Slider) হিসেবে পিন করুন
-            </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-xs font-black text-slate-700 uppercase">ট্যাগসমূহ (কমা দিয়ে আলাদা করুন)</label>
+              <input
+                type="text"
+                value={Array.isArray(formData.tags) ? formData.tags.join(', ') : ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    tags: e.target.value
+                      .split(',')
+                      .map((s) => s.trim().replace(/^#/, ''))
+                      .filter(Boolean)
+                  })
+                }
+                className="w-full bg-emerald-50/40 border border-emerald-200 text-slate-900 px-3.5 py-2.5 rounded-xl text-xs focus:outline-none focus:border-[#0B7A3B]"
+                placeholder="পুঠিয়া, উন্নয়ন, রাজবাড়ী"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-black text-slate-700 uppercase">পোস্ট স্ট্যাটাস</label>
+              <select
+                value={formData.status || 'published'}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    status: e.target.value as 'published' | 'draft' | 'pending'
+                  })
+                }
+                className="w-full bg-emerald-50/40 border border-emerald-200 text-slate-900 px-3.5 py-2.5 rounded-xl text-xs font-bold focus:outline-none focus:border-[#0B7A3B]"
+              >
+                <option value="published">প্রকাশিত (Published)</option>
+                <option value="draft">খসড়া (Draft)</option>
+                <option value="pending">অপেক্ষমাণ (Pending)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <div className="flex items-center gap-2">
+              <input 
+                type="checkbox"
+                id="admin-feat"
+                checked={Boolean(formData.featured)}
+                onChange={(e) => setFormData({...formData, featured: e.target.checked})}
+                className="w-4 h-4 text-[#0B7A3B] rounded cursor-pointer"
+              />
+              <label htmlFor="admin-feat" className="text-xs font-bold text-slate-700 cursor-pointer">
+                প্রধান সংবাদ (Lead Spotlight) হিসেবে পিন করুন
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="admin-breaking"
+                checked={Boolean(formData.isBreaking)}
+                onChange={(e) => setFormData({ ...formData, isBreaking: e.target.checked })}
+                className="w-4 h-4 text-rose-600 rounded cursor-pointer"
+              />
+              <label htmlFor="admin-breaking" className="text-xs font-bold text-slate-700 cursor-pointer">
+                ব্রেকিং নিউজ টিকারে দেখান
+              </label>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-emerald-100">
@@ -399,8 +477,8 @@ export default function ContentNewsManagement() {
                 >
                   <div className="flex gap-3">
                     <div className="w-20 h-20 rounded-xl overflow-hidden bg-emerald-50 shrink-0 border border-emerald-100">
-                      {item.image ? (
-                        <img src={item.image} alt="" className="w-full h-full object-cover" />
+                      {normalizeNewsImage(item.image) ? (
+                        <img src={normalizeNewsImage(item.image)} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-[#0B7A3B]">
                           <Newspaper className="w-6 h-6" />
@@ -419,7 +497,9 @@ export default function ContentNewsManagement() {
                         )}
                       </div>
                       <h4 className="font-black text-sm text-slate-900 line-clamp-1 group-hover:text-[#0B7A3B] transition-colors">{item.title}</h4>
-                      <p className="text-xs text-slate-500 line-clamp-2 mt-1 leading-relaxed">{item.content}</p>
+                      <p className="text-xs text-slate-500 line-clamp-2 mt-1 leading-relaxed">
+                        {extractPlainText(item.subtitle || item.summary || item.content)}
+                      </p>
                     </div>
                   </div>
 

@@ -650,5 +650,17 @@ html.dark .rich-text-content hr {
   border-color: #334155 !important;
 }
 
+/* Scoped Editorial Newspaper Typography for WordPress News System */
+.font-editorial-serif {
+  font-family: 'Noto Serif Bengali', 'Tiro Bangla', 'Hind Siliguri', serif !important;
+}
 
-
+.wp-news-prose blockquote {
+  border-left: 2px solid #006a4e;
+  background-color: #f8faf9;
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+  border-radius: 0.5rem;
+  font-style: italic;
+  color: #1e293b;
+}

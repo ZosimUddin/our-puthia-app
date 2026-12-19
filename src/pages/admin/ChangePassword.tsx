@@ -11,7 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFriendlyAuthErrorMessage } from '../../utils/authMessages';
 import { logAuditActivity } from '../../services/auditLogger';
-import { sendPasswordResetCustomEmail } from '../../services/emailService';
+import { sendPasswordResetCustomEmail, sendSecurityAlertEmail } from '../../services/emailService';
 import { 
   Lock, 
   Key, 
@@ -143,6 +143,15 @@ export const ChangePassword: React.FC = () => {
         });
       } catch (auditErr) {
         console.warn('Audit log write error:', auditErr);
+      }
+
+      // Send security alert email via Resend
+      if (isRealEmail) {
+        sendSecurityAlertEmail({
+          to: userEmail,
+          name: userProfile?.name || targetUser.displayName || userEmail.split('@')[0],
+          reason: 'অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করা হয়েছে।'
+        }).catch(() => {});
       }
 
       setSuccess('আপনার পাসওয়ার্ড সফলভাবে পরিবর্তন ও আপডেট করা হয়েছে!');

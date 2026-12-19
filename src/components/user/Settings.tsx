@@ -53,6 +53,7 @@ import {
   clearRealImageCache, 
   clearRealAllCache 
 } from "../../utils/realStorageUtils";
+import { sendSecurityAlertEmail } from "../../services/emailService";
 
 export default function Settings() {
   const { user, userProfile, updateUserProfile, logout } = useAuth();
@@ -395,6 +396,14 @@ export default function Settings() {
       }
       if (auth.currentUser) {
         await updatePassword(auth.currentUser, newPassword);
+        const userEmail = (auth.currentUser.email || user?.email || "").trim().toLowerCase();
+        if (userEmail && !userEmail.endsWith("@puthiadiary.com") && !userEmail.endsWith("@ourputhia.com")) {
+          sendSecurityAlertEmail({
+            to: userEmail,
+            name: displayName || auth.currentUser.displayName || userEmail.split("@")[0],
+            reason: "অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করা হয়েছে।"
+          }).catch(() => {});
+        }
       }
       setShowPasswordModal(false);
       setCurrentPassword("");

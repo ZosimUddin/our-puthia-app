@@ -21,7 +21,38 @@ import { logAuditEvent } from "../utils/audit";
 import { AdminRole } from "../types/admin";
 import { cleanWardFromText } from "../utils/cleanWard";
 import { toast } from "sonner";
-import { sendWelcomeEmail, sendPasswordResetCustomEmail } from "../services/emailService";
+import {
+  sendWelcomeEmail,
+  sendPasswordResetCustomEmail,
+  sendVerificationEmail,
+  sendSecurityAlertEmail
+} from "../services/emailService";
+
+function isRealCitizenEmail(email?: string | null): boolean {
+  const lower = (email || "").trim().toLowerCase();
+  return Boolean(lower && lower.includes("@") && !lower.endsWith("@puthiadiary.com") && !lower.endsWith("@ourputhia.com"));
+}
+
+function markDeviceSeen(uid: string): void {
+  if (typeof localStorage === "undefined" || !uid) return;
+  try {
+    localStorage.setItem(`op_device_seen_${uid}`, new Date().toISOString());
+  } catch {}
+}
+
+function notifyUnseenDeviceLogin(uid: string, email?: string | null, name?: string | null): void {
+  if (!uid || !isRealCitizenEmail(email) || typeof localStorage === "undefined") return;
+  try {
+    const key = `op_device_seen_${uid}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, new Date().toISOString());
+    sendSecurityAlertEmail({
+      to: email!.trim().toLowerCase(),
+      name: name || email!.split("@")[0] || "ব্যবহারকারী",
+      reason: "একটি নতুন ব্রাউজার বা ডিভাইস থেকে আপনার অ্যাকাউন্টে লগইন করা হয়েছে।"
+    }).catch(() => {});
+  } catch {}
+}
 
 export interface UserProfile {
   uid: string;
@@ -220,6 +251,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
+        if (user.emailVerified && isRealCitizenEmail(user.email) && data.emailVerifyStatus !== 'verified') {
+          data.emailVerifyStatus = 'verified';
+          updatesToPersist.emailVerifyStatus = 'verified';
+          needsDbClean = true;
+        }
+
         if (needsDbClean) {
           try { updateDoc(userRef, updatesToPersist); } catch {}
           if (typeof localStorage !== 'undefined') {
@@ -244,6 +281,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Create initial profile if it doesn't exist
         const initialProfile: UserProfile = {
           uid: user.uid,
+          email: user.email || "",
           name: user.displayName || user.email?.split("@")[0] || "সম্মানিত নাগরিক",
           phone: derivedPhone || "",
           village: "",
@@ -259,13 +297,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: isMasterAdminEmail ? 'super_admin' : 'user',
           badges: ["সচেতন নাগরিক"], // Starter badge
           photoURL: user.photoURL || "",
+          emailVerifyStatus: user.emailVerified ? 'verified' : 'unverified',
           createdAt: new Date().toISOString(),
           accountVerifiedAwarded: true
         };
         try { 
           await setDoc(userRef, initialProfile); 
+          markDeviceSeen(user.uid);
           if (typeof sessionStorage !== 'undefined') {
             sessionStorage.setItem('just_registered', 'true');
+          }
+          if (
+            isRealCitizenEmail(user.email) &&
+            user.providerData?.some((p) => p.providerId === 'google.com')
+          ) {
+            sendWelcomeEmail({
+              to: user.email!,
+              name: initialProfile.name,
+              phone: initialProfile.phone,
+              stars: 20
+            }).catch(() => {});
           }
         } catch (profileError: any) {
           console.error("Profile creation failed:", profileError);
@@ -338,6 +389,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (result?.user) {
         console.log("Successfully authenticated via Google redirect:", result.user.email);
         await logAuditEvent("login", "users", result.user.uid, { method: "google_redirect" });
+        const createdAt = result.user.metadata?.creationTime ? new Date(result.user.metadata.creationTime).getTime() : 0;
+        const lastSignIn = result.user.metadata?.lastSignInTime ? new Date(result.user.metadata.lastSignInTime).getTime() : 0;
+        const isBrandNewUser = createdAt > 0 && lastSignIn > 0 && Math.abs(lastSignIn - createdAt) < 15000;
+        if (isBrandNewUser) {
+          markDeviceSeen(result.user.uid);
+        } else {
+          notifyUnseenDeviceLogin(result.user.uid, result.user.email, result.user.displayName);
+        }
       }
     }).catch((err) => {
       if (err?.code !== 'auth/popup-closed-by-user') {
@@ -388,6 +447,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // but on mobile, popups are often blocked or fail.
       const result = await signInWithPopup(auth, provider);
       await logAuditEvent("login", "users", result.user.uid, { method: "google" });
+      const createdAt = result.user.metadata?.creationTime ? new Date(result.user.metadata.creationTime).getTime() : 0;
+      const lastSignIn = result.user.metadata?.lastSignInTime ? new Date(result.user.metadata.lastSignInTime).getTime() : 0;
+      const isBrandNewUser = createdAt > 0 && lastSignIn > 0 && Math.abs(lastSignIn - createdAt) < 15000;
+      if (isBrandNewUser) {
+        markDeviceSeen(result.user.uid);
+      } else {
+        notifyUnseenDeviceLogin(result.user.uid, result.user.email, result.user.displayName);
+      }
     } catch (error: any) {
       if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') {
         console.log("User closed or cancelled Google sign-in popup.");
@@ -486,19 +553,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isBloodDonor,
         stars: 20, // 20 welcome stars!
         badges: isBloodDonor ? ["সচেতন নাগরিক", "রক্তবীর"] : ["সচেতন নাগরিক"],
+        emailVerifyStatus: isRealCitizenEmail(registrationEmail) ? 'pending' : 'unverified',
         createdAt: new Date().toISOString(),
         accountVerifiedAwarded: true
       };
 
       await setDoc(doc(db, "users", result.user.uid), initialProfile);
+      markDeviceSeen(result.user.uid);
       try { localStorage.setItem('auth_registered_phone', phone.trim()); } catch {}
       try { localStorage.setItem('auth_registered_location', locAddress); } catch {}
       try { localStorage.setItem('auth_registered_village', locVillage); } catch {}
       try { localStorage.setItem('auth_registered_union', locUnion); } catch {}
       setUserProfile(initialProfile);
 
-      // Trigger Welcome Email to new user
-      if (registrationEmail && !registrationEmail.endsWith("@puthiadiary.com")) {
+      // Trigger Welcome + Verification Emails via Resend for real email accounts
+      if (isRealCitizenEmail(registrationEmail)) {
         sendWelcomeEmail({
           to: registrationEmail,
           name: name.trim(),
@@ -506,6 +575,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           stars: 20
         }).catch((err) => {
           console.warn("Welcome email async trigger notice:", err);
+        });
+        sendVerificationEmail({
+          name: name.trim()
+        }).catch((err) => {
+          console.warn("Verification email async trigger notice:", err);
         });
       }
     } catch (error) {
@@ -619,6 +693,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               updateDoc(doc(db, "users", result.user.uid), { email: candidate });
             } catch {}
           }
+
+          notifyUnseenDeviceLogin(result.user.uid, result.user.email || candidate, result.user.displayName);
 
           authenticated = true;
           return;

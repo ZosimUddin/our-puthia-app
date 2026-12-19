@@ -26,10 +26,12 @@ import { createAuditTrail } from "./permissionPolicyEngine";
 export interface NewsItem {
   id: string;
   title: string;
+  subtitle?: string;
   category: string;
   content: string;
   summary?: string;
   image?: string;
+  imageCaption?: string;
   date: string;
   time: string;
   views: number;
@@ -38,6 +40,8 @@ export interface NewsItem {
   commentsCount: number;
   sharesCount: number;
   featured?: boolean;
+  isBreaking?: boolean;
+  readingTime?: string;
   status: 'published' | 'pending' | 'draft' | 'rejected';
   authorName: string;
   authorRole?: string;
@@ -48,6 +52,26 @@ export interface NewsItem {
   createdBy?: string;
   verified?: boolean;
 }
+
+export const normalizeNewsImage = (raw?: string): string => {
+  if (!raw || typeof raw !== 'string') return '';
+  const cleaned = raw.trim().replace(/^['"]+|['"]+$/g, '').trim();
+  if (!cleaned || cleaned === '/logo.svg' || cleaned === 'logo.svg') return '';
+  return cleaned;
+};
+
+export const estimateBengaliReadingTime = (content?: string): { minutes: number; label: string } => {
+  const plain = (content || '').replace(/<[^>]*>?/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!plain) return { minutes: 1, label: '১ মিনিট পাঠ' };
+  const words = plain.split(/\s+/).length;
+  const minutes = Math.max(1, Math.ceil(words / 180));
+  const bnDigits: Record<string, string> = {
+    '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪',
+    '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯'
+  };
+  const bnMin = String(minutes).replace(/[0-9]/g, (d) => bnDigits[d] || d);
+  return { minutes, label: `${bnMin} মিনিট পাঠ` };
+};
 
 export interface NewsComment {
   id: string;
@@ -273,10 +297,12 @@ export const onNewsSnapshot = (
           items.push({
             id: docSnap.id,
             title: data.title || "",
+            subtitle: data.subtitle || "",
             category: data.category || "অন্যান্য",
             content: data.content || "",
             summary: data.summary || "",
-            image: data.image || "",
+            image: normalizeNewsImage(data.image),
+            imageCaption: data.imageCaption || "",
             date: data.date || "আজ",
             time: data.time || "",
             views: Number(data.views) || 0,
@@ -285,6 +311,8 @@ export const onNewsSnapshot = (
             commentsCount: Number(data.commentsCount) || 0,
             sharesCount: Number(data.sharesCount) || 0,
             featured: Boolean(data.featured),
+            isBreaking: Boolean(data.isBreaking),
+            readingTime: data.readingTime || estimateBengaliReadingTime(data.content).label,
             status: data.status || "published",
             authorName: data.authorName || "আমাদের পুঠিয়া প্রতিনিধি",
             authorRole: data.authorRole || "স্টাফ রিপোর্টার",
@@ -351,10 +379,12 @@ export const onSingleNewsSnapshot = (
           callback({
             id: docSnap.id,
             title: data.title || "",
+            subtitle: data.subtitle || "",
             category: data.category || "অন্যান্য",
             content: data.content || "",
             summary: data.summary || "",
-            image: data.image || "",
+            image: normalizeNewsImage(data.image),
+            imageCaption: data.imageCaption || "",
             date: data.date || "",
             time: data.time || "",
             views: Number(data.views) || 0,
@@ -363,6 +393,8 @@ export const onSingleNewsSnapshot = (
             commentsCount: Number(data.commentsCount) || 0,
             sharesCount: Number(data.sharesCount) || 0,
             featured: Boolean(data.featured),
+            isBreaking: Boolean(data.isBreaking),
+            readingTime: data.readingTime || estimateBengaliReadingTime(data.content).label,
             status: "published",
             authorName: data.authorName || "আমাদের পুঠিয়া প্রতিনিধি",
             authorRole: data.authorRole || "স্টাফ রিপোর্টার",
@@ -558,10 +590,12 @@ export const createNews = async (
 
   const payload = {
     title: itemData.title?.trim() || "সংবাদ শিরোনাম",
+    subtitle: itemData.subtitle?.trim() || "",
     category: itemData.category || "উন্নয়ন",
     content: itemData.content?.trim() || "",
-    summary: itemData.summary?.trim() || itemData.content?.slice(0, 120) || "",
-    image: itemData.image || "'/logo.svg'",
+    summary: itemData.summary?.trim() || itemData.content?.replace(/<[^>]*>?/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140) || "",
+    image: normalizeNewsImage(itemData.image),
+    imageCaption: itemData.imageCaption?.trim() || "",
     date: itemData.date || bnDate,
     time: itemData.time || bnTime,
     views: 0,
@@ -570,11 +604,13 @@ export const createNews = async (
     commentsCount: 0,
     sharesCount: 0,
     featured: Boolean(itemData.featured),
+    isBreaking: Boolean(itemData.isBreaking),
+    readingTime: itemData.readingTime || estimateBengaliReadingTime(itemData.content).label,
     status: itemData.status || "published",
     authorName: itemData.authorName || user.name || "আমাদের পুঠিয়া প্রতিনিধি",
     authorRole: itemData.authorRole || "প্রতিনিধি",
     reporterLocation: itemData.reporterLocation || "পুঠিয়া, রাজশাহী",
-    tags: itemData.tags || [itemData.category || "সংবাদ", "পুঠিয়া"],
+    tags: Array.isArray(itemData.tags) && itemData.tags.length > 0 ? itemData.tags : [itemData.category || "সংবাদ", "পুঠিয়া"],
     authorId: user.uid,
     userId: user.uid,
     createdBy: user.uid,
@@ -780,7 +816,7 @@ export const convertCitizenReportToNews = async (
     category: "সামাজিক",
     content: report.reporterContent,
     summary: report.reporterContent.slice(0, 120),
-    image: report.imageUrl || "'/logo.svg'",
+    image: normalizeNewsImage(report.imageUrl),
     authorName: report.reporterName + " (নাগরিক সাংবাদিক)",
     authorRole: "নাগরিক প্রতিনিধি",
     reporterLocation: report.reporterLocation,

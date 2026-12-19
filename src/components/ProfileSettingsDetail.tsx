@@ -10,8 +10,9 @@ import {
   Eye, BarChart3, HelpCircle, Shield, ShieldCheck, Download, FileText, 
   Star, Languages, Briefcase, Trash2
 } from "lucide-react";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 import { collection, addDoc, doc, getDoc } from "firebase/firestore";
+import { sendVerificationEmail } from "../services/emailService";
 
 export default function ProfileSettingsDetail() {
   const { user, userProfile, updateUserProfile, addStars, resetPassword } = useAuth();
@@ -43,6 +44,9 @@ export default function ProfileSettingsDetail() {
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [sendingVerifyEmail, setSendingVerifyEmail] = useState(false);
+  const [refreshingVerifyStatus, setRefreshingVerifyStatus] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // --- Sub-section 3: Privacy States ---
   const [privacyPublic, setPrivacyPublic] = useState(true);
@@ -761,35 +765,148 @@ export default function ProfileSettingsDetail() {
                 </div>
 
                 {/* 2. Email Verification Status */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-800">
-                  <div className="flex items-start gap-3">
-                    <span className="p-2.5 bg-teal-100 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 rounded-xl">
-                      <Mail className="w-5 h-5" />
-                    </span>
-                    <div>
-                      <h4 className="text-sm font-extrabold text-gray-800 dark:text-white">ইমেইল ভেরিফিকেশন</h4>
-                      <p className="text-[11px] text-gray-400 mt-0.5">mdzosimuddin47@gmail.com - এ একটি ভেরিফিকেশন পাঠানো হয়েছে।</p>
+                {(() => {
+                  const accountEmail = (auth.currentUser?.email || user?.email || userProfile.email || "").trim();
+                  const isSyntheticEmail =
+                    !accountEmail ||
+                    accountEmail.endsWith("@puthiadiary.com") ||
+                    accountEmail.endsWith("@ourputhia.com");
+                  const isVerifiedEmail = emailVerifyStatus === "verified" || Boolean(user?.emailVerified);
+
+                  const handleSendVerifyEmail = async () => {
+                    setVerifyFeedback(null);
+                    setSendingVerifyEmail(true);
+                    try {
+                      const res = await sendVerificationEmail({ name: userProfile.name });
+                      if (res.alreadyVerified) {
+                        setEmailVerifyStatus("verified");
+                        await updateUserProfile({ emailVerifyStatus: "verified" });
+                        setVerifyFeedback({ ok: true, msg: "আপনার ইমেইল ইতিমধ্যেই ভেরিফাই করা আছে!" });
+                      } else if (res.skippedDisabled) {
+                        setVerifyFeedback({ ok: false, msg: "ইমেইল ভেরিফিকেশন সার্ভিস বর্তমানে সাময়িকভাবে বন্ধ রয়েছে।" });
+                      } else if (res.ok && res.sent) {
+                        setEmailVerifyStatus("pending");
+                        await updateUserProfile({ emailVerifyStatus: "pending" }).catch(() => {});
+                        setVerifyFeedback({
+                          ok: true,
+                          msg: `${accountEmail} ঠিকানায় ভেরিফিকেশন লিংক পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার দেখে লিংকে ক্লিক করুন।`
+                        });
+                      } else {
+                        setVerifyFeedback({
+                          ok: false,
+                          msg: res.error || res.providerError || "ভেরিফিকেশন ইমেইল পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+                        });
+                      }
+                    } catch {
+                      setVerifyFeedback({ ok: false, msg: "ভেরিফিকেশন ইমেইল পাঠাতে সমস্যা হয়েছে।" });
+                    } finally {
+                      setSendingVerifyEmail(false);
+                    }
+                  };
+
+                  const handleCheckVerifyStatus = async () => {
+                    setVerifyFeedback(null);
+                    setRefreshingVerifyStatus(true);
+                    try {
+                      if (auth.currentUser) {
+                        await auth.currentUser.reload();
+                      }
+                      if (auth.currentUser?.emailVerified) {
+                        const wasAlreadyVerified = userProfile.emailVerifyStatus === "verified";
+                        setEmailVerifyStatus("verified");
+                        await updateUserProfile({ emailVerifyStatus: "verified" });
+                        if (!wasAlreadyVerified) {
+                          await addStars(5);
+                          setVerifyFeedback({
+                            ok: true,
+                            msg: "আপনার ইমেইল সফলভাবে ভেরিফাই হয়েছে! ৫ সিভিক স্টার বোনাস যুক্ত হয়েছে।"
+                          });
+                        } else {
+                          setVerifyFeedback({ ok: true, msg: "আপনার ইমেইল ভেরিফাইড হিসেবে নিশ্চিত হয়েছে।" });
+                        }
+                      } else {
+                        setVerifyFeedback({
+                          ok: false,
+                          msg: "ইমেইল এখনো যাচাই সম্পন্ন হয়নি। আপনার ইনবক্সের ভেরিফিকেশন লিংকে ক্লিক করে আবার রিফ্রেশ দিন।"
+                        });
+                      }
+                    } catch {
+                      setVerifyFeedback({ ok: false, msg: "স্ট্যাটাস যাচাই করতে সমস্যা হয়েছে।" });
+                    } finally {
+                      setRefreshingVerifyStatus(false);
+                    }
+                  };
+
+                  return (
+                    <div className="p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-800 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                          <span className="p-2.5 bg-teal-100 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 rounded-xl">
+                            <Mail className="w-5 h-5" />
+                          </span>
+                          <div>
+                            <h4 className="text-sm font-extrabold text-gray-800 dark:text-white">ইমেইল ভেরিফিকেশন</h4>
+                            <p className="text-[11px] text-gray-500 dark:text-zinc-400 mt-0.5">
+                              {isSyntheticEmail
+                                ? "মোবাইল নম্বর ভিত্তিক অ্যাকাউন্টে ইমেইল ভেরিফিকেশন প্রযোজ্য নয়।"
+                                : isVerifiedEmail
+                                ? `${accountEmail} — সফলভাবে যাচাইকৃত।`
+                                : emailVerifyStatus === "pending"
+                                ? `${accountEmail} ঠিকানায় ভেরিফিকেশন লিংক পাঠানো হয়েছে।`
+                                : `${accountEmail} — এখনো ভেরিফাই করা হয়নি।`}
+                            </p>
+                          </div>
+                        </div>
+
+                        {!isSyntheticEmail && (
+                          <div className="shrink-0 flex flex-wrap items-center gap-2">
+                            {isVerifiedEmail ? (
+                              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/20 px-3 py-1.5 rounded-full flex items-center gap-1 border border-emerald-100 dark:border-emerald-900/40">
+                                <CheckCircle className="w-4 h-4" /> ভেরিফাইড
+                              </span>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={sendingVerifyEmail || refreshingVerifyStatus}
+                                  onClick={handleSendVerifyEmail}
+                                  className="py-2 px-4 min-h-[44px] sm:min-h-[36px] bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold rounded-xl transition shadow cursor-pointer"
+                                >
+                                  {sendingVerifyEmail
+                                    ? "পাঠানো হচ্ছে..."
+                                    : emailVerifyStatus === "pending"
+                                    ? "পুনরায় লিংক পাঠান"
+                                    : "ভেরিফিকেশন ইমেইল পাঠান"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={sendingVerifyEmail || refreshingVerifyStatus}
+                                  onClick={handleCheckVerifyStatus}
+                                  className="py-2 px-3 min-h-[44px] sm:min-h-[36px] bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-200 hover:bg-gray-100 disabled:opacity-60 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1"
+                                >
+                                  <RefreshCcw className={`w-3.5 h-3.5 ${refreshingVerifyStatus ? "animate-spin" : ""}`} />
+                                  <span>স্ট্যাটাস দেখুন</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {verifyFeedback && (
+                        <div
+                          className={`p-3 rounded-xl text-xs font-bold border ${
+                            verifyFeedback.ok
+                              ? "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-900 dark:text-emerald-300"
+                              : "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/30 dark:border-rose-900 dark:text-rose-300"
+                          }`}
+                        >
+                          {verifyFeedback.msg}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <div className="shrink-0 flex items-center gap-1.5">
-                    {emailVerifyStatus === "verified" ? (
-                      <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/20 px-3 py-1.5 rounded-full flex items-center gap-1 border border-emerald-100 dark:border-emerald-900/40">
-                        <CheckCircle className="w-4 h-4" /> ভেরিফাইড
-                      </span>
-                    ) : (
-                      <button 
-                        onClick={() => {
-                          setEmailVerifyStatus("verified");
-                          addStars(5);
-                          alert("আপনার ইমেইলটি সফলভাবে ভেরিফাই করা হয়েছে! ৫ সিভিক ইস্টার বোনাস যুক্ত হয়েছে।");
-                        }}
-                        className="py-1.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition shadow cursor-pointer"
-                      >
-                        লিংক যাচাই করুন
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  );
+                })()}
 
                 {/* 3. NID / Birth Cert Status form */}
                 <div className="p-4 rounded-2xl bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-800 space-y-4">

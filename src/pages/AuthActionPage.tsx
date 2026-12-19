@@ -17,7 +17,8 @@ import {
   MailCheck,
   ShieldCheck,
 } from 'lucide-react';
-import { auth } from '../firebase';
+import { auth, db } from '../firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { getFriendlyAuthErrorMessage } from '../utils/authMessages';
 import SEO from '../components/SEO';
 // @ts-ignore
@@ -110,6 +111,18 @@ const AuthActionPage: React.FC = () => {
         } else if (mode === 'verifyEmail' || mode === 'verifyAndChangeEmail') {
           const info = await checkActionCode(auth, oobCode).catch(() => null);
           await applyActionCode(auth, oobCode);
+          if (auth.currentUser) {
+            await auth.currentUser.reload().catch(() => {});
+            try {
+              const verifiedEmail = info?.data?.email || auth.currentUser.email;
+              await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+                emailVerifyStatus: 'verified',
+                ...(verifiedEmail ? { email: verifiedEmail } : {}),
+              });
+            } catch (syncErr) {
+              console.warn('Could not sync emailVerifyStatus:', syncErr);
+            }
+          }
           if (!isMounted) return;
           if (info?.data?.email) {
             setAccountEmail(info.data.email);
@@ -416,7 +429,7 @@ const AuthActionPage: React.FC = () => {
                 onClick={() => navigate(safeContinuePath || '/login')}
                 className="w-full min-h-[48px] py-3 px-5 bg-[#009664] hover:bg-[#007a55] text-white rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <span>লগইন পেজে যান</span>
+                <span>{safeContinuePath.startsWith('/profile') ? 'প্রোফাইলে ফিরে যান' : 'লগইন পেজে যান'}</span>
               </button>
             </div>
           )}

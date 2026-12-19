@@ -2,10 +2,10 @@ import React, { useState, useEffect } from "react";
 import { 
   Droplets, UserPlus, Trash2, Edit, Users, HeartHandshake, CheckCircle2, 
   XCircle, ShieldCheck, ShieldAlert, Phone, MapPin, Calendar, Search, 
-  Filter, AlertTriangle, Plus, Clock, Award, Check, X, RefreshCw, MessageSquare
+  Filter, AlertTriangle, Plus, Clock, Award, Check, X, RefreshCw, MessageSquare, Mail, Loader2
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 import { 
   collection, query, orderBy, onSnapshot, addDoc, updateDoc, 
   deleteDoc, doc, serverTimestamp, setDoc 
@@ -249,6 +249,8 @@ export default function BloodDonorManagement() {
   const [reqTime, setReqTime] = useState("12:00");
   const [reqUrgency, setReqUrgency] = useState<"critical" | "urgent" | "normal">("critical");
   const [reqDisease, setReqDisease] = useState("");
+  const [reqSendEmailAlert, setReqSendEmailAlert] = useState<boolean>(true);
+  const [sendingAlertRequestId, setSendingAlertRequestId] = useState<string | null>(null);
 
   const showNotification = (msg: string, isError = false) => {
     if (isError) {
@@ -462,6 +464,80 @@ export default function BloodDonorManagement() {
     }
   };
 
+  // Dispatch Urgent Blood Alert Emails to matching donors via Resend API
+  const dispatchBloodEmailAlert = async (alertPayload: {
+    requestId?: string;
+    bloodGroup: string;
+    patientName: string;
+    units: string;
+    hospital: string;
+    neededTime: string;
+    contactName: string;
+    contactPhone: string;
+    reason?: string;
+    urgency?: string;
+    isEmergency?: boolean;
+  }) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error("অ্যাডমিন সেশন যাচাই করা যায়নি। পুনরায় লগইন করুন।");
+    }
+    const idToken = await currentUser.getIdToken();
+    const res = await fetch("/api/send-blood-alert", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(alertPayload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.error || data?.providerError || "ইমেইল অ্যালার্ট পাঠানো সম্ভব হয়নি।");
+    }
+    return data as {
+      ok: boolean;
+      sentCount?: number;
+      matchedRecipients?: number;
+      deduped?: boolean;
+      skippedDisabled?: boolean;
+    };
+  };
+
+  const handleSendBloodEmailAlert = async (req: BloodRequest) => {
+    if (sendingAlertRequestId) return;
+    setSendingAlertRequestId(req.id);
+    try {
+      const result = await dispatchBloodEmailAlert({
+        requestId: req.id,
+        bloodGroup: req.bloodGroup,
+        patientName: req.patientName,
+        units: `${req.unitsNeeded || 1} ব্যাগ`,
+        hospital: req.area ? `${req.hospital} (${req.area})` : req.hospital,
+        neededTime: req.requiredTime ? `${req.requiredDate} (${req.requiredTime})` : req.requiredDate,
+        contactName: req.contactPerson || req.patientName,
+        contactPhone: req.phone,
+        reason: req.diseaseDetails || "",
+        urgency: req.urgency,
+        isEmergency: req.urgency === "critical" || req.urgency === "urgent",
+      });
+      if (result.skippedDisabled) {
+        showNotification("অ্যাডমিন ইমেইল সেটিংস থেকে রক্তদান অ্যালার্ট বর্তমানে বন্ধ রয়েছে।", true);
+      } else if (result.deduped) {
+        showNotification("এই আবেদনের জন্য ইতিমধ্যে রক্তদাতাদের ইমেইল অ্যালার্ট পাঠানো হয়েছে।");
+      } else if ((result.sentCount || 0) > 0) {
+        showNotification(`${req.bloodGroup} গ্রুপের ${result.sentCount} জন নিবন্ধিত রক্তদাতাকে জরুরি ইমেইল অ্যালার্ট পাঠানো হয়েছে!`);
+      } else {
+        showNotification(`${req.bloodGroup} গ্রুপের ইমেইলযুক্ত কোনো সক্রিয় রক্তদাতা বর্তমানে পাওয়া যায়নি।`, true);
+      }
+    } catch (err: any) {
+      console.error("Send blood alert error:", err);
+      showNotification(err?.message || "ইমেইল অ্যালার্ট পাঠাতে সমস্যা হয়েছে।", true);
+    } finally {
+      setSendingAlertRequestId(null);
+    }
+  };
+
   // Save Emergency Blood Request
   const handleSaveRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -488,14 +564,40 @@ export default function BloodDonorManagement() {
     };
 
     try {
-      await addDoc(collection(db, "blood_requests"), payload);
-      showNotification("জরুরি রক্তের আবেদন সফলভাবে পোস্ট করা হয়েছে!");
+      const createdRef = await addDoc(collection(db, "blood_requests"), payload);
+      let emailSent = 0;
+      if (reqSendEmailAlert) {
+        try {
+          const alertResult = await dispatchBloodEmailAlert({
+            requestId: createdRef.id,
+            bloodGroup: reqBloodGroup,
+            patientName: payload.patientName,
+            units: `${payload.unitsNeeded} ব্যাগ`,
+            hospital: payload.area ? `${payload.hospital} (${payload.area})` : payload.hospital,
+            neededTime: payload.requiredTime ? `${payload.requiredDate} (${payload.requiredTime})` : payload.requiredDate,
+            contactName: payload.contactPerson,
+            contactPhone: payload.phone,
+            reason: payload.diseaseDetails,
+            urgency: payload.urgency,
+            isEmergency: payload.urgency === "critical" || payload.urgency === "urgent",
+          });
+          emailSent = Number(alertResult?.sentCount) || 0;
+        } catch (alertErr) {
+          console.warn("Admin blood alert dispatch warning:", alertErr);
+        }
+      }
+      if (emailSent > 0) {
+        showNotification(`জরুরি রক্তের আবেদন পোস্ট হয়েছে ও ${emailSent} জন ${reqBloodGroup} রক্তদাতাকে ইমেইল পাঠানো হয়েছে!`);
+      } else {
+        showNotification("জরুরি রক্তের আবেদন সফলভাবে পোস্ট করা হয়েছে!");
+      }
       setShowRequestModal(false);
       // Reset Request Form
       setReqPatientName("");
       setReqContactPerson("");
       setReqPhone("");
       setReqDisease("");
+      setReqSendEmailAlert(true);
     } catch (err) {
       console.error("Save request error:", err);
       showNotification("আবেদন পোস্ট করতে সমস্যা হয়েছে।", true);
@@ -971,7 +1073,22 @@ export default function BloodDonorManagement() {
                     {req.status === "fulfilled" ? "✓ রক্ত প্রাপ্ত হয়েছে" : req.status === "approved" ? "অনুমোদিত" : req.status === "cancelled" ? "বাতিলকৃত" : "পেন্ডিং অনুমোদন"}
                   </span>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {req.status !== "fulfilled" && req.status !== "cancelled" && (
+                      <button
+                        onClick={() => handleSendBloodEmailAlert(req)}
+                        disabled={sendingAlertRequestId === req.id}
+                        className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-[12px] transition-all flex items-center gap-1.5 disabled:opacity-60"
+                        title="এই গ্রুপের নিবন্ধিত রক্তদাতাদের কাছে জরুরি ইমেইল পাঠান"
+                      >
+                        {sendingAlertRequestId === req.id ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <Mail size={13} />
+                        )}
+                        <span>ইমেইল অ্যালার্ট</span>
+                      </button>
+                    )}
                     {req.status === "pending" && (
                       <button
                         onClick={() => handleUpdateRequestStatus(req.id, "approved")}
@@ -1413,6 +1530,24 @@ export default function BloodDonorManagement() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-[12px] p-2.5 font-medium focus:outline-none"
                 />
               </div>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-[14px] bg-rose-50 border border-rose-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={reqSendEmailAlert}
+                  onChange={e => setReqSendEmailAlert(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-rose-600 rounded"
+                />
+                <div>
+                  <span className="font-black text-rose-900 flex items-center gap-1.5">
+                    <Mail size={13} className="text-rose-600" />
+                    <span>{reqBloodGroup} গ্রুপের নিবন্ধিত রক্তদাতাদের তাৎক্ষণিক ইমেইল অ্যালার্ট পাঠান</span>
+                  </span>
+                  <p className="text-[11px] text-rose-800/80 mt-0.5 font-medium">
+                    সক্রিয় থাকলে এই গ্রুপের ইমেইলযুক্ত রক্তদাতাদের ইনবক্সে স্বয়ংক্রিয়ভাবে জরুরি অ্যালার্ট চলে যাবে।
+                  </p>
+                </div>
+              </label>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button

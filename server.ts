@@ -7,6 +7,8 @@ import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import ogPreviewHandler from "./api/og-preview.ts";
 import sendPasswordResetHandler from "./api/send-password-reset.ts";
+import sendBloodAlertHandler from "./api/send-blood-alert.ts";
+import sendEmailHandler from "./api/send-email.ts";
 import { getFirebaseAdminStatus } from "./server/firebaseAdmin.ts";
 import {
   handleNotificationDispatch,
@@ -1150,6 +1152,14 @@ ${contextString}`;
 
   app.all("/api/send-password-reset", async (req, res) => {
     await sendPasswordResetHandler(req, res);
+  });
+
+  app.all("/api/send-blood-alert", async (req, res) => {
+    await sendBloodAlertHandler(req, res);
+  });
+
+  app.all("/api/send-email", async (req, res) => {
+    await sendEmailHandler(req, res);
   });
 
   // Vite Integration (non-blocking startup so port 3000 binds immediately for health checks)
