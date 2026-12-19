@@ -49,7 +49,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
         <div className="flex-1 relative bg-slate-100 overflow-hidden">
           
           {/* Map Background Visual */}
-          <img 
+          <img loading="lazy" decoding="async" 
             src="'/logo.svg'" 
             alt="Puthia Map" 
             referrerPolicy="no-referrer"

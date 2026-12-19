@@ -579,7 +579,7 @@ export const GetVerifiedPage: React.FC = () => {
             >
               {nidFront ? (
                 <>
-                  <img src={nidFront} alt="NID Front" className="absolute inset-0 w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={nidFront} alt="NID Front" className="absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
                     <Check size={12} strokeWidth={3} />
                   </div>
@@ -600,7 +600,7 @@ export const GetVerifiedPage: React.FC = () => {
             >
               {nidBack ? (
                 <>
-                  <img src={nidBack} alt="NID Back" className="absolute inset-0 w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={nidBack} alt="NID Back" className="absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
                     <Check size={12} strokeWidth={3} />
                   </div>
@@ -621,7 +621,7 @@ export const GetVerifiedPage: React.FC = () => {
             >
               {selfie ? (
                 <>
-                  <img src={selfie} alt="Selfie" className="absolute inset-0 w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={selfie} alt="Selfie" className="absolute inset-0 w-full h-full object-cover" />
                   <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
                     <Check size={12} strokeWidth={3} />
                   </div>

@@ -99,7 +99,7 @@ const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
 
       {/* Image Area */}
       <div className="aspect-[4/3] relative overflow-hidden shrink-0">
-        <img 
+        <img loading="lazy" decoding="async" 
           src={(item.images && item.images[0]) || "'/logo.svg'"} 
           alt={item.title} 
           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 

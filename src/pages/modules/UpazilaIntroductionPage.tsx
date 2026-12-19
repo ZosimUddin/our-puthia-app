@@ -360,7 +360,7 @@ const UpazilaIntroductionPage: React.FC = () => {
             </h3>
             <div className="h-64 bg-gray-200 rounded-2xl overflow-hidden relative group">
                 {/* Mock map image for now */}
-                <img src="'/logo.svg'" alt="Map" className="w-full h-full object-cover opacity-80" />
+                <img loading="lazy" decoding="async" src="'/logo.svg'" alt="Map" className="w-full h-full object-cover opacity-80" />
                 <div className="absolute inset-0 bg-black/20 flex flex-col items-center justify-center text-white backdrop-blur-[2px]">
                      <MapPin size={48} className="text-emerald-400 drop-shadow-lg mb-2" />
                      <button className="bg-white text-emerald-900 px-6 py-2 rounded-full font-bold text-sm shadow-xl flex items-center gap-2 hover:bg-emerald-50 transition-colors">
@@ -385,7 +385,7 @@ const UpazilaIntroductionPage: React.FC = () => {
                 ].map((site, i) => (
                     <div key={i} className="bg-white rounded-3xl overflow-hidden shadow-sm border border-emerald-100 group">
                         <div className="h-40 overflow-hidden relative">
-                            <img src={site.img} alt={site.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                            <img loading="lazy" decoding="async" src={site.img} alt={site.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
                                 <h4 className="text-lg font-black text-white">{site.name}</h4>
                             </div>
@@ -470,7 +470,7 @@ const UpazilaIntroductionPage: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2">
                     {[1,2,3,4,5,6].map(i => (
                         <div key={i} className="aspect-square bg-emerald-800 rounded-xl overflow-hidden">
-                            <img src={'/logo.svg' } className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" alt="Gallery"/>
+                            <img loading="lazy" decoding="async" src={'/logo.svg' } className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" alt="Gallery"/>
                         </div>
                     ))}
                 </div>
@@ -482,7 +482,7 @@ const UpazilaIntroductionPage: React.FC = () => {
                     ভিডিও ডকুমেন্টারি
                 </h3>
                 <div className="aspect-video bg-gray-900 rounded-2xl flex items-center justify-center relative overflow-hidden group">
-                    <img src="'/logo.svg'" alt="Video cover" className="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" />
+                    <img loading="lazy" decoding="async" src="'/logo.svg'" alt="Video cover" className="w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700" />
                     <div className="absolute w-14 h-14 bg-red-600 rounded-full flex items-center justify-center text-white shadow-xl shadow-red-600/30 cursor-pointer hover:bg-red-700 transition-colors">
                         <svg className="w-6 h-6 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                     </div>

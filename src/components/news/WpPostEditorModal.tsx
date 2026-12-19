@@ -252,7 +252,7 @@ export const WpPostEditorModal: React.FC<WpPostEditorModalProps> = ({
               {subtitle && <p className="text-base text-stone-600">{subtitle}</p>}
               {cleanImgPreview && (
                 <figure className="space-y-2">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={cleanImgPreview}
                     alt={title || 'প্রিভিউ ছবি'}
                     className="w-full max-h-[420px] object-cover rounded-2xl border border-stone-200"
@@ -445,7 +445,7 @@ export const WpPostEditorModal: React.FC<WpPostEditorModalProps> = ({
                 {cleanImgPreview ? (
                   <div className="space-y-2.5">
                     <div className="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={cleanImgPreview}
                         alt="ফিচার্ড ছবি প্রিভিউ"
                         className="w-full aspect-video object-cover block"

@@ -1403,7 +1403,7 @@ const PublicProfilePage: React.FC = () => {
           </button>
 
           {targetUserProfile.coverURL ? (
-            <img 
+            <img loading="lazy" decoding="async" 
               src={targetUserProfile.coverURL} 
               alt="Cover Banner" 
               className="w-full h-full object-cover" 
@@ -1438,7 +1438,7 @@ const PublicProfilePage: React.FC = () => {
               <div className="p-[2.5px] sm:p-[3px] bg-white rounded-full">
                 <div className="w-22 h-22 sm:w-26 sm:h-26 rounded-full overflow-hidden bg-gradient-to-br from-emerald-700 to-teal-800 flex items-center justify-center text-white relative shadow-inner">
                   {hasRealProfilePhoto ? (
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={targetUserProfile.photoURL} 
                       alt={targetUserProfile.name} 
                       className="w-full h-full object-cover" 
@@ -1721,7 +1721,7 @@ const PublicProfilePage: React.FC = () => {
                               <div className="p-[1.5px] bg-white rounded-full">
                                 <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-emerald-700 text-white">
                                   {Boolean(targetUserProfile?.photoURL || post.authorPhotoUrl) ? (
-                                    <img 
+                                    <img loading="lazy" decoding="async" 
                                       src={targetUserProfile?.photoURL || post.authorPhotoUrl}
                                       alt={post.author}
                                       className="w-full h-full object-cover"
@@ -2609,7 +2609,7 @@ const PublicProfilePage: React.FC = () => {
                             {/* Avatar */}
                             <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-2xs mb-2 group-hover:scale-105 transition-transform duration-200">
                               {friendPhoto ? (
-                                <img
+                                <img loading="lazy" decoding="async"
                                   src={friendPhoto}
                                   alt={friendName}
                                   className="w-full h-full object-cover"
@@ -2695,7 +2695,7 @@ const PublicProfilePage: React.FC = () => {
                       className="aspect-[9/16] rounded-2xl overflow-hidden relative bg-slate-900 shadow-sm cursor-pointer group hover:shadow-md transition"
                     >
                       {reel.thumbnailUrl ? (
-                        <img src={reel.thumbnailUrl} alt={reel.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                        <img loading="lazy" decoding="async" src={reel.thumbnailUrl} alt={reel.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                       ) : (
                         <div className="w-full h-full bg-slate-800 flex items-center justify-center text-slate-600">
                           <Video size={32} />
@@ -2730,7 +2730,7 @@ const PublicProfilePage: React.FC = () => {
                       key={index}
                       className="aspect-square bg-slate-100 rounded-xl overflow-hidden border border-slate-200/60 cursor-pointer shadow-2xs hover:shadow-xs hover:scale-102 transition"
                     >
-                      <img src={photo} alt={`User uploaded ${index}`} className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={photo} alt={`User uploaded ${index}`} className="w-full h-full object-cover" />
                     </div>
                   ))}
                 </div>
@@ -3300,7 +3300,7 @@ const PublicProfilePage: React.FC = () => {
                         >
                           <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-slate-100 border border-slate-200">
                             {uItem.photoURL ? (
-                              <img src={uItem.photoURL} alt={uItem.name} className="w-full h-full object-cover" />
+                              <img loading="lazy" decoding="async" src={uItem.photoURL} alt={uItem.name} className="w-full h-full object-cover" />
                             ) : (
                               <div className="w-full h-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-black">
                                 {(uItem.name || 'ন')[0]}
@@ -3402,7 +3402,7 @@ const PublicProfilePage: React.FC = () => {
             <div className="flex items-center gap-3.5 border-b border-slate-100 pb-3.5">
               <div className="w-12 h-12 rounded-full overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
                 {targetUserProfile.photoURL ? (
-                  <img src={targetUserProfile.photoURL} alt={targetUserProfile.name} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={targetUserProfile.photoURL} alt={targetUserProfile.name} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full bg-[#059669] text-white font-black flex items-center justify-center text-lg">
                     {(targetUserProfile.name || 'U')[0]}

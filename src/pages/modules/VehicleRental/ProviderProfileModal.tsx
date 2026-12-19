@@ -62,7 +62,7 @@ export const ProviderProfileModal: React.FC<ProviderProfileModalProps> = ({
             
             {/* Top Profile Card */}
             <div className="bg-emerald-50/70 border border-emerald-100 p-4 rounded-2xl flex items-start gap-3.5">
-              <img
+              <img loading="lazy" decoding="async"
                 src={provider?.profileImage || '/logo.svg'}
                 alt={provider?.businessName}
                 className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0"
@@ -152,7 +152,7 @@ export const ProviderProfileModal: React.FC<ProviderProfileModalProps> = ({
                     className="p-3 bg-white rounded-2xl border border-slate-200 hover:border-[#006a4e] flex items-center justify-between cursor-pointer transition shadow-xs"
                   >
                     <div className="flex items-center gap-3">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={v.imageUrl}
                         alt={v.name}
                         className="w-12 h-12 rounded-xl object-cover"

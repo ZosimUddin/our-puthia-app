@@ -251,7 +251,7 @@ const BusinessDashboard: React.FC = () => {
                   <div className="flex items-center gap-5">
                     <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-100 overflow-hidden flex items-center justify-center">
                       {business.logoUrl ? (
-                        <img src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" />
                       ) : (
                         <Store className="text-slate-200" size={32} />
                       )}

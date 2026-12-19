@@ -591,7 +591,7 @@ export const ServiceDetailTemplate: React.FC<ServiceDetailTemplateProps> = ({
               >
                 {imageUrl ? (
                   <>
-                    <img src={imageUrl} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                    <img loading="lazy" decoding="async" src={imageUrl} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                     <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs">
                       <Camera size={18} />
                     </div>
@@ -799,7 +799,7 @@ export const ServiceDetailTemplate: React.FC<ServiceDetailTemplateProps> = ({
                     onClick={() => setPreviewImage(pUrl)}
                     className="h-20 sm:h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 cursor-pointer group relative"
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={pUrl}
                       alt={`Gallery ${idx + 1}`}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
@@ -883,7 +883,7 @@ export const ServiceDetailTemplate: React.FC<ServiceDetailTemplateProps> = ({
             >
               <X size={20} />
             </button>
-            <img src={previewImage} alt="Preview" className="w-full h-auto max-h-[80vh] object-contain rounded-2xl" />
+            <img loading="lazy" decoding="async" src={previewImage} alt="Preview" className="w-full h-auto max-h-[80vh] object-contain rounded-2xl" />
           </div>
         </div>
       )}

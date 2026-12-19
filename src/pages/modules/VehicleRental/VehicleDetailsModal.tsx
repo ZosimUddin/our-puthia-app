@@ -121,7 +121,7 @@ export const VehicleDetailsModal: React.FC<VehicleDetailsModalProps> = ({
             {/* Gallery Image Box */}
             <div className="space-y-2">
               <div className="w-full h-52 sm:h-64 rounded-2xl bg-slate-100 overflow-hidden relative shadow-inner">
-                <img
+                <img loading="lazy" decoding="async"
                   src={images[activeImageIndex]}
                   alt={vehicle.name}
                   referrerPolicy="no-referrer"
@@ -151,7 +151,7 @@ export const VehicleDetailsModal: React.FC<VehicleDetailsModalProps> = ({
                         activeImageIndex === idx ? 'border-[#006a4e] scale-105' : 'border-transparent opacity-60'
                       }`}
                     >
-                      <img src={img} alt="Thumb" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={img} alt="Thumb" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -217,7 +217,7 @@ export const VehicleDetailsModal: React.FC<VehicleDetailsModalProps> = ({
                   className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs flex items-center justify-between cursor-pointer hover:border-emerald-200 transition"
                 >
                   <div className="flex items-center gap-3">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={vehicle.provider?.profileImage || '/logo.svg'}
                       alt="Provider"
                       className="w-11 h-11 rounded-full object-cover border border-emerald-100"

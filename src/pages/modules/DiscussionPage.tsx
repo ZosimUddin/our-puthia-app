@@ -1120,7 +1120,7 @@ export default function DiscussionPage() {
                         <div className="p-[1.5px] bg-white rounded-full">
                           <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-emerald-700 text-white font-bold">
                             {hasRealPhoto ? (
-                              <img 
+                              <img loading="lazy" decoding="async" 
                                 src={rawAuthorPhoto} 
                                 alt={authorName}
                                 className="w-full h-full object-cover" 
@@ -1355,7 +1355,7 @@ export default function DiscussionPage() {
                       <div className="flex items-center gap-2 mb-2">
                         <div className="w-7.5 h-7.5 rounded-full bg-slate-100 overflow-hidden shrink-0 border border-slate-200/80 flex items-center justify-center">
                           {post.sharedPostAuthorPhotoUrl && !post.sharedPostAuthorPhotoUrl.includes('dicebear') && !post.sharedPostAuthorPhotoUrl.includes('avataaars') && !post.sharedPostAuthorPhotoUrl.includes('unsplash') ? (
-                            <img 
+                            <img loading="lazy" decoding="async" 
                               src={post.sharedPostAuthorPhotoUrl} 
                               alt={post.sharedPostAuthor}
                               className="w-full h-full object-cover"
@@ -1787,7 +1787,7 @@ export default function DiscussionPage() {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2.5">
                   {(userProfile?.photoURL || user?.photoURL) ? (
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={userProfile?.photoURL || user?.photoURL}
                       alt="User"
                       className="w-10 h-10 rounded-full object-cover border border-slate-200"

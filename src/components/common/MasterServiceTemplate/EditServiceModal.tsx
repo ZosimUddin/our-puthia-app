@@ -261,7 +261,7 @@ export const EditServiceModal: React.FC<EditServiceModalProps> = ({
 
               {selectedImage ? (
                 <div className="relative w-full h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 group">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={selectedImage}
                     alt="Preview"
                     className="w-full h-full object-cover"

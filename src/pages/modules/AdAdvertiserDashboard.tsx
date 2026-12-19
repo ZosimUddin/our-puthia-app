@@ -496,7 +496,7 @@ const AdAdvertiserDashboard: React.FC = () => {
                           <tr key={camp.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                             <td className="py-5">
                               <div className="flex items-center gap-4">
-                                <img 
+                                <img loading="lazy" decoding="async" 
                                   src={camp.imageUrl} 
                                   alt={camp.campaignName} 
                                   className="w-16 h-10 object-cover rounded-lg border border-slate-200"
@@ -852,7 +852,7 @@ const AdAdvertiserDashboard: React.FC = () => {
                     <div className="space-y-2">
                       <span className="text-[9px] font-bold text-slate-400">শীর্ষ ব্যানার (Top Banner) স্লট:</span>
                       <div className="w-full h-24 rounded-xl overflow-hidden relative border border-slate-100 shadow-sm group cursor-pointer">
-                        <img src={previewCampaign.imageUrl} alt="" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={previewCampaign.imageUrl} alt="" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/70 to-transparent flex flex-col justify-center px-6">
                           <span className="text-[8px] bg-emerald-500 text-slate-900 font-black px-1.5 py-0.5 rounded uppercase self-start mb-1">Sponsored Slot</span>
                           <h4 className="text-xs font-black text-white">{previewCampaign.campaignName}</h4>
@@ -866,7 +866,7 @@ const AdAdvertiserDashboard: React.FC = () => {
                     <div className="space-y-2">
                       <span className="text-[9px] font-bold text-slate-400">হোমপেজ স্পনসরড অফার স্লট:</span>
                       <div className="w-full h-40 rounded-2xl overflow-hidden relative border border-slate-100 shadow-sm">
-                        <img src={previewCampaign.imageUrl} alt="" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={previewCampaign.imageUrl} alt="" className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-slate-950/60 flex flex-col justify-end p-5 text-white">
                           <span className="text-[8px] bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded uppercase self-start mb-1">PROMOTED AD</span>
                           <h4 className="text-sm font-black text-white">{previewCampaign.campaignName}</h4>
@@ -881,7 +881,7 @@ const AdAdvertiserDashboard: React.FC = () => {
                     <div className="space-y-2">
                       <span className="text-[9px] font-bold text-slate-400">সার্ভিস পেজ বিজ্ঞাপন অফার স্লট:</span>
                       <div className="p-4 bg-white rounded-2xl border border-slate-100 flex items-center gap-4">
-                        <img src={previewCampaign.imageUrl} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                        <img loading="lazy" decoding="async" src={previewCampaign.imageUrl} alt="" className="w-14 h-14 rounded-lg object-cover" />
                         <div>
                           <span className="text-[8px] font-black text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 uppercase">SPONSOR AD</span>
                           <h4 className="text-xs font-black text-slate-800 mt-1">{previewCampaign.campaignName}</h4>
@@ -897,7 +897,7 @@ const AdAdvertiserDashboard: React.FC = () => {
                       <span className="text-[9px] font-bold text-slate-400">মার্কেটপ্লেস তালিকা স্পনসরড স্লট:</span>
                       <div className="p-4 bg-white rounded-3xl border-2 border-amber-300 shadow-lg flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img src={previewCampaign.imageUrl} alt="" className="w-16 h-12 rounded-xl object-cover" />
+                          <img loading="lazy" decoding="async" src={previewCampaign.imageUrl} alt="" className="w-16 h-12 rounded-xl object-cover" />
                           <div>
                             <span className="text-[8px] bg-amber-500 text-slate-900 font-black px-2 py-0.5 rounded uppercase">🥇 গোল্ড স্পনসরড</span>
                             <h4 className="text-xs font-black text-slate-800 mt-1.5">{previewCampaign.campaignName}</h4>

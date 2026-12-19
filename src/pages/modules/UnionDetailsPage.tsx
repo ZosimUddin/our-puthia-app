@@ -527,7 +527,7 @@ const UnionDetailsPage: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {union.gallery?.photos?.map((photo: string, idx: number) => (
                   <div key={idx} className="aspect-square rounded-2xl overflow-hidden border border-slate-200 shadow-sm group relative">
-                    <img src={photo} alt="Gallery item" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    <img loading="lazy" decoding="async" src={photo} alt="Gallery item" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                       <ImageIcon className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>

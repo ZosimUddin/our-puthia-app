@@ -67,7 +67,7 @@ export const EducationDetailModal: React.FC<Props> = ({ institution, onClose }) 
       >
         {/* Top Image & Hero Banner */}
         <div className="relative h-48 sm:h-64 bg-slate-900 overflow-hidden shrink-0">
-          <img 
+          <img loading="lazy" decoding="async" 
             src={institution.imageUrl || "'/logo.svg'"}
             alt={institution.name}
             className="w-full h-full object-cover opacity-80"

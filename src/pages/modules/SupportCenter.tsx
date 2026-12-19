@@ -765,7 +765,7 @@ export default function SupportCenterPage({ initialTab }: { initialTab?: string 
                     className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all group flex flex-col justify-between"
                   >
                     <div className="relative aspect-video bg-slate-900 flex items-center justify-center overflow-hidden">
-                      <img 
+                      <img loading="lazy" decoding="async" 
                         src={`https://img.youtube.com/vi/${video.youtubeId}/hqdefault.jpg`} 
                         alt={video.title}
                         className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"

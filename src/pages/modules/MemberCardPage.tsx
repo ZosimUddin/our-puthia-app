@@ -253,7 +253,7 @@ ${siteUrl}
               <div className="w-24 h-24 sm:w-26 sm:h-26 rounded-full p-1 bg-gradient-to-tr from-cyan-300 via-emerald-300 to-teal-100 shadow-xl">
                 <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-cyan-600 to-teal-700 flex items-center justify-center border-2 border-white">
                   {customPhoto ? (
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={customPhoto} 
                       alt={userName} 
                       className="w-full h-full object-cover" 
@@ -473,7 +473,7 @@ ${siteUrl}
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-emerald-500 text-white font-black flex items-center justify-center text-sm shadow-xs overflow-hidden">
                 {customPhoto ? (
-                  <img src={customPhoto} alt={userName} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={customPhoto} alt={userName} className="w-full h-full object-cover" />
                 ) : (
                   avatarLetter
                 )}

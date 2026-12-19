@@ -1,8 +1,11 @@
 User-agent: *
 Allow: /
 
-# Allow public citizen profiles explicitly
+# Allow public citizen profiles & dynamic sitemaps explicitly
 Allow: /profile/*
+Allow: /sitemap.xml
+Allow: /news-sitemap.xml
+Allow: /rss.xml
 
 # Disallow internal API proxies to optimize crawl budget
 Disallow: /api/
@@ -17,5 +20,6 @@ Disallow: /superadmin$
 Disallow: /dashboard/
 Disallow: /dashboard$
 
-# Production Sitemap
+# Production Sitemaps
 Sitemap: https://ourputhia.com/sitemap.xml
+Sitemap: https://ourputhia.com/news-sitemap.xml

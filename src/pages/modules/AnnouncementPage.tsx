@@ -174,7 +174,7 @@ export default function AnnouncementPage() {
                 </button>
               </div>
               <div className="w-full md:w-1/3 aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl ring-4 ring-white/10">
-                <img src={pinnedAnnouncement.image} className="w-full h-full object-cover" alt="pinned announcement" />
+                <img loading="lazy" decoding="async" src={pinnedAnnouncement.image} className="w-full h-full object-cover" alt="pinned announcement" />
               </div>
             </div>
           </motion.section>
@@ -249,7 +249,7 @@ export default function AnnouncementPage() {
                   className="bg-white rounded-[32px] border border-slate-100 overflow-hidden shadow-sm hover:shadow-xl transition-all group flex flex-col h-full"
                 >
                   <div className="aspect-[16/10] bg-slate-100 relative overflow-hidden">
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={item.image} 
                       alt={item.title} 
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"

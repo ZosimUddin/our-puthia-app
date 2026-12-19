@@ -53,7 +53,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({
         <div className="relative shrink-0">
           <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-amber-50/60 overflow-hidden border border-slate-100 flex items-center justify-center text-3xl">
             {doctor.imageUrl ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={doctor.imageUrl}
                 alt={doctor.name}
                 onError={(e) => {

@@ -92,7 +92,7 @@ export const DiagnosticCard: React.FC<DiagnosticCardProps> = ({
       <div className="flex gap-3.5 items-start">
         {/* Image Thumbnail */}
         <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-emerald-50 shrink-0 border border-slate-100 overflow-hidden relative shadow-inner flex items-center justify-center">
-          <img
+          <img loading="lazy" decoding="async"
             src={center.imageUrl || '/logo.svg'}
             alt={center.name}
             referrerPolicy="no-referrer"

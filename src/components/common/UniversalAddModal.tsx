@@ -930,7 +930,7 @@ export const UniversalAddModal: React.FC<UniversalAddModalProps> = ({ isOpen, on
 
                   {uploadedImage ? (
                     <div className="relative rounded-xl overflow-hidden border border-emerald-200 mt-2 bg-white p-2 flex items-center gap-3">
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={uploadedImage}
                         alt="Preview"
                         className="w-16 h-16 object-cover rounded-lg shrink-0 border border-slate-100"

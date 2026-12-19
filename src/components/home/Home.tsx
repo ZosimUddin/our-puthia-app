@@ -4,8 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Header from "./Header";
 import SEO from "../SEO";
 import { Sidebar } from "../Sidebar";
-import { db } from "../../firebase";
-import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
 import { Droplet, Search, Store, Sparkles } from "lucide-react";
 import HeroBannerSlider from "./HeroBannerSlider";
 import WelcomeBanner from "./WelcomeBanner";
@@ -69,18 +67,9 @@ const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [bloodRequests, setBloodRequests] = useState<any[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isBloodPaused, setIsBloodPaused] = useState(false);
-  const [bloodTouchTimeout, setBloodTouchTimeout] = useState<NodeJS.Timeout | null>(null);
 
   const navigate = useNavigate();
-
-  useEffect(() => {
-    return () => {
-      if (bloodTouchTimeout) clearTimeout(bloodTouchTimeout);
-    };
-  }, [bloodTouchTimeout]);
 
   useEffect(() => {
     const qParam = searchParams.get("search");
@@ -88,42 +77,6 @@ const Home: React.FC = () => {
       handleSearch(qParam);
     }
   }, [searchParams]);
-
-  const FALLBACK_BLOOD_REQUESTS = [
-    { id: "fb1", patientName: "মোছাম্মৎ রুকসানা বেগম", bloodGroup: "O+", units: "১", hospital: "পুঠিয়া স্বাস্থ্য কমপ্লেক্স", neededAt: "জরুরি প্রয়োজন", contactNumber: "01712345678" },
-    { id: "fb2", patientName: "মোঃ রফিকুল ইসলাম", bloodGroup: "B-", units: "২", hospital: "রাজশাহী মেডিকেল হাসপাতাল", neededAt: "আজকের মধ্যে", contactNumber: "01812345679" },
-    { id: "fb3", patientName: "আরিফুল হাসান", bloodGroup: "A+", units: "১", hospital: "বানেশ্বর জেনারেল হাসপাতাল", neededAt: "আগামীকাল সকালে", contactNumber: "01912345680" }
-  ];
-
-  useEffect(() => {
-    const q = query(collection(db, "blood_requests"), orderBy("createdAt", "desc"));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list: any[] = [];
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
-        if (data.status === "pending" || data.isCritical) {
-          list.push({ id: docSnap.id, ...data });
-        }
-      });
-      if (list.length > 0) {
-        setBloodRequests(list);
-      } else {
-        setBloodRequests(FALLBACK_BLOOD_REQUESTS);
-      }
-    }, (error) => {
-      if (error?.message?.includes("Quota") || error?.code === "resource-exhausted") {
-        console.warn("Firestore quota limit reached for blood requests banner.");
-      } else {
-        console.warn("Error loading blood requests for banner:", error?.message || error);
-      }
-      setBloodRequests(FALLBACK_BLOOD_REQUESTS);
-    });
-    return () => {
-      if (typeof unsubscribe === 'function') {
-        try { unsubscribe(); } catch (_) {}
-      }
-    };
-  }, []);
 
   const handleRefresh = async () => {
     // Simulate refresh
@@ -366,39 +319,41 @@ const Home: React.FC = () => {
       />
 
       <PullToRefresh onRefresh={handleRefresh}>
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5 }}
-          className="md:flex md:flex-col md:gap-16 pb-20 md:pb-8"
-        >
-          {/* Top blood alert ticker banner removed per user request */}
-          
-          <NoticeTickerBar />
-          <HeroBannerSlider />
-          <ServicesGrid />
-          <HomepageAdSection />
+        <main id="main-content">
+          <motion.div 
+            initial={false}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.25 }}
+            className="md:flex md:flex-col md:gap-16 pb-20 md:pb-8"
+          >
+            {/* Top blood alert ticker banner removed per user request */}
+            
+            <NoticeTickerBar />
+            <HeroBannerSlider />
+            <ServicesGrid />
+            <HomepageAdSection />
 
-          <AppDownloadBanner />
+            <AppDownloadBanner />
 
-          {settings?.homeLayout === 'minimal' && (
-             <div className="py-8">
-               <Suspense fallback={<CommunicationHubSectionSkeleton />}><LatestNoticeSection /></Suspense>
-             </div>
-          )}
+            {settings?.homeLayout === 'minimal' && (
+               <div className="py-8">
+                 <Suspense fallback={<CommunicationHubSectionSkeleton />}><LatestNoticeSection /></Suspense>
+               </div>
+            )}
 
-          {(!settings?.homeLayout || settings.homeLayout === 'default') && (
-            <>
-              <Suspense fallback={<CommunicationHubSectionSkeleton />}><TrainingSection /></Suspense>
-            </>
-          )}
+            {(!settings?.homeLayout || settings.homeLayout === 'default') && (
+              <>
+                <Suspense fallback={<CommunicationHubSectionSkeleton />}><TrainingSection /></Suspense>
+              </>
+            )}
 
-          <Suspense fallback={<AdvertisementSectionSkeleton />}><AdvertisementSection /></Suspense>
+            <Suspense fallback={<AdvertisementSectionSkeleton />}><AdvertisementSection /></Suspense>
 
-          <Suspense fallback={null}>
-            <Footer />
-          </Suspense>
-        </motion.div>
+            <Suspense fallback={null}>
+              <Footer />
+            </Suspense>
+          </motion.div>
+        </main>
       </PullToRefresh>
 
       <BottomNavigation activeTab={activeTab} onTabChange={setActiveTab} />

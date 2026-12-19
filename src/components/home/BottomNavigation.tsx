@@ -219,6 +219,7 @@ const BottomNavigation: React.FC<BottomNavProps> = ({
     <nav
       className="fixed bottom-0 left-0 right-0 w-full h-[66px] pb-[env(safe-area-inset-bottom,0px)] z-[60] bg-white border-t border-slate-200/80 px-2 flex items-center justify-between shadow-[0_-4px_20px_rgba(0,0,0,0.06)] md:hidden"
       id="bottom-navigation-bar"
+      aria-label="প্রধান নেভিগেশন"
     >
       <div className="flex-1 flex items-center justify-around h-full max-w-lg mx-auto">
         {navItems.map((item) => {
@@ -254,12 +255,13 @@ const BottomNavigation: React.FC<BottomNavProps> = ({
               onClick={() => handleTabClick(item.id)}
               className="flex-1 flex flex-col items-center justify-center gap-0.5 h-full px-1 cursor-pointer focus:outline-none select-none min-h-[48px] active:scale-95 transition-transform"
               aria-label={item.label}
+              aria-current={isActive ? "page" : undefined}
             >
               <div
                 className={`w-9 h-9 flex items-center justify-center rounded-full transition-colors duration-150 relative ${
                   isActive
                     ? "bg-emerald-100 text-[#006a4e]"
-                    : "text-slate-500 hover:bg-slate-50"
+                    : "text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 {item.id === "profile" && user ? (
@@ -297,7 +299,7 @@ const BottomNavigation: React.FC<BottomNavProps> = ({
                 )}
               </div>
               
-              <span className={`text-[10px] tracking-tight truncate max-w-[64px] text-center ${isActive ? "text-[#006a4e] font-black" : "text-slate-500 font-bold"}`}>
+              <span className={`text-[10px] tracking-tight truncate max-w-[64px] text-center ${isActive ? "text-[#006a4e] font-black" : "text-slate-600 font-bold"}`}>
                 {item.label}
               </span>
 

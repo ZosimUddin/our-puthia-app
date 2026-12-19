@@ -7,11 +7,9 @@ import { db } from "../../firebase";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { HeroSlide } from "../../types";
 
-// Import Swiper styles
+// Import Swiper styles (only modules actually used)
 import "swiper/css";
 import "swiper/css/pagination";
-import "swiper/css/navigation";
-import "swiper/css/effect-fade";
 
 export interface BannerItem {
   id?: string;
@@ -232,6 +230,15 @@ export const HeroBannerSlider: React.FC = () => {
                   <div
                     className="relative w-full h-full group cursor-pointer overflow-hidden bg-slate-900 select-none"
                     onClick={handleBannerClick}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={banner.title || "আমাদের পুঠিয়া ব্যানার"}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleBannerClick();
+                      }
+                    }}
                   >
                     {/* Banner Image */}
                     <img
@@ -266,27 +273,26 @@ export const HeroBannerSlider: React.FC = () => {
             })}
           </Swiper>
 
-          {/* Interactive Slide Indicators (Dots / Pill) */}
+          {/* Interactive Slide Indicators (compact pill overriding global 44px button min-size) */}
           {displayBanners.length > 1 && (
-            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/45 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 shadow-lg pointer-events-auto">
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/45 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20 shadow-md pointer-events-auto">
               {displayBanners.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => handleSelectSlide(i)}
-                  className={`transition-all duration-300 cursor-pointer p-0 border-0 ${
-                    activeIndex === i
-                      ? "w-6 sm:w-7 h-2 bg-emerald-400 rounded-full shadow-xs"
-                      : "w-2 sm:w-2.5 h-2 sm:h-2.5 bg-white/70 hover:bg-white rounded-full"
-                  }`}
-                  style={{
-                    minWidth: activeIndex === i ? "24px" : "8px",
-                    minHeight: "8px",
-                    maxWidth: activeIndex === i ? "28px" : "10px",
-                    maxHeight: "10px"
-                  }}
-                  aria-label={`Go to slide ${i + 1}`}
-                />
+                  className="dot-indicator min-h-0 min-w-0 flex items-center justify-center p-0.5 cursor-pointer bg-transparent border-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  aria-label={`স্লাইড ${i + 1} দেখুন`}
+                  aria-current={activeIndex === i ? "true" : undefined}
+                >
+                  <span
+                    className={`block transition-all duration-300 rounded-full ${
+                      activeIndex === i
+                        ? "w-5 sm:w-6 h-1.5 sm:h-2 bg-emerald-400 shadow-xs"
+                        : "w-1.5 sm:w-2 h-1.5 sm:h-2 bg-white/75 hover:bg-white"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}

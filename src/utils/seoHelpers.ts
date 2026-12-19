@@ -701,8 +701,11 @@ export const buildNewsArticleSchema = (news: NewsArticleSchemaData) => {
       'url': `${PRIMARY_DOMAIN}/`,
       'logo': {
         '@type': 'ImageObject',
-        'url': `${PRIMARY_DOMAIN}/puthia_official_full_logo.jpg`,
+        'url': `${PRIMARY_DOMAIN}/logo.png`,
+        'width': 512,
+        'height': 512,
       },
+      'sameAs': ['https://facebook.com/ourPuthiabd'],
     };
 
     return {

@@ -118,7 +118,7 @@ export const VehicleCard: React.FC<VehicleCardProps> = ({
       <div className="flex gap-3.5 sm:gap-4 items-start">
         {/* Vehicle Image */}
         <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-slate-100/60 shrink-0 border border-slate-100/90 overflow-hidden relative shadow-2xs flex items-center justify-center group-hover:border-emerald-200 transition-colors">
-          <img
+          <img loading="lazy" decoding="async"
             src={vehicle.imageUrl || '/logo.svg'}
             alt={vehicle.name}
             referrerPolicy="no-referrer"

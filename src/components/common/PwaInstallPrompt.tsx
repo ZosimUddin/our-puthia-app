@@ -131,7 +131,7 @@ export const PwaInstallPrompt: React.FC = () => {
         {/* Left Side: App Icon */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 flex items-center justify-center shrink-0 shadow-xs relative overflow-hidden border border-emerald-600/30">
-            <img 
+            <img loading="lazy" decoding="async" 
               src="/logo.svg" 
               alt="আমাদের পুঠিয়া" 
               className="w-full h-full object-cover" 

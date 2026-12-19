@@ -740,7 +740,7 @@ const Notice: React.FC = () => {
                     {/* Image - ONLY IF REAL IMAGE EXISTS AND IS NOT DEFAULT PLACEHOLDER */}
                     {details.image && (details.image.startsWith('http://') || details.image.startsWith('https://') || details.image.startsWith('data:')) && details.image !== '/logo.svg' && (
                       <div className="rounded-[20px] overflow-hidden bg-slate-100 aspect-video w-full border border-slate-100">
-                        <img 
+                        <img loading="lazy" decoding="async" 
                           src={details.image} 
                           alt={details.title} 
                           className="w-full h-full object-cover"

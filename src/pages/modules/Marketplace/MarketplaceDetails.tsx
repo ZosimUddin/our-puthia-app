@@ -739,7 +739,7 @@ const MarketplaceDetails: React.FC<MarketplaceDetailsProps> = ({ item, onClose }
               {posterUrl && (
                 <div className="space-y-6">
                   <div className="border border-slate-200 rounded-[24px] overflow-hidden shadow-inner max-h-[350px] flex items-center justify-center bg-slate-100">
-                    <img src={posterUrl} alt="Puthia Marketplace Poster" className="max-w-full max-h-full object-contain" />
+                    <img loading="lazy" decoding="async" src={posterUrl} alt="Puthia Marketplace Poster" className="max-w-full max-h-full object-contain" />
                   </div>
 
                   <a

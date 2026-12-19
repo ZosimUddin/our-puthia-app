@@ -34,7 +34,7 @@ const ChatInfo: React.FC<ChatInfoProps> = ({ chat, currentUser, onClose }) => {
         <div className="flex flex-col items-center py-6 bg-white border-b border-slate-100">
           <div className="w-20 h-20 bg-emerald-100 rounded-full mb-3 flex items-center justify-center text-2xl font-bold text-emerald-600 overflow-hidden shadow-sm">
             {getChatPhoto() ? (
-              <img src={getChatPhoto()!} alt="profile" className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={getChatPhoto()!} alt="profile" className="w-full h-full object-cover" />
             ) : (
               getChatName()?.charAt(0)
             )}

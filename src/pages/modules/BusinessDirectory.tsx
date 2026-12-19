@@ -229,7 +229,7 @@ const BusinessDirectory: React.FC = () => {
             <div className="flex items-start gap-6 mb-8">
               <div className="w-20 h-20 shrink-0 rounded-[24px] bg-emerald-50 flex items-center justify-center overflow-hidden">
                 {business.logoUrl ? (
-                  <img src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={business.logoUrl} alt={business.name} className="w-full h-full object-cover" />
                 ) : (
                   <Store className="w-10 h-10 text-emerald-600" />
                 )}

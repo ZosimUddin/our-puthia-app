@@ -1668,7 +1668,7 @@ export default function BloodDonationPage() {
                         return (
                           <div className="relative shrink-0">
                             {reqPhoto ? (
-                              <img 
+                              <img loading="lazy" decoding="async" 
                                 src={reqPhoto} 
                                 alt={req.contactName || "User"} 
                                 className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-rose-200 shadow-xs"
@@ -1952,7 +1952,7 @@ export default function BloodDonationPage() {
                       {/* Left: Donor Real Profile Photo / Avatar */}
                       <div className="relative shrink-0">
                         {photo ? (
-                          <img 
+                          <img loading="lazy" decoding="async" 
                             src={photo} 
                             alt={donor.name} 
                             className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-rose-200 shadow-xs"
@@ -2830,7 +2830,7 @@ export default function BloodDonationPage() {
                     className="w-24 h-24 sm:w-28 sm:h-28 rounded-full flex flex-col items-center justify-center shadow-2xl relative border-4 overflow-hidden"
                   >
                     {recognitionData?.customPhoto ? (
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={recognitionData.customPhoto}
                         alt={recognitionData.donorName}
                         className="w-full h-full object-cover"

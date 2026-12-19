@@ -133,7 +133,7 @@ export default function NgoDetails({
           {/* Cover & Profile Banner */}
           <div className="relative bg-white shadow-sm">
             <div className="h-44 sm:h-64 relative bg-slate-200">
-              <img
+              <img loading="lazy" decoding="async"
                 src={ngo.coverUrl || "'/logo.svg'"}
                 alt={ngo.name}
                 className="w-full h-full object-cover"
@@ -338,7 +338,7 @@ export default function NgoDetails({
                       className="p-5 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col sm:flex-row gap-4 items-start sm:items-center"
                     >
                       {act.image && (
-                        <img 
+                        <img loading="lazy" decoding="async" 
                           src={act.image} 
                           alt={act.title} 
                           className="w-full sm:w-28 h-24 object-cover rounded-xl shrink-0" 
@@ -643,7 +643,7 @@ export default function NgoDetails({
                 </button>
               </div>
               {activeActivity.image && (
-                <img src={activeActivity.image} alt={activeActivity.title} className="w-full h-40 object-cover rounded-2xl" />
+                <img loading="lazy" decoding="async" src={activeActivity.image} alt={activeActivity.title} className="w-full h-40 object-cover rounded-2xl" />
               )}
               <div className="text-xs font-bold text-slate-500 space-y-1">
                 <p>📍 {activeActivity.location}</p>

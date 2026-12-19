@@ -17,12 +17,24 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/news-sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/rss"
+    },
+    {
       "source": "/news/:id",
       "has": [
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=news&id=:id"
@@ -33,7 +45,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=service&serviceKey=:serviceKey&id=:id"
@@ -44,7 +56,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=service&serviceKey=:serviceKey"
@@ -55,7 +67,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=album&id=:id"
@@ -66,7 +78,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=place&id=:id"
@@ -77,7 +89,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=union&id=:id"
@@ -88,7 +100,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=profile&id=:id"
@@ -99,7 +111,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=profile&id=:id&routePrefix=citizen"
@@ -110,7 +122,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=football-match&id=:id"
@@ -121,7 +133,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=football-tournament&id=:id"
@@ -132,18 +144,18 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=football-poster&id=:id"
     },
     {
-      "source": "/:page(services|history|tourism|photo-gallery|video-gallery|media-gallery|jobs|marketplace|football|news|notice|unions|important-places|upazila-intro|medicines|weather|vehicle-rental|smart-map|faq|download|events|doctors|hospitals|hospital|cultural-events|announcements|about|contact|bus|transport|finance|blood-donation|reels)",
+      "source": "/:page(services|history|tourism|photo-gallery|video-gallery|media-gallery|jobs|marketplace|football|news|notice|unions|important-places|upazila-intro|medicines|weather|vehicle-rental|smart-map|faq|download|events|doctors|hospitals|hospital|cultural-events|announcements|about|contact|bus|bus-stands|trains|transport|finance|banks|blood-donation|diagnostic|pharmacy|education|ambulance|police-services|fire-service|lawyers|mosque|temple|ngo|mistris|restaurants|hotels|house-rent|land-sale|journalists|govt-offices|officers|agriculture|livestock-fisheries|news-portals|social-institutions|entrepreneurs|freelancing|coaching|libraries|couriers|parlors|nursery|reels)",
       "has": [
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=page&path=/:page"
@@ -154,7 +166,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
+          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
         }
       ],
       "destination": "/api/og-preview?type=page&path=/football/:sub"
@@ -202,6 +214,36 @@
       ]
     },
     {
+      "source": "/(.*\\.(?:jpg|jpeg|png|webp|svg|ico|woff2))",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
       "source": "/our-puthia.apk",
       "headers": [
         {
@@ -210,7 +252,7 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"app-debug.apk\""
+          "value": "attachment; filename=\"our-puthia.apk\""
         }
       ]
     }

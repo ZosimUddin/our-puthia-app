@@ -359,6 +359,16 @@ const Header: React.FC<HeaderProps> = ({
             <div
               className="flex items-center gap-2 sm:gap-4 cursor-pointer min-w-0"
               onClick={showBackBtn ? handleBackNavigation : (() => navigate("/"))}
+              role="button"
+              tabIndex={0}
+              aria-label={showBackBtn ? "পেছনে যান" : "আমাদের পুঠিয়া হোমপেজ"}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (showBackBtn) handleBackNavigation();
+                  else navigate("/");
+                }
+              }}
             >
               {customTitle ? (
                 customTitle === "আড্ডা" ? (
@@ -374,7 +384,7 @@ const Header: React.FC<HeaderProps> = ({
                       }`}>
                         আড্ডা
                       </h1>
-                      <p className={`font-bold text-slate-400 tracking-tight transition-all duration-300 whitespace-nowrap ${
+                      <p className={`font-bold text-slate-600 tracking-tight transition-all duration-300 whitespace-nowrap ${
                         isScrolled ? "text-[0px] h-0 opacity-0 overflow-hidden mt-0" : "text-[9px] sm:text-sm md:text-2xl h-auto opacity-100 mt-0.5"
                       }`}>
                         PUTHIA SOCIAL HUB
@@ -441,8 +451,8 @@ const Header: React.FC<HeaderProps> = ({
               className="hidden md:flex flex-1 max-w-xl relative animate-fade-in"
               role="search"
             >
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                <Search size={32} className={customTitle === "আড্ডা" ? "text-[#006a4e]" : "text-slate-400"} />
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
+                <Search size={32} className={customTitle === "আড্ডা" ? "text-[#006a4e]" : "text-slate-500"} />
               </div>
               <input
                 type="text"
@@ -450,8 +460,8 @@ const Header: React.FC<HeaderProps> = ({
                 placeholder={customTitle === "আড্ডা" ? "🔍 আড্ডায় খুঁজুন... (মানুষ, পেজ, গ্রুপ, পোস্ট, রিলস)" : "আপনি কি খুঁজছেন? (যেমন: হাসপাতাল, স্কুল, দোকান...)"}
                 className={`w-full pl-14 pr-6 py-6 bg-slate-50 border rounded-full text-xs md:text-2xl font-bold focus:bg-white focus:ring-4 transition-all outline-none text-slate-800 ${
                   customTitle === "আড্ডা"
-                    ? "border-emerald-200 focus:ring-emerald-500/20 focus:border-emerald-600 placeholder:text-emerald-700/60"
-                    : "border-slate-200 focus:ring-emerald-500/20 focus:border-emerald-500 placeholder:text-slate-400"
+                    ? "border-emerald-200 focus:ring-emerald-500/20 focus:border-emerald-600 placeholder:text-emerald-800/70"
+                    : "border-slate-200 focus:ring-emerald-500/20 focus:border-emerald-500 placeholder:text-slate-500"
                 }`}
                 value={searchQuery || ""}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -552,7 +562,9 @@ const Header: React.FC<HeaderProps> = ({
           >
             <div className="flex items-center gap-4">
               <button
+                type="button"
                 onClick={() => setIsSearchOpen(false)}
+                aria-label="অনুসন্ধান বন্ধ করুন"
                 className="p-2 hover:bg-gray-100 rounded-full"
               >
                 <X size={24} className="text-gray-700" />
@@ -574,7 +586,7 @@ const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="flex-1">
-              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">
+              <p className="text-xs font-bold text-slate-600 uppercase tracking-widest mb-4">
                 জনপ্রিয় অনুসন্ধান
               </p>
               <div className="flex flex-wrap gap-2">

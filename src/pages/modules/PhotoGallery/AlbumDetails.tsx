@@ -336,7 +336,7 @@ export default function AlbumDetails() {
           <Share2 size={24} />
         </button>
 
-        <img 
+        <img loading="lazy" decoding="async" 
           src={album.coverImage} 
           alt={album.title} 
           className="w-full h-full object-cover opacity-60"
@@ -529,7 +529,7 @@ export default function AlbumDetails() {
                     className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 group"
                   >
                     <div className="aspect-video relative overflow-hidden">
-                      <img src={related.coverImage} alt={related.title || 'সম্পর্কিত ফটো অ্যালবাম'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      <img loading="lazy" decoding="async" src={related.coverImage} alt={related.title || 'সম্পর্কিত ফটো অ্যালবাম'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                       <div className="absolute bottom-2 right-2 bg-black/50 backdrop-blur px-2 py-1 rounded-lg text-white text-[10px] font-bold flex items-center gap-1">
                         <Camera size={12}/> {related.photos?.length || 0}
                       </div>

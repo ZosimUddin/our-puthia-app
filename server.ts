@@ -6,6 +6,9 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import ogPreviewHandler from "./api/og-preview.ts";
+import sitemapHandler from "./api/sitemap.ts";
+import newsSitemapHandler from "./api/news-sitemap.ts";
+import rssHandler from "./api/rss.ts";
 import sendPasswordResetHandler from "./api/send-password-reset.ts";
 import sendBloodAlertHandler from "./api/send-blood-alert.ts";
 import sendEmailHandler from "./api/send-email.ts";
@@ -178,7 +181,7 @@ async function startServer() {
   app.get(["/our-puthia.apk", "/api/download-apk", "/download-apk"], (_req, res) => {
     const apkPath = path.join(process.cwd(), "public", "our-puthia.apk");
     res.setHeader("Content-Type", "application/vnd.android.package-archive");
-    res.setHeader("Content-Disposition", 'attachment; filename="app-debug.apk"');
+    res.setHeader("Content-Disposition", 'attachment; filename="our-puthia.apk"');
     if (fs.existsSync(apkPath)) {
       res.sendFile(apkPath);
     } else {
@@ -186,11 +189,16 @@ async function startServer() {
     }
   });
 
-  // Social Media SEO Dynamic Open Graph & Twitter Card Preview Endpoint
+  // Dynamic XML Sitemap, Google News Sitemap & RSS 2.0 Feed
+  app.get(["/sitemap.xml", "/api/sitemap"], (req, res) => sitemapHandler(req, res));
+  app.get(["/news-sitemap.xml", "/api/news-sitemap"], (req, res) => newsSitemapHandler(req, res));
+  app.get(["/rss.xml", "/api/rss"], (req, res) => rssHandler(req, res));
+
+  // Social Media & Search Engine SEO Dynamic Open Graph / JSON-LD Preview Endpoint
   app.get("/api/og-preview", (req, res) => ogPreviewHandler(req, res));
 
-  // Social Crawler Rewrite Routes (mirrors Vercel rewrite configuration)
-  const SOCIAL_CRAWLER_REGEX = /facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|LinkedInBot|Discordbot|SkypeUriPreview/i;
+  // Crawler Rewrite Routes (mirrors Vercel rewrite configuration)
+  const SOCIAL_CRAWLER_REGEX = /Googlebot|Bingbot|Applebot|DuckDuckBot|Slurp|YandexBot|Baiduspider|Pinterestbot|facebookexternalhit|Facebot|WhatsApp|Twitterbot|TelegramBot|LinkedInBot|Discordbot|SkypeUriPreview/i;
   const forwardToOgPreview = (
     handler: (req: express.Request) => Record<string, string | undefined>
   ) => {
@@ -246,9 +254,41 @@ async function startServer() {
       "/about",
       "/contact",
       "/bus",
+      "/bus-stands",
+      "/trains",
       "/transport",
       "/finance",
+      "/banks",
       "/blood-donation",
+      "/diagnostic",
+      "/pharmacy",
+      "/education",
+      "/ambulance",
+      "/police-services",
+      "/fire-service",
+      "/lawyers",
+      "/mosque",
+      "/temple",
+      "/ngo",
+      "/mistris",
+      "/restaurants",
+      "/hotels",
+      "/house-rent",
+      "/land-sale",
+      "/journalists",
+      "/govt-offices",
+      "/officers",
+      "/agriculture",
+      "/livestock-fisheries",
+      "/news-portals",
+      "/social-institutions",
+      "/entrepreneurs",
+      "/freelancing",
+      "/coaching",
+      "/libraries",
+      "/couriers",
+      "/parlors",
+      "/nursery",
       "/reels",
       "/football/live",
       "/football/matches",

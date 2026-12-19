@@ -30,7 +30,7 @@ export default function MediaGallery() {
         {/* Unified Hero for Media Gallery */}
         <section className="relative bg-emerald-950 text-white overflow-hidden pt-20 pb-24">
           <div className="absolute inset-0">
-            <img 
+            <img loading="lazy" decoding="async" 
               src="'/logo.svg'" 
               className="w-full h-full object-cover opacity-10"
               alt="Media background"

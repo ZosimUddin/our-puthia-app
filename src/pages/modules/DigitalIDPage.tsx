@@ -288,7 +288,7 @@ export const DigitalIDPage: React.FC = () => {
                       <div className="relative group/photo shrink-0">
                         <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl border-2 border-amber-400/90 bg-emerald-950 shadow-md overflow-hidden flex items-center justify-center relative">
                           {profileData.photoURL ? (
-                            <img src={profileData.photoURL} alt={profileData.name} className="w-full h-full object-cover" />
+                            <img loading="lazy" decoding="async" src={profileData.photoURL} alt={profileData.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="flex flex-col items-center text-center p-1">
                               <User size={28} className="text-amber-300/80 mb-0.5" />
@@ -618,7 +618,7 @@ export const DigitalIDPage: React.FC = () => {
                 <div className="flex items-center gap-3 bg-emerald-50/50 p-3 rounded-2xl border border-emerald-100">
                   <div className="w-14 h-14 rounded-xl bg-slate-200 overflow-hidden shrink-0 border border-emerald-300">
                     {profileData.photoURL ? (
-                      <img src={profileData.photoURL} alt="Preview" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={profileData.photoURL} alt="Preview" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold">
                         {profileData.name.charAt(0)}

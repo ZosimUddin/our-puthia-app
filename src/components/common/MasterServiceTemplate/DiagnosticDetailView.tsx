@@ -236,7 +236,7 @@ export const DiagnosticDetailView: React.FC<DiagnosticDetailViewProps> = ({
       {/* SECTION 2: COVER SECTION */}
       <section className="relative w-full h-48 sm:h-56 bg-slate-900 overflow-hidden">
         {/* Main Cover Image */}
-        <img
+        <img loading="lazy" decoding="async"
           src={item.imageUrl || '/logo.svg'}
           alt="Diagnostic Cover"
           className="w-full h-full object-cover opacity-50 filter blur-[1px] scale-105"
@@ -904,7 +904,7 @@ export const DiagnosticDetailView: React.FC<DiagnosticDetailViewProps> = ({
                 onClick={() => setLightboxImage(p.url)}
                 className="group relative h-24 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/85 cursor-pointer shadow-3xs"
               >
-                <img
+                <img loading="lazy" decoding="async"
                   src={p.url}
                   alt={p.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
@@ -1021,7 +1021,7 @@ export const DiagnosticDetailView: React.FC<DiagnosticDetailViewProps> = ({
             >
               ✕
             </button>
-            <img src={lightboxImage} alt="Large preview" className="w-full h-auto max-h-[85vh] object-contain rounded-3xl shadow-xl" />
+            <img loading="lazy" decoding="async" src={lightboxImage} alt="Large preview" className="w-full h-auto max-h-[85vh] object-contain rounded-3xl shadow-xl" />
           </div>
         </div>
       )}
@@ -1047,7 +1047,7 @@ export const DiagnosticDetailView: React.FC<DiagnosticDetailViewProps> = ({
             </div>
 
             <div className="p-4 bg-slate-50 rounded-2xl inline-block border border-slate-100">
-              <img
+              <img loading="lazy" decoding="async"
                 src={qrCodeUrl}
                 alt="QR Code"
                 className="w-48 h-48 mx-auto rounded-lg shadow-sm"

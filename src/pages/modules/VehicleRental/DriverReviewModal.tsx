@@ -213,7 +213,7 @@ export const DriverReviewModal: React.FC<DriverReviewModalProps> = ({
             {/* Driver & Vehicle Summary Card */}
             <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 flex items-center gap-3">
               <div className="w-14 h-14 rounded-xl bg-emerald-100 border border-emerald-200 overflow-hidden shrink-0 flex items-center justify-center">
-                <img 
+                <img loading="lazy" decoding="async" 
                   src={vehicle.imageUrl || '/logo.svg'} 
                   alt={vehicle.name} 
                   className="w-full h-full object-cover" 

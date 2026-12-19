@@ -340,7 +340,7 @@ const HistoryPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               className="relative h-64 sm:h-80 rounded-3xl overflow-hidden shadow-md border border-slate-100 group"
             >
-              <img 
+              <img loading="lazy" decoding="async" 
                 src="'/logo.svg'" 
                 alt="Puthia Rajbari" 
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
@@ -393,7 +393,7 @@ const HistoryPage: React.FC = () => {
                   <div>
                     {/* Image Header */}
                     <div className="h-44 overflow-hidden relative">
-                      <img 
+                      <img loading="lazy" decoding="async" 
                         src={item.image} 
                         alt={item.title} 
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
@@ -593,7 +593,7 @@ const HistoryPage: React.FC = () => {
               </div>
 
               <div className="p-5 sm:p-6 space-y-4">
-                <img 
+                <img loading="lazy" decoding="async" 
                   src={selectedItem.image} 
                   alt={selectedItem.title} 
                   className="w-full h-56 rounded-2xl object-cover shadow-sm" 

@@ -307,7 +307,7 @@ export default function HospitalDetails({
         {/* Cover & Hero Section */}
         <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100">
           <div className="h-44 sm:h-52 bg-slate-200 relative overflow-hidden">
-            <img 
+            <img loading="lazy" decoding="async" 
               src={hospital.coverImageUrl || hospital.imageUrl || `https://picsum.photos/seed/${hospital.id}/1000/600`}
               alt={hospital.name}
               referrerPolicy="no-referrer"
@@ -560,7 +560,7 @@ export default function HospitalDetails({
                       onClick={() => setActiveImage(img)}
                       className="h-20 rounded-2xl overflow-hidden bg-slate-100 cursor-pointer border border-slate-200 hover:opacity-90 transition-opacity"
                     >
-                      <img src={img} alt="Gallery" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={img} alt="Gallery" className="w-full h-full object-cover" />
                     </div>
                   ))}
                 </div>
@@ -960,7 +960,7 @@ export default function HospitalDetails({
             >
               ✕
             </button>
-            <img src={activeImage} alt="Enlarged" className="max-w-full max-h-[85vh] rounded-2xl object-contain" />
+            <img loading="lazy" decoding="async" src={activeImage} alt="Enlarged" className="max-w-full max-h-[85vh] rounded-2xl object-contain" />
           </div>
         )}
       </AnimatePresence>

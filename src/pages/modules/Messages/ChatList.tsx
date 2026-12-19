@@ -93,7 +93,7 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, activeChatId, onSele
               >
                 <div className="relative">
                   {photo ? (
-                    <img src={photo} alt={name} className="w-12 h-12 rounded-full object-cover border border-slate-100" />
+                    <img loading="lazy" decoding="async" src={photo} alt={name} className="w-12 h-12 rounded-full object-cover border border-slate-100" />
                   ) : (
                     <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 border border-slate-200">
                       {chat.type === 'group' ? <Users size={20} /> : name.charAt(0)}

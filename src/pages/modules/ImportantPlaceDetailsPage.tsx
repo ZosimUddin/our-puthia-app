@@ -277,7 +277,7 @@ const ImportantPlaceDetailsPage: React.FC = () => {
       <div className="max-w-4xl mx-auto">
         {/* Cover Image */}
         <div className="relative h-[300px] md:h-[400px] bg-slate-200">
-          <img src={place.image || (place.gallery && place.gallery[0])} alt={place.name} className="w-full h-full object-cover" />
+          <img loading="lazy" decoding="async" src={place.image || (place.gallery && place.gallery[0])} alt={place.name} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/20 to-transparent"></div>
           
           <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 text-white">
@@ -329,7 +329,7 @@ const ImportantPlaceDetailsPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     {place.gallery.map((img: string, idx: number) => (
                       <div key={idx} className="aspect-video rounded-xl overflow-hidden border border-slate-100">
-                        <img src={img} alt={`${place.name} ${idx}`} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                        <img loading="lazy" decoding="async" src={img} alt={`${place.name} ${idx}`} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
                       </div>
                     ))}
                   </div>

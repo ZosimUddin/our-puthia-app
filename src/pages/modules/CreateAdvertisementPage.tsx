@@ -486,7 +486,7 @@ export const CreateAdvertisementPage: React.FC = () => {
                 {mediaType === "video" ? (
                   <video src={mediaUrl} className="max-h-48 rounded-2xl object-cover" controls />
                 ) : (
-                  <img src={mediaUrl} alt="Ad Media" className="max-h-48 rounded-2xl object-cover shadow-2xs" />
+                  <img loading="lazy" decoding="async" src={mediaUrl} alt="Ad Media" className="max-h-48 rounded-2xl object-cover shadow-2xs" />
                 )}
                 <div className="mt-2 text-[11px] font-bold text-emerald-700">
                   ক্লিক করে মিডিয়া পরিবর্তন করুন

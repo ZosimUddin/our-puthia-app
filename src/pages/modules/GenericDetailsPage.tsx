@@ -139,7 +139,7 @@ const GenericDetailsPage: React.FC<GenericDetailsPageProps> = ({ defaultTitle, d
 
         {/* Cover Image */}
         <div className="relative w-full h-64 md:h-80 lg:h-96">
-          <img 
+          <img loading="lazy" decoding="async" 
             src={data.coverImage} 
             alt={data.title} 
             className="w-full h-full object-cover"
@@ -219,7 +219,7 @@ const GenericDetailsPage: React.FC<GenericDetailsPageProps> = ({ defaultTitle, d
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {data.gallery.map((img: string, i: number) => (
                   <div key={i} className="aspect-square rounded-2xl overflow-hidden border border-slate-100 shadow-sm">
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={img} 
                       alt="Gallery" 
                       className="w-full h-full object-cover hover:scale-110 transition-transform duration-500 cursor-pointer"

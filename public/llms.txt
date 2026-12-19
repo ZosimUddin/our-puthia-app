@@ -1,0 +1,32 @@
+# আমাদের পুঠিয়া (Our Puthia)
+
+> রাজশাহী জেলার পুঠিয়া উপজেলার সকল নাগরিক সেবা, ইতিহাস, ঐতিহ্য, সংবাদ, জরুরি যোগাযোগ ও ডিজিটাল ডিরেক্টরির সমন্বিত প্ল্যাটফর্ম।
+
+Domain: https://ourputhia.com
+Language: Bengali (bn-BD)
+Location: Puthia Upazila, Rajshahi District, Bangladesh (24.3683, 88.8358)
+
+## Core Sections
+- [হোমপেজ](https://ourputhia.com/): পুঠিয়ার সকল ডিজিটাল তথ্য ও নাগরিক সেবা
+- [সংবাদ পোর্টাল](https://ourputhia.com/news): পুঠিয়া উপজেলার সর্বশেষ সংবাদ ও নাগরিক প্রতিবেদন
+- [সকল সেবা ডিরেক্টরি](https://ourputhia.com/services): ৬০+ স্থানীয় নাগরিক ও জরুরি সেবা
+- [পুঠিয়ার ইতিহাস ও ঐতিহ্য](https://ourputhia.com/history): পুঠিয়া রাজবাড়ী, পঞ্চরত্ন শিব মন্দির, গোবিন্দ মন্দির ও ঐতিহ্যবাহী স্থাপত্য
+- [পর্যটন ও দর্শনীয় স্থান](https://ourputhia.com/tourism): ভ্রমণ গাইড ও দর্শনীয় স্থান
+- [ইউনিয়নসমূহ ও পৌরসভা](https://ourputhia.com/unions): পুঠিয়ার ৬টি ইউনিয়ন ও পৌরসভা পরিচিতি
+
+## Essential Local Services
+- [ডাক্তার তালিকা](https://ourputhia.com/doctors)
+- [হাসপাতাল ও ক্লিনিক](https://ourputhia.com/hospitals)
+- [রক্তদান নেটওয়ার্ক](https://ourputhia.com/blood-donation)
+- [অ্যাম্বুলেন্স সেবা](https://ourputhia.com/ambulance)
+- [ফায়ার সার্ভিস](https://ourputhia.com/fire-service)
+- [থানা ও পুলিশ সেবা](https://ourputhia.com/police-services)
+- [বাস স্ট্যান্ড ও সময়সূচি](https://ourputhia.com/bus-stands)
+- [ট্রেনের সময়সূচি](https://ourputhia.com/trains)
+- [চাকরি ও নিয়োগ বিজ্ঞপ্তি](https://ourputhia.com/jobs)
+- [মার্কেটপ্লেস](https://ourputhia.com/marketplace)
+
+## Feeds & Sitemaps
+- [XML Sitemap](https://ourputhia.com/sitemap.xml)
+- [Google News Sitemap](https://ourputhia.com/news-sitemap.xml)
+- [News RSS Feed](https://ourputhia.com/rss.xml)

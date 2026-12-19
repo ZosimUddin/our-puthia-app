@@ -581,7 +581,7 @@ export const MySubmissionsManager: React.FC = () => {
                   {/* Image/Icon thumbnail */}
                   <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-xl">
                     {image ? (
-                      <img src={image} alt={title} className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={image} alt={title} className="w-full h-full object-cover" />
                     ) : (
                       <span>{item._serviceIcon || '📌'}</span>
                     )}

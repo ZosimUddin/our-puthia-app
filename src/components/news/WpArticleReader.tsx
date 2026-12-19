@@ -454,7 +454,7 @@ export const WpArticleReader: React.FC<WpArticleReaderProps> = ({
           {cleanImage ? (
             <figure className="space-y-2">
               <div className="rounded-2xl overflow-hidden border border-stone-200 bg-stone-100">
-                <img
+                <img loading="lazy" decoding="async"
                   src={cleanImage}
                   alt={article.title}
                   referrerPolicy="no-referrer"
@@ -695,7 +695,7 @@ export const WpArticleReader: React.FC<WpArticleReaderProps> = ({
                     >
                       <div className="aspect-video w-full bg-stone-100 overflow-hidden">
                         {relImg ? (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={relImg}
                             alt={rel.title}
                             referrerPolicy="no-referrer"

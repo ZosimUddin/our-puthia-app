@@ -369,6 +369,166 @@ const STATIC_PAGE_META: Record<string, { title: string; description: string; bad
     description: 'পুঠিয়া অঞ্চলের সমাপ্ত ফুটবল ম্যাচগুলোর ফলাফল ও স্কোরকার্ড দেখুন।',
     badge: 'ম্যাচ ফলাফল',
   },
+  '/bus-stands': {
+    title: 'পুঠিয়া বাস স্ট্যান্ড ও কাউন্টার তালিকা',
+    description: 'পুঠিয়া ও বানেশ্বর বাস স্ট্যান্ডের সকল কাউন্টার, সময়সূচি ও জরুরি যোগাযোগ নম্বর।',
+    badge: 'বাস স্ট্যান্ড',
+  },
+  '/trains': {
+    title: 'পুঠিয়া ও রাজশাহী ট্রেনের সময়সূচি',
+    description: 'রাজশাহী-ঢাকা ও আশপাশের রুটের আন্তঃনগর ও লোকাল ট্রেনের হালনাগাদ সময়সূচি।',
+    badge: 'ট্রেনের সময়সূচি',
+  },
+  '/banks': {
+    title: 'পুঠিয়া ব্যাংক ও এটিএম বুথ তালিকা',
+    description: 'পুঠিয়া উপজেলার সরকারি, বেসরকারি ও ইসলামী ব্যাংকের শাখা, এটিএম ও যোগাযোগ তথ্য।',
+    badge: 'ব্যাংক ও এটিএম',
+  },
+  '/diagnostic': {
+    title: 'পুঠিয়া ডায়াগনস্টিক সেন্টার তালিকা',
+    description: 'পুঠিয়ার নির্ভরযোগ্য ডায়াগনস্টিক সেন্টার, প্যাথলজি ল্যাব ও টেস্টের তথ্য।',
+    badge: 'ডায়াগনস্টিক',
+  },
+  '/pharmacy': {
+    title: 'পুঠিয়া ফার্মেসি ও ওষুধের দোকান',
+    description: 'পুঠিয়া উপজেলার ২৪ ঘণ্টা খোলা ও নির্ভরযোগ্য ফার্মেসির ঠিকানা এবং ফোন নম্বর।',
+    badge: 'ফার্মেসি',
+  },
+  '/education': {
+    title: 'পুঠিয়া শিক্ষা প্রতিষ্ঠান তালিকা',
+    description: 'পুঠিয়া উপজেলার স্কুল, কলেজ, মাদ্রাসা ও কারিগরি শিক্ষা প্রতিষ্ঠানের সম্পূর্ণ তালিকা।',
+    badge: 'শিক্ষা প্রতিষ্ঠান',
+  },
+  '/ambulance': {
+    title: 'পুঠিয়া জরুরি অ্যাম্বুলেন্স সেবা',
+    description: 'পুঠিয়া ও রাজশাহী অঞ্চলে ২৪ ঘণ্টা জরুরি অ্যাম্বুলেন্স কল নম্বর ও ভাড়ার তথ্য।',
+    badge: 'জরুরি অ্যাম্বুলেন্স',
+  },
+  '/police-services': {
+    title: 'পুঠিয়া থানা ও পুলিশ সেবা',
+    description: 'পুঠিয়া থানা, ওসি, ডিউটি অফিসার ও জরুরি পুলিশ সহায়তার যোগাযোগ নম্বর।',
+    badge: 'থানা ও পুলিশ',
+  },
+  '/fire-service': {
+    title: 'পুঠিয়া ফায়ার সার্ভিস ও জরুরি উদ্ধার',
+    description: 'পুঠিয়া ফায়ার সার্ভিস স্টেশনের ২৪ ঘণ্টা জরুরি ফোন নম্বর ও অবস্থান।',
+    badge: 'ফায়ার সার্ভিস',
+  },
+  '/lawyers': {
+    title: 'পুঠিয়া আইনজীবী ও আইনি সহায়তা',
+    description: 'পুঠিয়া ও রাজশাহীর অভিজ্ঞ আইনজীবী, চেম্বারের ঠিকানা ও আইনি পরামর্শের যোগাযোগ তথ্য।',
+    badge: 'আইনি সহায়তা',
+  },
+  '/mosque': {
+    title: 'পুঠিয়া মসজিদ ও নামাজের সময়',
+    description: 'পুঠিয়া উপজেলার গুরুত্বপূর্ণ মসজিদসমূহ ও দৈনিক নামাজের সময়সূচি।',
+    badge: 'মসজিদ ডিরেক্টরি',
+  },
+  '/temple': {
+    title: 'পুঠিয়ার ঐতিহাসিক মন্দিরসমূহ',
+    description: 'পঞ্চরত্ন শিব মন্দির, গোবিন্দ মন্দির, ডোল মন্দির ও পুঠিয়ার প্রাচীন মন্দির কমপ্লেক্স।',
+    badge: 'ঐতিহাসিক মন্দির',
+  },
+  '/ngo': {
+    title: 'পুঠিয়া এনজিও ও সামাজিক সংস্থা',
+    description: 'পুঠিয়া উপজেলায় কর্মরত এনজিও, ক্ষুদ্রঋণ ও সমাজকল্যাণমূলক প্রতিষ্ঠানের তালিকা।',
+    badge: 'এনজিও ও সংস্থা',
+  },
+  '/mistris': {
+    title: 'পুঠিয়া মিস্ত্রি ও টেকনিশিয়ান সেবা',
+    description: 'ইলেকট্রিশিয়ান, প্লাম্বার, রাজমিস্ত্রি, এসি ও ফ্রিজ টেকনিশিয়ানদের সরাসরি যোগাযোগ নম্বর।',
+    badge: 'মিস্ত্রি সেবা',
+  },
+  '/restaurants': {
+    title: 'পুঠিয়া রেস্টুরেন্ট ও খাবারের দোকান',
+    description: 'পুঠিয়ার সেরা রেস্টুরেন্ট, হোটেল, ফাস্ট ফুড ও বিখ্যাত মিষ্টির দোকানের তালিকা।',
+    badge: 'রেস্টুরেন্ট',
+  },
+  '/hotels': {
+    title: 'পুঠিয়া হোটেল, রিসোর্ট ও আবাসন',
+    description: 'পুঠিয়া ও আশপাশে পর্যটকদের থাকার জন্য হোটেল, গেস্ট হাউস ও আবাসন তথ্য।',
+    badge: 'হোটেল ও আবাসন',
+  },
+  '/house-rent': {
+    title: 'পুঠিয়া বাসা, ফ্ল্যাট ও মেস ভাড়া (টু-লেট)',
+    description: 'পুঠিয়া ও বানেশ্বর এলাকায় ফ্যামিলি বাসা, ব্যাচেলর মেস ও দোকান ভাড়ার সর্বশেষ বিজ্ঞাপন।',
+    badge: 'টু-লেট ও ভাড়া',
+  },
+  '/land-sale': {
+    title: 'পুঠিয়া জমি ও ফ্ল্যাট ক্রয়-বিক্রয়',
+    description: 'পুঠিয়া উপজেলার জমি, প্লট, বাড়ি ও বাণিজ্যিক স্পেস ক্রয়-বিক্রয়ের নির্ভরযোগ্য তথ্য।',
+    badge: 'জমি ও প্রপার্টি',
+  },
+  '/journalists': {
+    title: 'পুঠিয়া সাংবাদিক ও মিডিয়া ডিরেক্টরি',
+    description: 'পুঠিয়া উপজেলায় কর্মরত স্থানীয় ও জাতীয় পত্রিকার সাংবাদিকদের যোগাযোগ তালিকা।',
+    badge: 'সাংবাদিক ও মিডিয়া',
+  },
+  '/govt-offices': {
+    title: 'পুঠিয়া সরকারি অফিস ও দপ্তরসমূহ',
+    description: 'পুঠিয়া উপজেলা প্রশাসন, ভূমি অফিস, কৃষি অফিস ও সকল সরকারি দপ্তরের ঠিকানা ও নম্বর।',
+    badge: 'সরকারি অফিস',
+  },
+  '/officers': {
+    title: 'পুঠিয়া উপজেলা কর্মকর্তাদের তালিকা',
+    description: 'ইউএনও, এসি ল্যান্ডসহ পুঠিয়া উপজেলার বিভিন্ন দপ্তরের কর্মকর্তাদের যোগাযোগ তথ্য।',
+    badge: 'উপজেলা কর্মকর্তা',
+  },
+  '/agriculture': {
+    title: 'পুঠিয়া কৃষি তথ্য ও পরামর্শ',
+    description: 'ধান, আম, পান, সবজি চাষ ও বালাই ব্যবস্থাপনায় পুঠিয়ার কৃষকদের জন্য আধুনিক পরামর্শ।',
+    badge: 'কৃষি তথ্য',
+  },
+  '/livestock-fisheries': {
+    title: 'পুঠিয়া প্রাণিসম্পদ ও মৎস্য সেবা',
+    description: 'পশুচিকিৎসা, খামার ব্যবস্থাপনা ও মৎস্য চাষ সংক্রান্ত সরকারি ও স্থানীয় সহায়তা।',
+    badge: 'প্রাণিসম্পদ ও মৎস্য',
+  },
+  '/news-portals': {
+    title: 'পুঠিয়া সংবাদপত্র ও অনলাইন নিউজ পোর্টাল',
+    description: 'পুঠিয়া ও রাজশাহীর জনপ্রিয় দৈনিক পত্রিকা ও অনলাইন নিউজ পোর্টালসমূহ।',
+    badge: 'সংবাদপত্র',
+  },
+  '/social-institutions': {
+    title: 'পুঠিয়া সামাজিক ও সাংস্কৃতিক প্রতিষ্ঠান',
+    description: 'পুঠিয়া উপজেলার ক্লাব, সংগঠন, পাঠাগার ও সাংস্কৃতিক প্রতিষ্ঠানের ডিরেক্টরি।',
+    badge: 'সামাজিক প্রতিষ্ঠান',
+  },
+  '/entrepreneurs': {
+    title: 'পুঠিয়া উদ্যোক্তা ডিরেক্টরি',
+    description: 'পুঠিয়ার সফল ও উদীয়মান স্থানীয় উদ্যোক্তাদের ব্যবসা ও পণ্যের পরিচিতি।',
+    badge: 'উদ্যোক্তা',
+  },
+  '/freelancing': {
+    title: 'পুঠিয়া ফ্রিল্যান্সিং ও আইটি কমিউনিটি',
+    description: 'পুঠিয়ার ফ্রিল্যান্সার, ডিজিটাল মার্কেটার ও আইটি প্রশিক্ষণ কেন্দ্রের তথ্য।',
+    badge: 'ফ্রিল্যান্সিং ও আইটি',
+  },
+  '/coaching': {
+    title: 'পুঠিয়া কোচিং সেন্টার ও টিউশন',
+    description: 'এসএসসি, এইচএসসি, ভর্তি প্রস্তুতি ও একাডেমিক কোচিং সেন্টারসমূহের তালিকা।',
+    badge: 'কোচিং সেন্টার',
+  },
+  '/libraries': {
+    title: 'পুঠিয়া লাইব্রেরি ও পাঠাগার',
+    description: 'পুঠিয়া উপজেলার সরকারি ও বেসরকারি পাঠাগার এবং বইয়ের দোকানের তথ্য।',
+    badge: 'লাইব্রেরি',
+  },
+  '/couriers': {
+    title: 'পুঠিয়া কুরিয়ার সার্ভিস ও পার্সেল',
+    description: 'সুন্দরবন, এসএ পরিবহন, স্টেডফাস্ট ও পাঠাও কুরিয়ারের পুঠিয়া শাখার ঠিকানা ও নম্বর।',
+    badge: 'কুরিয়ার সার্ভিস',
+  },
+  '/parlors': {
+    title: 'পুঠিয়া পার্লার ও বিউটি সেলুন',
+    description: 'পুঠিয়া উপজেলার জনপ্রিয় বিউটি পার্লার ও সেলুনের ঠিকানা এবং যোগাযোগ নম্বর।',
+    badge: 'পার্লার ও সেলুন',
+  },
+  '/nursery': {
+    title: 'পুঠিয়া নার্সারি ও চারাগাছ',
+    description: 'আম, ফলজ, বনজ ও ফুলের চারা সংগ্রহের জন্য পুঠিয়ার নির্ভরযোগ্য নার্সারি তালিকা।',
+    badge: 'নার্সারি',
+  },
 };
 
 function escapeHtmlText(str: string): string {
@@ -523,6 +683,70 @@ function buildPreviewHtml(params: {
     ? `\n  <meta property="article:published_time" content="${escapeHtmlAttr(params.publishedTime)}">`
     : '';
 
+  const schemaGraph: Record<string, any>[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: DEFAULT_SITE_NAME,
+          item: `${BASE_URL}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: params.title,
+          item: params.canonicalUrl,
+        },
+      ],
+    },
+  ];
+
+  if (ogType === 'article' && params.canonicalUrl.includes('/news/')) {
+    schemaGraph.push({
+      '@type': 'NewsArticle',
+      headline: params.title,
+      description: params.description,
+      image: [params.imageUrl],
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': params.canonicalUrl,
+      },
+      datePublished: params.publishedTime || undefined,
+      inLanguage: 'bn-BD',
+      publisher: {
+        '@type': 'Organization',
+        '@id': `${BASE_URL}/#organization`,
+        name: DEFAULT_SITE_NAME,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${BASE_URL}/logo.png`,
+        },
+        sameAs: ['https://facebook.com/ourPuthiabd'],
+      },
+    });
+  } else {
+    schemaGraph.push({
+      '@type': 'WebPage',
+      name: params.title,
+      description: params.description,
+      url: params.canonicalUrl,
+      inLanguage: 'bn-BD',
+      isPartOf: {
+        '@type': 'WebSite',
+        '@id': `${BASE_URL}/#website`,
+        name: DEFAULT_SITE_NAME,
+        url: `${BASE_URL}/`,
+      },
+    });
+  }
+
+  const safeJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': schemaGraph,
+  }).replace(/</g, '\\u003c');
+
   return `<!doctype html>
 <html lang="bn" dir="ltr">
 <head>
@@ -531,7 +755,7 @@ function buildPreviewHtml(params: {
   <title>${safeTitleText} – ${safeSiteName}</title>
   <meta name="description" content="${safeDesc}">
   <link rel="canonical" href="${safeUrl}">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 
   <!-- Open Graph / Facebook / WhatsApp -->
   <meta property="og:site_name" content="${safeSiteName}">
@@ -553,6 +777,9 @@ function buildPreviewHtml(params: {
   <meta name="twitter:title" content="${safeTitle}">
   <meta name="twitter:description" content="${safeDesc}">
   <meta name="twitter:image" content="${safeImage}">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">${safeJsonLd}</script>
 
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; display: flex; justify-content: center; }

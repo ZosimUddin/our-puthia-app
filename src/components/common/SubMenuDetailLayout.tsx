@@ -49,7 +49,7 @@ export const SubMenuDetailLayout: React.FC<SubMenuDetailLayoutProps> = ({
     <div className="space-y-8 animate-in fade-in duration-500 text-left">
       {/* 🖼️ Cover Banner */}
       <div className="relative h-64 sm:h-96 rounded-[32px] overflow-hidden shadow-xl border border-white/10 group">
-        <img 
+        <img loading="lazy" decoding="async" 
           src={coverImage} 
           alt={title} 
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
@@ -134,7 +134,7 @@ export const SubMenuDetailLayout: React.FC<SubMenuDetailLayoutProps> = ({
                     whileHover={{ scale: 1.02 }}
                     className="aspect-video rounded-2xl overflow-hidden border border-slate-100 shadow-sm"
                   >
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={img} 
                       alt={`${title} Gallery ${idx + 1}`} 
                       className="w-full h-full object-cover" 

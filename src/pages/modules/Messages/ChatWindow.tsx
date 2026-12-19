@@ -259,7 +259,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ chat, currentUser, onBack, onTo
           
           <div className="relative">
             {getChatPhoto() ? (
-              <img src={getChatPhoto()!} alt="profile" className="w-10 h-10 rounded-full object-cover" />
+              <img loading="lazy" decoding="async" src={getChatPhoto()!} alt="profile" className="w-10 h-10 rounded-full object-cover" />
             ) : (
               <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">
                 {getChatName()?.charAt(0)}

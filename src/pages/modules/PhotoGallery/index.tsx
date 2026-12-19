@@ -419,7 +419,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                 
                 <Link to={`/photo-gallery/${featuredAlbum.id}`} className="block group">
                   <div className="relative rounded-3xl overflow-hidden aspect-[21/9] bg-slate-900">
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={featuredAlbum.coverImage} 
                       alt={featuredAlbum.title} 
                       className="w-full h-full object-cover group-hover:scale-105 group-hover:opacity-80 transition-all duration-700"
@@ -492,7 +492,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                 <Link to={`/photo-gallery/${mostViewedAlbum.id}`}>
                   <motion.div whileHover={{ y: -5 }} className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-100 flex flex-col sm:flex-row h-full sm:h-48 group">
                     <div className="w-full sm:w-1/3 h-48 sm:h-full relative overflow-hidden bg-slate-100 shrink-0">
-                      <img src={mostViewedAlbum.coverImage} alt={mostViewedAlbum.title || 'জনপ্রিয় ফটো অ্যালবাম'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      <img loading="lazy" decoding="async" src={mostViewedAlbum.coverImage} alt={mostViewedAlbum.title || 'জনপ্রিয় ফটো অ্যালবাম'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent sm:bg-gradient-to-r" />
                       <div className="absolute top-4 left-4 bg-rose-500 text-white px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest shadow-sm">
                         Trending
@@ -521,7 +521,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                         className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition-all group h-full flex flex-col"
                       >
                         <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
-                          <img 
+                          <img loading="lazy" decoding="async" 
                             src={album.coverImage} 
                             alt={album.title}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
@@ -567,7 +567,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                                 className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-xl transition-all group flex h-32"
                               >
                                 <div className="w-32 h-full relative overflow-hidden bg-slate-100 shrink-0">
-                                  <img 
+                                  <img loading="lazy" decoding="async" 
                                     src={album.coverImage} 
                                     alt={album.title}
                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
@@ -692,7 +692,7 @@ export default function PhotoGallery({ isEmbed = false }: { isEmbed?: boolean })
                     <div className="flex gap-2 overflow-x-auto pt-2 pb-1 scrollbar-none">
                       {imageFiles.map((img, idx) => (
                         <div key={idx} className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-                          <img src={img} alt={`আপলোডকৃত ছবির প্রিভিউ ${idx + 1}`} className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={img} alt={`আপলোডকৃত ছবির প্রিভিউ ${idx + 1}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => setImageFiles(imageFiles.filter((_, i) => i !== idx))}

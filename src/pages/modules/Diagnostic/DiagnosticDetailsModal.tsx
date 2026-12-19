@@ -83,7 +83,7 @@ export const DiagnosticDetailsModal: React.FC<DiagnosticDetailsModalProps> = ({
           
           {/* Cover Banner Image */}
           <div className="relative w-full h-48 bg-slate-100">
-            <img 
+            <img loading="lazy" decoding="async" 
               src={center.imageUrl || '/logo.svg'} 
               alt={center.name} 
               referrerPolicy="no-referrer"

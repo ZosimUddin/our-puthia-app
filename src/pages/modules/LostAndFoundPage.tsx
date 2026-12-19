@@ -208,7 +208,7 @@ export default function LostAndFoundPage() {
                   className="bg-white rounded-[28px] border border-slate-100 overflow-hidden shadow-sm hover:shadow-xl transition-all group"
                 >
                   <div className="aspect-[4/3] bg-slate-100 relative overflow-hidden">
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={item.image} 
                       alt={item.title} 
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"

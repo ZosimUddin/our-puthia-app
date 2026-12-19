@@ -1339,7 +1339,7 @@ const News: React.FC = () => {
                           className="block w-full h-full aspect-[16/10] md:aspect-auto md:min-h-[300px]"
                         >
                           {normalizeNewsImage(activeFeatured.image) ? (
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={normalizeNewsImage(activeFeatured.image)}
                               alt={activeFeatured.title}
                               referrerPolicy="no-referrer"
@@ -1478,7 +1478,7 @@ const News: React.FC = () => {
                           >
                             <div className="w-24 h-20 rounded-xl overflow-hidden bg-stone-100 shrink-0 border border-stone-100">
                               {cleanImg ? (
-                                <img
+                                <img loading="lazy" decoding="async"
                                   src={cleanImg}
                                   alt={item.title}
                                   referrerPolicy="no-referrer"
@@ -1861,7 +1861,7 @@ const News: React.FC = () => {
                         </div>
                         {cleanImg && (
                           <div className="w-14 h-12 rounded-lg overflow-hidden bg-stone-100 shrink-0 border border-stone-100">
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={cleanImg}
                               alt=""
                               referrerPolicy="no-referrer"
@@ -2288,7 +2288,7 @@ const News: React.FC = () => {
 
                       {reporterImage ? (
                         <div className="relative rounded-2xl overflow-hidden border border-stone-200">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={reporterImage}
                             alt="সংবাদের ছবি প্রিভিউ"
                             className="w-full h-44 object-cover"

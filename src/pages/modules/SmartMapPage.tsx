@@ -724,7 +724,7 @@ export default function SmartMapPage() {
                       {/* Small Thumbnail */}
                       <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-100 shadow-3xs">
                         {inst.imageUrl ? (
-                          <img src={inst.imageUrl} alt={inst.name} className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={inst.imageUrl} alt={inst.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm font-bold bg-slate-50">
                             🏢

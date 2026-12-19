@@ -361,7 +361,7 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
 
                     {selectedImage ? (
                       <div className="relative rounded-xl overflow-hidden border border-emerald-200 mt-2 bg-white p-2 flex items-center gap-3">
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={selectedImage}
                           alt="Preview"
                           className="w-16 h-16 object-cover rounded-lg shrink-0 border border-slate-100"
@@ -502,7 +502,7 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
                     <div className="flex items-start gap-3">
                       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-100/80 overflow-hidden border border-slate-200 flex items-center justify-center text-3xl shrink-0">
                         {selectedImage ? (
-                          <img src={selectedImage} alt="Preview" className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={selectedImage} alt="Preview" className="w-full h-full object-cover" />
                         ) : (
                           <span>{config.icon}</span>
                         )}

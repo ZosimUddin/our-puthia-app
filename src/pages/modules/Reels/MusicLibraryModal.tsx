@@ -158,7 +158,7 @@ export const MusicLibraryModal: React.FC<MusicLibraryModalProps> = ({
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 group border border-white/10">
-                    <img src={track.coverUrl || '/logo.svg'} alt={track.title} className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={track.coverUrl || '/logo.svg'} alt={track.title} className="w-full h-full object-cover" />
                     <button
                       onClick={() => handleTogglePlay(track)}
                       className="absolute inset-0 bg-black/50 flex items-center justify-center text-white cursor-pointer border-0"

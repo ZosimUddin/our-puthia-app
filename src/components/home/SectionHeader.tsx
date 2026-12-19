@@ -51,7 +51,7 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
             )}
           </div>
           {subtitle && (
-            <p className={`text-xs md:text-3xl font-bold text-slate-500 leading-relaxed mt-1 ${centered ? "mx-auto text-center" : "max-w-lg md:max-w-4xl truncate"}`}>
+            <p className={`text-xs md:text-3xl font-bold text-slate-600 leading-relaxed mt-1 ${centered ? "mx-auto text-center" : "max-w-lg md:max-w-4xl truncate"}`}>
               {subtitle}
             </p>
           )}

@@ -264,7 +264,7 @@ export const MyAdvertisementsPage: React.FC = () => {
                             <Play size={20} />
                           </div>
                         ) : (
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={ad.mediaUrl}
                             alt={ad.title}
                             className="w-14 h-14 rounded-2xl object-cover shrink-0 border border-slate-100"

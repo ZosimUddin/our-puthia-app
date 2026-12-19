@@ -65,10 +65,10 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
   });
 }
 
-// Direct imports for core modules to prevent dynamic import fetch failures
-import NewsManagement from "./pages/admin/NewsManagement";
-import FooterSettingsPage from "./pages/admin/FooterSettingsPage";
-import DiscussionPage from "./pages/modules/DiscussionPage";
+// Lazy load admin & heavy social modules to keep initial homepage bundle fast
+const NewsManagement = lazyWithRetry(() => import("./pages/admin/NewsManagement"));
+const FooterSettingsPage = lazyWithRetry(() => import("./pages/admin/FooterSettingsPage"));
+const DiscussionPage = lazyWithRetry(() => import("./pages/modules/DiscussionPage"));
 
 // Lazy load components for optimization
 const MemberCardPage = lazyWithRetry(() => import("./pages/modules/MemberCardPage"));
