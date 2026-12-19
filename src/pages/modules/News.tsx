@@ -30,7 +30,6 @@ import {
   ArrowLeft,
   Heart,
   MessageSquare,
-  RefreshCw,
   Filter,
   Tag,
   MapPin,
@@ -215,10 +214,9 @@ const News: React.FC = () => {
   const [formTags, setFormTags] = useState<string[]>(['পুঠিয়া']);
   const [imageUploading, setImageUploading] = useState(false);
 
-  // Delete & Refresh States
+  // Delete States
   const [newsToDelete, setNewsToDelete] = useState<NewsItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const isStaff =
     user?.email === 'mdzosimuddin31@gmail.com' ||
@@ -477,14 +475,6 @@ const News: React.FC = () => {
     }, 5500);
     return () => clearInterval(timer);
   }, [tickerStories.length, tickerPaused]);
-
-  const handleManualRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      toast.success('তাজা সংবাদ লাইভ সিঙ্ক সম্পন্ন হয়েছে!');
-    }, 450);
-  };
 
   // Like Toggle
   const handleToggleLike = async (newsItem: NewsItem) => {
@@ -1076,26 +1066,6 @@ const News: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleManualRefresh}
-                  disabled={isRefreshing}
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer flex items-center justify-center gap-1.5 text-xs font-bold transition-colors"
-                  title="তাজা সংবাদ রিফ্রেশ করুন"
-                >
-                  <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
-                  <span className="hidden md:inline">সিঙ্ক</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleOpenSendReport}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white cursor-pointer flex items-center gap-1.5 text-xs font-bold transition-colors"
-                >
-                  <Megaphone size={15} />
-                  <span>সংবাদ পাঠান</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={handleOpenAdminModal}
                   className="min-h-[44px] px-3.5 rounded-xl bg-white hover:bg-emerald-50 text-[#006a4e] cursor-pointer flex items-center gap-1.5 text-xs font-black transition-colors shadow-xs"
                 >
@@ -1176,7 +1146,7 @@ const News: React.FC = () => {
         {/* ===================================================================== */}
         {/* 3. WORDPRESS CATEGORY NAVIGATION + SEARCH / FILTER TOOLBAR            */}
         {/* ===================================================================== */}
-        <div className="bg-white border-b border-stone-200 sticky top-[56px] sm:top-[64px] z-20 shadow-2xs">
+        <div className="bg-white border-b border-stone-200 relative shadow-2xs">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             {/* Editorial Underline Tab Navigation (Zero Pill Clutter) */}
             <nav
@@ -1805,7 +1775,7 @@ const News: React.FC = () => {
             {/* ================================================================= */}
             {/* RIGHT COLUMN: AUTHENTIC WORDPRESS SIDEBAR WIDGETS (4 Cols)         */}
             {/* ================================================================= */}
-            <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-[168px]">
+            <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-[84px]">
               {/* Widget 1: Citizen Journalist Editorial Callout */}
               <div className="bg-[#006a4e] rounded-2xl p-5 text-white space-y-3.5 shadow-xs">
                 <div className="flex items-center gap-2.5">
