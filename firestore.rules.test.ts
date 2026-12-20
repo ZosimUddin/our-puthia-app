@@ -187,9 +187,7 @@ export interface TestContext {
 }
 
 const SUPER_ADMIN_EMAILS = [
-  'mdzosimuddin31@gmail.com',
-  'mdzosimuddin47@gmail.com',
-  'josimuddinadds@gmail.com'
+  'mdzosimuddin31@gmail.com'
 ];
 
 const PERMITTED_NOTIFICATION_UPDATE_KEYS = new Set([

@@ -37,8 +37,6 @@ const DEFAULT_DATABASE_ID = "(default)";
  */
 export const SUPER_ADMIN_EMAIL_ALLOWLIST: ReadonlySet<string> = new Set([
   "mdzosimuddin31@gmail.com",
-  "mdzosimuddin47@gmail.com",
-  "josimuddinadds@gmail.com",
 ]);
 
 /**

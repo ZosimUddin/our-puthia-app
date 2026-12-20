@@ -15,8 +15,6 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const VALID_BLOOD_GROUPS = new Set(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]);
 const SUPER_ADMIN_EMAIL_ALLOWLIST = new Set([
   "mdzosimuddin31@gmail.com",
-  "mdzosimuddin47@gmail.com",
-  "josimuddinadds@gmail.com",
 ]);
 const PRIVILEGED_ROLES = new Set(["super_admin", "admin", "editor", "staff", "moderator"]);
 

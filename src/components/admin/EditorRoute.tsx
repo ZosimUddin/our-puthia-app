@@ -24,7 +24,7 @@ export const EditorRoute: React.FC<EditorRouteProps> = ({ children }) => {
     userProfile?.role === 'editor' || 
     userProfile?.role === 'admin' || 
     userProfile?.role === 'super_admin' || 
-    user.email === 'mdzosimuddin47@gmail.com'
+    user.email === 'mdzosimuddin31@gmail.com'
   );
 
   if (!isEditor) {

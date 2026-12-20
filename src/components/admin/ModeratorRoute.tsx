@@ -24,7 +24,7 @@ export const ModeratorRoute: React.FC<ModeratorRouteProps> = ({ children }) => {
     userProfile?.role === 'moderator' || 
     userProfile?.role === 'admin' || 
     userProfile?.role === 'super_admin' || 
-    user.email === 'mdzosimuddin47@gmail.com'
+    user.email === 'mdzosimuddin31@gmail.com'
   );
 
   if (!isModerator) {

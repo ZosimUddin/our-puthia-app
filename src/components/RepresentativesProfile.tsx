@@ -397,7 +397,7 @@ export const RepresentativesProfile: React.FC = () => {
         </div>
 
         {/* Admin actions */}
-        {user?.email === "mdzosimuddin47@gmail.com" && (
+        {user?.email === "mdzosimuddin31@gmail.com" && (
           <button
             onClick={handleOpenAddForm}
             className="flex items-center gap-1.5 px-4.5 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold rounded-2xl text-xs shadow-md transition-all shrink-0 cursor-pointer border-none"
@@ -666,7 +666,7 @@ export const RepresentativesProfile: React.FC = () => {
               <div className="mt-6 pt-4 border-t border-gray-100/70 flex items-center justify-between gap-3">
                 
                 {/* Admin specific controls */}
-                {user?.email === "mdzosimuddin47@gmail.com" ? (
+                {user?.email === "mdzosimuddin31@gmail.com" ? (
                   <div className="flex gap-1.5 shrink-0">
                     <button
                       onClick={() => handleOpenEditForm(rep)}

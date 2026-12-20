@@ -14,8 +14,6 @@ const GOOGLE_AUTH_SCOPES = [
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SUPER_ADMIN_EMAIL_ALLOWLIST = new Set([
   "mdzosimuddin31@gmail.com",
-  "mdzosimuddin47@gmail.com",
-  "josimuddinadds@gmail.com",
 ]);
 const PRIVILEGED_ROLES = new Set(["super_admin", "admin", "editor", "staff", "moderator"]);
 const VALID_EMAIL_TYPES = new Set([

@@ -1,7 +1,5 @@
 export const MASTER_SUPER_ADMIN_EMAILS = [
   "mdzosimuddin31@gmail.com",
-  "mdzosimuddin47@gmail.com",
-  "josimuddinadds@gmail.com",
 ] as const;
 
 export function normalizeEmail(email?: string | null): string {

@@ -31,9 +31,9 @@ export const MyProfile: React.FC = () => {
   const [copied, setCopied] = useState(false);
 
   // Email and name resolution
-  const userEmail = user?.email || userProfile?.email || 'mdzosimuddin47@gmail.com';
+  const userEmail = user?.email || userProfile?.email || 'mdzosimuddin31@gmail.com';
   const userName = user?.displayName || userProfile?.name || 'মোঃ জসিম উদ্দিন';
-  const isSuperAdmin = userProfile?.role === 'super_admin' || userEmail === 'mdzosimuddin47@gmail.com';
+  const isSuperAdmin = userProfile?.role === 'super_admin' || userEmail === 'mdzosimuddin31@gmail.com';
   const displayRole = isSuperAdmin ? 'সুপার অ্যাডমিন (Super Admin)' : (userProfile?.role === 'admin' ? 'অ্যাডমিন (Admin)' : 'ইউজার');
   const adminId = 'SA-PUTHIA-001';
 

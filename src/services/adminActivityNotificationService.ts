@@ -111,9 +111,7 @@ export function useAdminActivityNotifier(navigate: (path: string) => void) {
     userProfile?.role === 'moderator' || 
     userProfile?.role === 'editor' || 
     userProfile?.role === 'staff' ||
-    user?.email === 'mdzosimuddin31@gmail.com' ||
-    user?.email === 'mdzosimuddin47@gmail.com' ||
-    user?.email === 'josimuddinadds@gmail.com';
+    user?.email === 'mdzosimuddin31@gmail.com';
 
   useEffect(() => {
     if (!isStaff) return;

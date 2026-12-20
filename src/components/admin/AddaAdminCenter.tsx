@@ -42,7 +42,7 @@ export const AddaAdminCenter: React.FC = () => {
   // Current user role evaluation
   const currentUserRole: AdminRole = useMemo(() => {
     const roleStr = (userProfile?.role as string) || '';
-    if (roleStr === 'super_admin' || user?.email === 'mdzosimuddin47@gmail.com') return 'super_admin';
+    if (roleStr === 'super_admin' || user?.email === 'mdzosimuddin31@gmail.com') return 'super_admin';
     if (roleStr === 'admin') return 'admin';
     if (roleStr === 'moderator') return 'moderator';
     if (roleStr === 'analyst') return 'analyst';

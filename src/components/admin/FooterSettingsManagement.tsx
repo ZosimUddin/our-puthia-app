@@ -23,9 +23,7 @@ export const FooterSettingsManagement: React.FC = () => {
   // Super Admin Check
   const isSuperAdmin = 
     userProfile?.role === 'super_admin' || 
-    user?.email === 'mdzosimuddin31@gmail.com' ||
-    user?.email === 'mdzosimuddin47@gmail.com' ||
-    user?.email === 'josimuddinadds@gmail.com';
+    user?.email === 'mdzosimuddin31@gmail.com';
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

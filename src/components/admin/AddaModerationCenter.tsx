@@ -96,7 +96,7 @@ export const AddaModerationCenter: React.FC = () => {
 
   const currentUserRole: AdminRole = useMemo(() => {
     const r = (userProfile?.role as AdminRole) || 'user';
-    if (r === 'super_admin' || user?.email === 'mdzosimuddin47@gmail.com') return 'super_admin';
+    if (r === 'super_admin' || user?.email === 'mdzosimuddin31@gmail.com') return 'super_admin';
     if (r === 'admin') return 'admin';
     if (r === 'moderator') return 'moderator';
     if (r === 'support') return 'support';

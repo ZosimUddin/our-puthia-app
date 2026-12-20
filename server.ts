@@ -69,7 +69,7 @@ async function verifyAuthAndStaff(req: express.Request, res: express.Response): 
     const uid = userInfo.localId;
     const email = userInfo.email || "";
 
-    const superAdminEmails = ["mdzosimuddin31@gmail.com", "mdzosimuddin47@gmail.com", "josimuddinadds@gmail.com"];
+    const superAdminEmails = ["mdzosimuddin31@gmail.com"];
     if (superAdminEmails.includes(email)) {
       return uid;
     }

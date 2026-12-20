@@ -485,8 +485,8 @@ describe("Phase 1C: Server Authentication & Authorization Middleware", () => {
     expect(status.projectId).toBe("our-puthia-45c6e");
     expect(status.databaseId).toBe("(default)");
     expect(SUPER_ADMIN_EMAIL_ALLOWLIST.has("mdzosimuddin31@gmail.com")).toBe(true);
-    expect(SUPER_ADMIN_EMAIL_ALLOWLIST.has("mdzosimuddin47@gmail.com")).toBe(true);
-    expect(SUPER_ADMIN_EMAIL_ALLOWLIST.has("josimuddinadds@gmail.com")).toBe(true);
+    expect(SUPER_ADMIN_EMAIL_ALLOWLIST.has("mdzosimuddin47@gmail.com")).toBe(false);
+    expect(SUPER_ADMIN_EMAIL_ALLOWLIST.has("josimuddinadds@gmail.com")).toBe(false);
     expect(isSyntheticPhoneAuthEmail("01712345678@puthiadiary.com")).toBe(true);
     expect(isSyntheticPhoneAuthEmail("01712345678@ourputhia.com")).toBe(true);
   });

@@ -3044,7 +3044,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                       onClick={async () => {
                         setShowProfileMenu(false);
                         if (true) {
-                          const isSuperAdmin = userProfile?.role === 'super_admin' || user?.email === 'mdzosimuddin47@gmail.com';
+                          const isSuperAdmin = userProfile?.role === 'super_admin' || user?.email === 'mdzosimuddin31@gmail.com';
                           sessionStorage.removeItem("super_admin_session_active");
                           await logout();
                           if (isSuperAdmin) {

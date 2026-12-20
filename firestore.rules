@@ -33,9 +33,7 @@ service cloud.firestore {
           'email' in request.auth.token &&
           request.auth.token.get('email_verified', false) == true &&
           request.auth.token.email in [
-            'mdzosimuddin31@gmail.com',
-            'mdzosimuddin47@gmail.com',
-            'josimuddinadds@gmail.com'
+            'mdzosimuddin31@gmail.com'
           ]
         ) ||
         (
@@ -44,9 +42,7 @@ service cloud.firestore {
           !(
             'email' in request.auth.token &&
             request.auth.token.email in [
-              'mdzosimuddin31@gmail.com',
-              'mdzosimuddin47@gmail.com',
-              'josimuddinadds@gmail.com'
+              'mdzosimuddin31@gmail.com'
             ] &&
             request.auth.token.get('email_verified', false) != true
           )
@@ -759,6 +755,438 @@ service cloud.firestore {
     match /service_providers/{providerId} {
       allow read: if true;
       allow create: if isSignedIn() && incoming().get('userId', '') == request.auth.uid;
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /local_providers/{providerId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /internet_services/{serviceId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /digital_centers/{centerId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /temples/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /important_places/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /unions/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /govt_offices/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /livestock_fisheries/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /agricultures/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /community_clinics/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /vaccination_centers/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /petrol_pumps/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /libraries/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /eidgahs/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /social_institutions/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /emergencies/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /bus_stands/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /train_schedules/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /mobile_banking_agents/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /insurances/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /trainings/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /computer_trainings/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /it_centers/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /news_portals/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /blood_donors/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /lost_found_items/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /land_sales/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /education_posts/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /freelancers/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /cng_autos/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /bike_riders/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /orphanages/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /graveyards/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /zakat_funds/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /cultural_events/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
+      allow update, delete: if isStaff() || isDocOwner();
+    }
+
+    match /melas/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('isVerified', false) == false
+        )
+      );
       allow update, delete: if isStaff() || isDocOwner();
     }
 
