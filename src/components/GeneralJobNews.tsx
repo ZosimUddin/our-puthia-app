@@ -4,7 +4,8 @@ import {
   Sparkles, Plus, Send, X, Loader2, Trash2, Search 
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from "firebase/firestore";
+import { collection, query, orderBy, limit, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from "firebase/firestore";
+import { toast } from "sonner";
 import { db, handleFirestoreError, OperationType } from "../firebase";
 import { UnifiedHeroHeader } from "./common/UnifiedDesignSystem";
 
@@ -112,7 +113,7 @@ export const GeneralJobNews: React.FC<Props> = ({ onGoBack }) => {
 
   // Load jobs from Firestore
   useEffect(() => {
-    const q = query(collection(db, "job_news"), orderBy("createdAt", "desc"));
+    const q = query(collection(db, "job_news"), orderBy("createdAt", "desc"), limit(100));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const list: NationalJob[] = [];
       snapshot.forEach((docSnap) => {
@@ -147,7 +148,7 @@ export const GeneralJobNews: React.FC<Props> = ({ onGoBack }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !company.trim() || !qualification.trim() || !deadline.trim()) {
-      alert("দয়া করে সব আবশ্যক ক্ষেত্রগুলো পূরণ করুন।");
+      toast.error("দয়া করে সব আবশ্যক ক্ষেত্রগুলো পূরণ করুন।");
       return;
     }
     setIsSubmitting(true);
@@ -173,10 +174,10 @@ export const GeneralJobNews: React.FC<Props> = ({ onGoBack }) => {
       setCircularUrl("");
       setApplyUrl("");
       setShowPostForm(false);
-      alert("চাকরির বিজ্ঞপ্তিটি সফলভাবে পোস্ট করা হয়েছে!");
+      toast.success("চাকরির বিজ্ঞপ্তিটি সফলভাবে পোস্ট করা হয়েছে!");
     } catch (err) {
       console.error("Error posting job:", err);
-      alert("বিজ্ঞপ্তি পোস্ট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      toast.error("বিজ্ঞপ্তি পোস্ট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
       handleFirestoreError(err, OperationType.CREATE, "job_news");
     } finally {
       setIsSubmitting(false);
@@ -188,10 +189,10 @@ export const GeneralJobNews: React.FC<Props> = ({ onGoBack }) => {
     
     try {
       await deleteDoc(doc(db, "job_news", id));
-      alert("বিজ্ঞপ্তিটি সফলভাবে মুছে ফেলা হয়েছে।");
+      toast.success("বিজ্ঞপ্তিটি সফলভাবে মুছে ফেলা হয়েছে।");
     } catch (err) {
       console.error("Error deleting job:", err);
-      alert("মুছে ফেলতে সমস্যা হয়েছে।");
+      toast.error("মুছে ফেলতে সমস্যা হয়েছে।");
       handleFirestoreError(err, OperationType.DELETE, `job_news/${id}`);
     }
   };

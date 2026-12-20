@@ -104,160 +104,133 @@ export const AddaSocialGraphControl: React.FC = () => {
   // Disconnect Confirmation Modal
   const [disconnectModalItem, setDisconnectModalItem] = useState<SocialRelationshipItem | null>(null);
 
-  // 1. Live Firestore Sync (listening to friend_requests, user_follows, and user_blocks)
+  // 1. Live Firestore Sync (flat sibling listeners on friend_requests, follows, and blocks)
   useEffect(() => {
     setLoading(true);
-    try {
-      const list: SocialRelationshipItem[] = [];
+    let reqList: SocialRelationshipItem[] = [];
+    let followList: SocialRelationshipItem[] = [];
+    let blockList: SocialRelationshipItem[] = [];
+    let loadedCount = 0;
 
-      // Query 1: Friend requests
-      const reqQuery = query(collection(db, 'friend_requests'), limit(150));
-      const unsubscribeReq = onSnapshot(reqQuery, (snap) => {
-        const reqList: SocialRelationshipItem[] = [];
+    const toIso = (val: any): string => {
+      if (!val) return new Date().toISOString();
+      if (typeof val === 'string') return val;
+      if (typeof val === 'number') return new Date(val).toISOString();
+      if (typeof val.seconds === 'number') return new Date(val.seconds * 1000).toISOString();
+      return new Date().toISOString();
+    };
+
+    const syncCombined = (markLoaded = false) => {
+      if (markLoaded) loadedCount += 1;
+      setItems([...reqList, ...followList, ...blockList]);
+      if (loadedCount >= 3) setLoading(false);
+    };
+
+    let reqDone = false;
+    let followDone = false;
+    let blockDone = false;
+
+    const unsubscribeReq = onSnapshot(
+      query(collection(db, 'friend_requests'), limit(150)),
+      (snap) => {
+        reqList = [];
         snap.forEach((docSnap) => {
           const d = docSnap.data();
           reqList.push({
             id: docSnap.id,
             type: 'request',
-            actorId: d.senderId || 'anon_1',
+            actorId: d.senderId || '',
             actorName: d.senderName || 'নাগরিক',
-            actorUsername: d.senderUsername || 'user1',
+            actorUsername: d.senderUsername || '',
             actorPhotoUrl: d.senderPhotoUrl || '',
-            targetId: d.receiverId || 'anon_2',
+            targetId: d.receiverId || '',
             targetName: d.receiverName || 'প্রাপক নাগরিক',
-            targetUsername: d.receiverUsername || 'user2',
+            targetUsername: d.receiverUsername || '',
             targetPhotoUrl: d.receiverPhotoUrl || '',
             status: d.status || 'pending',
-            createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString()
+            createdAt: toIso(d.createdAt)
           });
         });
+        const first = !reqDone;
+        reqDone = true;
+        syncCombined(first);
+      },
+      (err) => {
+        console.warn('friend_requests listener error:', err);
+        const first = !reqDone;
+        reqDone = true;
+        syncCombined(first);
+      }
+    );
 
-        // Query 2: Follows
-        const followQuery = query(collection(db, 'user_follows'), limit(150));
-        const unsubscribeFollow = onSnapshot(followQuery, (fSnap) => {
-          const followList: SocialRelationshipItem[] = [];
-          fSnap.forEach((docSnap) => {
-            const d = docSnap.data();
-            followList.push({
-              id: docSnap.id,
-              type: 'follow',
-              actorId: d.followerId || 'follower_1',
-              actorName: d.followerName || 'ফলোয়ার',
-              actorUsername: d.followerUsername || 'follower',
-              actorPhotoUrl: d.followerPhotoUrl || '',
-              targetId: d.targetUserId || 'target_1',
-              targetName: d.targetUserName || 'টার্গেট প্রোফাইল',
-              targetUsername: d.targetUsername || 'target',
-              targetPhotoUrl: d.targetPhotoUrl || '',
-              status: 'accepted',
-              createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString()
-            });
-          });
-
-          // Query 3: Blocks
-          const blockQuery = query(collection(db, 'user_blocks'), limit(100));
-          const unsubscribeBlock = onSnapshot(blockQuery, (bSnap) => {
-            const blockList: SocialRelationshipItem[] = [];
-            bSnap.forEach((docSnap) => {
-              const d = docSnap.data();
-              blockList.push({
-                id: docSnap.id,
-                type: 'block',
-                actorId: d.blockerUid || 'blocker_1',
-                actorName: d.blockerName || 'ব্লকার ইউজার',
-                targetId: d.blockedUid || 'blocked_1',
-                targetName: d.blockedName || 'ব্লকড আইডি',
-                status: 'blocked',
-                riskReason: d.reason || 'ইউজার পর্যায়ে ব্লক করা হয়েছে',
-                createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString()
-              });
-            });
-
-            // Combine and add AI Bot / Mass Spam Detections if fresh
-            let combined = [...reqList, ...followList, ...blockList];
-
-            // If empty, seed rich sample graph data
-            if (combined.length === 0) {
-              combined = [
-                {
-                  id: 'req_01',
-                  type: 'request',
-                  actorId: 'usr_01',
-                  actorName: 'মো. জসিম উদ্দিন',
-                  actorUsername: 'zosim_puthia',
-                  actorBadge: true,
-                  targetId: 'usr_02',
-                  targetName: 'তাহমিনা আক্তার',
-                  targetUsername: 'tahmina_raj',
-                  status: 'pending',
-                  createdAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString()
-                },
-                {
-                  id: 'fol_02',
-                  type: 'follow',
-                  actorId: 'usr_03',
-                  actorName: 'আরিফ আহমেদ',
-                  actorUsername: 'arif_puthia',
-                  targetId: 'usr_01',
-                  targetName: 'মো. জসিম উদ্দিন',
-                  targetUsername: 'zosim_puthia',
-                  status: 'accepted',
-                  createdAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString()
-                },
-                {
-                  id: 'fake_alert_03',
-                  type: 'fake_alert',
-                  actorId: 'usr_fake_99',
-                  actorName: 'ফ্রি মোবাইল লটারি BD',
-                  actorUsername: 'lottery_bot_01',
-                  targetId: 'usr_04',
-                  targetName: 'নাসরিন সুলতানা',
-                  status: 'flagged',
-                  riskScore: 94,
-                  riskReason: 'একই আইপি থেকে ১০ মিনিটে ৫০+ অপরিচিত প্রোফাইলে রিকোয়েস্ট প্রেরণ',
-                  createdAt: new Date(Date.now() - 3600 * 1000 * 8).toISOString()
-                },
-                {
-                  id: 'mass_spam_04',
-                  type: 'mass_spam',
-                  actorId: 'usr_mass_11',
-                  actorName: 'অটো প্রমোশন সার্ভিস',
-                  actorUsername: 'auto_promo_bot',
-                  targetId: 'usr_01',
-                  targetName: 'মো. জসিম উদ্দিন',
-                  status: 'flagged',
-                  riskScore: 88,
-                  followVelocityPerHour: 180,
-                  riskReason: 'ঘণ্টায় ১৮০+ আইডি ম্যাস ফলো করার কারণে বট প্যাটার্ন শনাক্ত',
-                  createdAt: new Date(Date.now() - 3600 * 1000 * 12).toISOString()
-                },
-                {
-                  id: 'blk_05',
-                  type: 'block',
-                  actorId: 'usr_02',
-                  actorName: 'তাহমিনা আক্তার',
-                  targetId: 'usr_mass_11',
-                  targetName: 'অটো প্রমোশন সার্ভিস',
-                  status: 'blocked',
-                  riskReason: 'অপ্রয়োজনীয় মেসেজ ও কমেন্ট স্প্যামিং',
-                  createdAt: new Date(Date.now() - 3600 * 1000 * 24).toISOString()
-                }
-              ];
-            }
-
-            setItems(combined);
-            setLoading(false);
+    const unsubscribeFollow = onSnapshot(
+      query(collection(db, 'follows'), limit(150)),
+      (fSnap) => {
+        followList = [];
+        fSnap.forEach((docSnap) => {
+          const d = docSnap.data();
+          followList.push({
+            id: docSnap.id,
+            type: 'follow',
+            actorId: d.followerId || '',
+            actorName: d.followerName || d.followerId || 'ফলোয়ার',
+            actorUsername: d.followerUsername || '',
+            actorPhotoUrl: d.followerPhotoUrl || '',
+            targetId: d.followingId || d.targetUserId || '',
+            targetName: d.targetUserName || d.followingId || 'টার্গেট প্রোফাইল',
+            targetUsername: d.targetUsername || '',
+            targetPhotoUrl: d.targetPhotoUrl || '',
+            status: 'accepted',
+            createdAt: toIso(d.createdAt)
           });
         });
-      });
+        const first = !followDone;
+        followDone = true;
+        syncCombined(first);
+      },
+      (err) => {
+        console.warn('follows listener error:', err);
+        const first = !followDone;
+        followDone = true;
+        syncCombined(first);
+      }
+    );
 
-      return () => {
-        unsubscribeReq();
-      };
-    } catch (err) {
-      console.error(err);
-      setLoading(false);
-    }
+    const unsubscribeBlock = onSnapshot(
+      query(collection(db, 'blocks'), limit(100)),
+      (bSnap) => {
+        blockList = [];
+        bSnap.forEach((docSnap) => {
+          const d = docSnap.data();
+          blockList.push({
+            id: docSnap.id,
+            type: 'block',
+            actorId: d.blockedBy || d.blockerUid || d.blockerId || '',
+            actorName: d.blockerName || d.blockedBy || 'ব্লকার ইউজার',
+            targetId: d.blockedUser || d.blockedUid || d.blockedId || '',
+            targetName: d.blockedName || d.blockedUser || 'ব্লকড আইডি',
+            status: 'blocked',
+            riskReason: d.reason || 'ইউজার পর্যায়ে ব্লক করা হয়েছে',
+            createdAt: toIso(d.createdAt)
+          });
+        });
+        const first = !blockDone;
+        blockDone = true;
+        syncCombined(first);
+      },
+      (err) => {
+        console.warn('blocks listener error:', err);
+        const first = !blockDone;
+        blockDone = true;
+        syncCombined(first);
+      }
+    );
+
+    return () => {
+      unsubscribeReq();
+      unsubscribeFollow();
+      unsubscribeBlock();
+    };
   }, []);
 
   // Filtered Items
@@ -308,7 +281,9 @@ export const AddaSocialGraphControl: React.FC = () => {
       if (disconnectModalItem.type === 'request') {
         await deleteDoc(doc(db, 'friend_requests', disconnectModalItem.id)).catch(() => null);
       } else if (disconnectModalItem.type === 'follow') {
-        await deleteDoc(doc(db, 'user_follows', disconnectModalItem.id)).catch(() => null);
+        await deleteDoc(doc(db, 'follows', disconnectModalItem.id)).catch(() => null);
+      } else if (disconnectModalItem.type === 'block') {
+        await deleteDoc(doc(db, 'blocks', disconnectModalItem.id)).catch(() => null);
       }
 
       await logAuditActivity({

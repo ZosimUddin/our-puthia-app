@@ -358,7 +358,7 @@ export const AddaMessengerHub: React.FC<AddaMessengerHubProps> = ({
 
   // Subscribe to `/users` collection for real-time presence states of all citizens
   useEffect(() => {
-    const q = query(collection(db, 'users'));
+    const q = query(collection(db, 'users'), limit(150));
     const unsub = onSnapshot(q, (snapshot) => {
       const presence: Record<string, { isOnline: boolean; lastSeen: number }> = {};
       snapshot.forEach((doc) => {

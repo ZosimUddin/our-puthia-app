@@ -14,6 +14,7 @@ import {
   query, 
   orderBy, 
   where,
+  limit,
   onSnapshot,
   serverTimestamp,
   increment,
@@ -261,7 +262,7 @@ export const onNewsSnapshot = (
 ): (() => void) => {
   try {
     const colRef = collection(db, NEWS_COLLECTION);
-    let q = query(colRef, orderBy("createdAt", "desc"));
+    let q = query(colRef, orderBy("createdAt", "desc"), limit(100));
 
     return onSnapshot(
       q,
@@ -275,9 +276,8 @@ export const onNewsSnapshot = (
         })();
 
         if (snapshot.empty) {
-          // If Firestore is empty, auto-seed defaults only if not explicitly cleared by user
+          // Return default fallback items in memory without auto-writing from every client mount
           if (deletedIds.length === 0) {
-            seedInitialNewsIfEmpty().catch(console.error);
             const initialItems = DEFAULT_NEWS_SEED.map((item, idx) => ({
               id: `seed-${idx + 1}`,
               ...item
@@ -430,7 +430,7 @@ export const onNewsCommentsSnapshot = (
 ): (() => void) => {
   if (!newsId) return () => {};
   const commentsCol = collection(db, NEWS_COLLECTION, newsId, "comments");
-  const q = query(commentsCol, orderBy("createdAt", "desc"));
+  const q = query(commentsCol, orderBy("createdAt", "desc"), limit(100));
 
   return onSnapshot(q, (snapshot) => {
     const list: NewsComment[] = [];

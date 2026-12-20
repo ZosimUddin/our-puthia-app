@@ -1091,16 +1091,21 @@ export const chatService = {
 
   reportMessage: async (conversationId: string, messageId: string, reporterId: string, reason: string, messageText?: string) => {
     try {
-      await addDoc(collection(db, 'report_notifications'), {
+      const payload = {
         type: 'message_report',
         conversationId,
         messageId,
         reporterId,
         reason,
+        content: messageText || '',
         messageText: messageText || '',
-        createdAt: Date.now(),
+        createdAt: new Date().toISOString(),
         status: 'pending'
-      });
+      };
+      await Promise.all([
+        addDoc(collection(db, 'report_notifications'), payload),
+        addDoc(collection(db, 'reported_messages'), payload)
+      ]);
     } catch (e) {
       console.warn("Report message error:", e);
     }

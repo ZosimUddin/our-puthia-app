@@ -160,42 +160,50 @@ export function FriendsManager({
     return () => { unsub1(); unsub2(); };
   }, [user]);
 
-  // 2. Subscribe to Follows
+  // 2. Subscribe to Follows (bounded for quota efficiency)
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, "follows"), (snap) => {
+    const q = query(collection(db, "follows"), limit(300));
+    const unsub = onSnapshot(q, (snap) => {
       const list: any[] = [];
-      snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+      snap.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
       setFollows(list);
+    }, (err) => {
+      console.warn("Follows subscription error:", err);
     });
     return unsub;
   }, []);
 
-  // 3. Subscribe to Blocks
+  // 3. Subscribe to Blocks (scoped to current user to comply with firestore.rules)
   useEffect(() => {
-    if (!user) return;
-    const unsub = onSnapshot(collection(db, "blocks"), (snap) => {
+    if (!user) {
+      setBlocks([]);
+      return;
+    }
+    const q = query(collection(db, "blocks"), where("blockedBy", "==", user.uid));
+    const unsub = onSnapshot(q, (snap) => {
       const list: any[] = [];
-      snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+      snap.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
       setBlocks(list);
+    }, (err) => {
+      console.warn("Blocks subscription error:", err);
     });
     return unsub;
   }, [user]);
 
-  // 4. Subscribe to Privacy Settings
+  // 4. Subscribe to Privacy Settings (scoped to current user doc to comply with firestore.rules)
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, "privacy_settings"), (snap) => {
-      const map: { [uid: string]: UserPrivacySettings } = {};
-      snap.forEach(doc => {
-        map[doc.id] = { userId: doc.id, ...doc.data() } as UserPrivacySettings;
-      });
-      setPrivacySettingsMap(map);
-      if (user && map[user.uid]) {
-        const myPriv = map[user.uid];
+    if (!user) return;
+    const unsub = onSnapshot(doc(db, "privacy_settings", user.uid), (docSnap) => {
+      if (docSnap.exists()) {
+        const myPriv = { userId: docSnap.id, ...docSnap.data() } as UserPrivacySettings;
+        setPrivacySettingsMap(prev => ({ ...prev, [docSnap.id]: myPriv }));
         if (myPriv.whoCanSendRequest) setPrivacyRequestControl(myPriv.whoCanSendRequest);
         if (myPriv.whoCanViewFriends) setPrivacyViewControl(myPriv.whoCanViewFriends);
         if (myPriv.whoCanFollowMe) setPrivacyFollowControl(myPriv.whoCanFollowMe);
         if (myPriv.whoCanSeeBirthday) setPrivacyBirthdayControl(myPriv.whoCanSeeBirthday);
       }
+    }, (err) => {
+      console.warn("Privacy settings subscription error:", err);
     });
     return unsub;
   }, [user]);

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { OfflineManager } from "./components/OfflineManager";
 import { PushNotificationListener } from "./components/PushNotificationListener";
 import { CallModal } from "./components/call/CallModal";
@@ -372,6 +372,11 @@ const ServiceDirectoryTemplate = lazyWithRetry(() => import("./components/common
 const ServiceDetailTemplate = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/ServiceDetailTemplate").then(m => ({ default: m.ServiceDetailTemplate })));
 const UniversalAdminManager = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/UniversalAdminManager").then(m => ({ default: m.UniversalAdminManager })));
 const MySubmissionsManager = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/MySubmissionsManager").then(m => ({ default: m.MySubmissionsManager })));
+
+const RedirectDiscussionPost = () => {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={id ? `/adda/post/${id}` : "/adda"} replace />;
+};
 
 const MainAppContent = () => {
   const { settings, loading } = useSiteSettings();
@@ -818,7 +823,7 @@ const MainAppContent = () => {
                 <Route path="/emergency" element={<EmergencyPage />} />
                 <Route path="/discussion" element={<Navigate to="/adda" replace />} />
                 <Route path="/discussion/memories" element={<Navigate to="/adda/memories" replace />} />
-                <Route path="/discussion/post/:id" element={<Navigate to="/adda" replace />} />
+                <Route path="/discussion/post/:id" element={<RedirectDiscussionPost />} />
                 <Route path="/adda" element={<DiscussionPage />} />
                 <Route path="/friends" element={<FriendsPage />} />
                 <Route path="/adda/friends" element={<FriendsPage />} />

@@ -805,7 +805,7 @@ export default function DiscussionPage() {
     setLightboxOpen(true);
   };
 
-  // Handler when clicking a user mention tag like @mdzosimuddin47
+  // Handler when clicking a user mention tag like @puthia_user
   const handleMentionClick = async (mentionText: string) => {
     const cleanHandle = mentionText.replace(/^@\[?|\]?$/g, '').trim();
     if (!cleanHandle) return;
@@ -2051,38 +2051,32 @@ export default function DiscussionPage() {
               </button>
 
               {/* 3. WhatsApp */}
-              <button
-                type="button"
-                onClick={() => {
-                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com';
-                  const url = `${origin}/adda#post-${sharingPost.id}`;
-                  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent((sharingPost.content || 'আড্ডা পোস্ট') + '\n' + url)}`, '_blank');
-                  setSharingPost(null);
-                }}
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent((sharingPost.content || 'আড্ডা পোস্ট') + '\n' + (typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com') + '/adda/post/' + sharingPost.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setSharingPost(null)}
                 className="flex flex-col items-center gap-1.5 group cursor-pointer"
               >
                 <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white shadow-xs border border-slate-200/80 flex items-center justify-center text-[#25D366] group-hover:bg-emerald-50 transition">
                   <MessageCircle size={22} fill="#25D366" className="text-white" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-700 text-center leading-tight">WhatsApp</span>
-              </button>
+              </a>
 
               {/* 4. Messages */}
-              <button
-                type="button"
-                onClick={() => {
-                  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com';
-                  const url = `${origin}/adda#post-${sharingPost.id}`;
-                  window.open(`https://www.facebook.com/dialog/send?link=${encodeURIComponent(url)}&app_id=291494419107518&redirect_uri=${encodeURIComponent(url)}`, '_blank');
-                  setSharingPost(null);
-                }}
+              <a
+                href={`https://www.facebook.com/dialog/send?link=${encodeURIComponent((typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com') + '/adda/post/' + sharingPost.id)}&app_id=291494419107518&redirect_uri=${encodeURIComponent((typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://ourputhia.com') + '/adda/post/' + sharingPost.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setSharingPost(null)}
                 className="flex flex-col items-center gap-1.5 group cursor-pointer"
               >
                 <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white shadow-xs border border-slate-200/80 flex items-center justify-center text-[#0084FF] group-hover:bg-blue-50 transition">
                   <MessageSquare size={22} fill="#0084FF" className="text-white" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-700 text-center leading-tight">Messages</span>
-              </button>
+              </a>
 
               {/* 5. Copy link */}
               <button

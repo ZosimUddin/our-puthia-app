@@ -566,34 +566,28 @@ export const WpArticleReader: React.FC<WpArticleReaderProps> = ({
               <span className="text-xs font-semibold text-stone-500 mr-1 hidden sm:inline">
                 শেয়ার করুন:
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-                    window.location.origin + '/news/' + article.id
-                  )}`;
-                  window.open(url, '_blank', 'noopener,noreferrer');
-                }}
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+                  (typeof window !== 'undefined' ? window.location.origin : 'https://ourputhia.com') + '/news/' + article.id
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer"
                 title="ফেসবুকে শেয়ার"
               >
                 <Facebook className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const text = `${article.title}\n${window.location.origin}/news/${article.id}`;
-                  window.open(
-                    `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
-                    '_blank',
-                    'noopener,noreferrer'
-                  );
-                }}
+              </a>
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                  `${article.title}\n${typeof window !== 'undefined' ? window.location.origin : 'https://ourputhia.com'}/news/${article.id}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
                 title="হোয়াটসঅ্যাপে শেয়ার"
               >
                 <MessageCircle className="w-4 h-4" />
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => onNativeShare(article)}
