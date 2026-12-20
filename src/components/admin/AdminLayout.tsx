@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import puthiaIconLogo from '../../assets/images/puthia_official_icon_logo.jpg';
 import SEO from '../SEO';
+import { isSuperAdminUser } from '../../utils/superAdminAccess';
 
 interface NavSubItem {
   name: string;
@@ -64,12 +65,11 @@ const AdminLayout: React.FC = () => {
   // Determine effective role
   const effectiveRole: 'super_admin' | 'admin' | 'editor' | 'moderator' = useMemo(() => {
     const r = (userProfile?.role as string) || '';
-    const isMaster = user?.email === 'mdzosimuddin31@gmail.com';
-    if (r === 'super_admin' || (isMaster && !r)) return 'super_admin';
+    if (isSuperAdminUser(user, userProfile)) return 'super_admin';
     if (r === 'admin') return 'admin';
     if (r === 'editor') return 'editor';
     if (r === 'moderator') return 'moderator';
-    return r === 'super_admin' ? 'super_admin' : 'admin';
+    return 'admin';
   }, [userProfile, user]);
 
   useEffect(() => {

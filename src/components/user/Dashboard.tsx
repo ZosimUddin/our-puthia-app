@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { isAdminUser, isSuperAdminUser } from '../../utils/superAdminAccess';
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "../../firebase";
 import Header from '../home/Header';
@@ -132,7 +133,10 @@ const Dashboard: React.FC<DashboardProps> = ({ children }) => {
     },
   ];
 
-  if (userProfile && userProfile.role === 'super_admin') {
+  const isSuperAdmin = isSuperAdminUser(user, userProfile);
+  const isAdmin = isAdminUser(user, userProfile);
+
+  if (isSuperAdmin) {
     menuItems.push({ 
       id: 'super-admin', 
       label: 'সুপার এডমিন প্যানেল', 
@@ -143,7 +147,7 @@ const Dashboard: React.FC<DashboardProps> = ({ children }) => {
     });
   }
   
-  if (userProfile && (userProfile.role === 'super_admin' || userProfile.role === 'admin')) {
+  if (isAdmin) {
     menuItems.push({ 
       id: 'admin', 
       label: 'অ্যাডমিন প্যানেল', 

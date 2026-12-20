@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
+import { sendEmailVerification } from "firebase/auth";
+import { auth } from "../../firebase";
 import { useAuth } from "../../contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getFriendlyAuthErrorMessage } from "../../utils/authMessages";
-import { Lock, Mail, Eye, EyeOff, Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
+import {
+  isAdminUser,
+  isSuperAdminUser,
+  isUnverifiedMasterSuperAdmin,
+} from "../../utils/superAdminAccess";
+import { Lock, Mail, Eye, EyeOff, Loader2, ShieldCheck, AlertTriangle, LogOut } from "lucide-react";
 import SEO from "../../components/SEO";
 
 export const SuperAdminLogin: React.FC = () => {
-  const { user, userProfile, loginWithEmail, loginWithGoogle, loading: authLoading } = useAuth();
+  const { user, userProfile, loginWithEmail, loginWithGoogle, logout, loading: authLoading, profileLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,31 +24,86 @@ export const SuperAdminLogin: React.FC = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loginAttempted, setLoginAttempted] = useState(false);
+  const [sendingVerify, setSendingVerify] = useState(false);
 
-  // If already logged in as super admin, automatically activate session and redirect to dashboard
+  const requestedFrom = (location.state as { from?: string } | null)?.from || "";
+  const isAdminDestination = requestedFrom.startsWith("/admin") && !requestedFrom.startsWith("/super-admin");
+  const isVerifiedSuperAdmin = isSuperAdminUser(user, userProfile);
+  const isVerifiedAdmin = isAdminUser(user, userProfile);
+  const isUnverifiedMaster = isUnverifiedMasterSuperAdmin(user);
+
+  // Redirect once Firebase Auth & Firestore profile confirm real Super Admin (or Admin for /admin routes)
   useEffect(() => {
-    const isMasterEmail = 
-      user?.email === "mdzosimuddin31@gmail.com" || 
-      user?.email === "mdzosimuddin47@gmail.com" || 
-      user?.email === "josimuddinadds@gmail.com" ||
-      (user?.email && user.email.startsWith("admin@"));
+    if (authLoading) return;
+    if (!user) return;
 
-    const isSuperAdmin = user && (userProfile?.role === "super_admin" || isMasterEmail);
-    if (isSuperAdmin) {
+    if (isVerifiedSuperAdmin) {
       sessionStorage.setItem("super_admin_session_active", "true");
+      setError("");
       setSuccess("স্বাগতম! সুপার অ্যাডমিন ভেরিফাইড। ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...");
+      const targetPath = requestedFrom.startsWith("/super-admin") && requestedFrom !== "/super-admin/login"
+        ? requestedFrom
+        : requestedFrom.startsWith("/admin")
+        ? requestedFrom
+        : "/super-admin";
       const timer = setTimeout(() => {
-        navigate("/super-admin");
-      }, 500);
+        navigate(targetPath, { replace: true });
+      }, 300);
       return () => clearTimeout(timer);
     }
-  }, [user, userProfile, navigate]);
+
+    if (isAdminDestination && isVerifiedAdmin) {
+      setError("");
+      setSuccess("স্বাগতম! অ্যাডমিন ভেরিফাইড। ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...");
+      const timer = setTimeout(() => {
+        navigate(requestedFrom, { replace: true });
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+
+    if (!profileLoading) {
+      if (isUnverifiedMaster) {
+        setSuccess("");
+        setError(
+          `আপনার অ্যাকাউন্ট (${user.email}) এখনো ইমেইল ভেরিফাই করা হয়নি। সরাসরি প্রবেশ করতে গুগল দিয়ে লগইন করুন অথবা নিচ থেকে ভেরিফিকেশন ইমেইল পাঠান।`
+        );
+      } else if (loginAttempted) {
+        setSuccess("");
+        setError(
+          `এই অ্যাকাউন্টের (${user.email || userProfile?.phone || "বর্তমান অ্যাকাউন্ট"}) সুপার অ্যাডমিন অনুমতি নেই। অনুগ্রহ করে অনুমোদিত সুপার অ্যাডমিন অ্যাকাউন্ট দিয়ে লগইন করুন।`
+        );
+      }
+    }
+  }, [user, userProfile, authLoading, profileLoading, isVerifiedSuperAdmin, isVerifiedAdmin, isAdminDestination, isUnverifiedMaster, loginAttempted, requestedFrom, navigate]);
+
+  const handleResendVerification = async () => {
+    if (!auth.currentUser) return;
+    setSendingVerify(true);
+    setError("");
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setSuccess("ভেরিফিকেশন ইমেইল পাঠানো হয়েছে। ইমেইল ইনবক্স/স্প্যাম চেক করে লিংকে ক্লিক করুন এবং আবার লগইন করুন।");
+    } catch (err: any) {
+      setError(getFriendlyAuthErrorMessage(err) || "ভেরিফিকেশন ইমেইল পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।");
+    } finally {
+      setSendingVerify(false);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    setError("");
+    setSuccess("");
+    setLoginAttempted(false);
+    await logout();
+  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSuccess("");
     setLoading(true);
+    setLoginAttempted(true);
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanPassword = password.trim();
@@ -50,17 +113,10 @@ export const SuperAdminLogin: React.FC = () => {
         throw new Error("দয়া করে ইমেইল এবং পাসওয়ার্ড উভয়ই প্রদান করুন।");
       }
 
-      // 1. Authenticate with real Firebase credentials
+      // Authenticate with real Firebase credentials; useEffect verifies role & redirects
       await loginWithEmail(cleanEmail, cleanPassword, true);
-      
-      // Store super admin active session
-      sessionStorage.setItem("super_admin_session_active", "true");
-      setSuccess("স্বাগতম! সুপার অ্যাডমিন ভেরিফাইড। ড্যাশবোর্ডে প্রবেশ করা হচ্ছে...");
-      
-      setTimeout(() => {
-        navigate("/super-admin");
-      }, 500);
     } catch (err: any) {
+      setLoginAttempted(false);
       if (
         err?.code !== 'auth/invalid-credential' && 
         err?.code !== 'auth/wrong-password' && 
@@ -80,23 +136,18 @@ export const SuperAdminLogin: React.FC = () => {
     setError("");
     setSuccess("");
     setLoading(true);
+    setLoginAttempted(true);
 
     try {
       await loginWithGoogle();
-      sessionStorage.setItem("super_admin_session_active", "true");
-      setSuccess("গুগল অ্যাকাউন্ট ভেরিফাইড! ড্যাশবোর্ডে রিডাইরেক্ট করা হচ্ছে...");
-      setTimeout(() => {
-        navigate("/super-admin");
-      }, 500);
     } catch (err: any) {
+      setLoginAttempted(false);
       console.warn("Super Admin Google Login notice:", err?.message || err);
       setError(getFriendlyAuthErrorMessage(err) || "গুগল দিয়ে লগইন সম্পন্ন হয়নি। ব্রাউজারের পপ-আপ অন আছে কিনা যাচাই করুন।");
     } finally {
       setLoading(false);
     }
   };
-
-  const isCurrentUserSuperAdmin = user && (user.email === "mdzosimuddin47@gmail.com" || userProfile?.role === "super_admin");
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden font-sans select-none">
@@ -131,6 +182,35 @@ export const SuperAdminLogin: React.FC = () => {
               ঐতিহাসিক পুঠিয়া তথ্যকোষ - মাস্টার কন্ট্রোল প্যানেল
             </p>
           </div>
+
+          {/* Current signed-in non-admin / unverified account banner */}
+          {user && !isVerifiedSuperAdmin && !profileLoading && (
+            <div className="mb-4 p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl text-xs font-bold space-y-2.5">
+              <p className="leading-relaxed">
+                বর্তমানে লগইন করা আছে: <span className="font-black break-all">{user.email || userProfile?.phone || "অজানা অ্যাকাউন্ট"}</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {isUnverifiedMaster && (
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={sendingVerify}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-black cursor-pointer disabled:opacity-50 min-h-[36px]"
+                  >
+                    {sendingVerify ? "পাঠানো হচ্ছে..." : "ভেরিফিকেশন ইমেইল পাঠান"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSwitchAccount}
+                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black cursor-pointer flex items-center gap-1.5 min-h-[36px]"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  অন্য অ্যাকাউন্ট দিয়ে লগইন করুন
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Messages */}
           {error && (

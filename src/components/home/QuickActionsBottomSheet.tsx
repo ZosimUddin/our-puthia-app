@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { isSuperAdminUser } from "../../utils/superAdminAccess";
 
 interface QuickActionsBottomSheetProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ interface QuickActionsBottomSheetProps {
 
 export const QuickActionsBottomSheet = memo(({ isOpen, onClose }: QuickActionsBottomSheetProps) => {
   const navigate = useNavigate();
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
 
   const handleActionClick = (path: string) => {
     onClose();
@@ -32,7 +33,7 @@ export const QuickActionsBottomSheet = memo(({ isOpen, onClose }: QuickActionsBo
   };
 
   // Role detection
-  const isSuperAdmin = userProfile?.role === "super_admin";
+  const isSuperAdmin = isSuperAdminUser(user, userProfile);
   const isAdmin = isSuperAdmin || userProfile?.role === "admin";
   const isEditor = isSuperAdmin || isAdmin || userProfile?.role === "editor";
   const isModerator = isSuperAdmin || isAdmin || userProfile?.role === "moderator";

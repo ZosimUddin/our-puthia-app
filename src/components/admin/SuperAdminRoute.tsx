@@ -1,28 +1,25 @@
 import React from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { isSuperAdminUser } from "../../utils/superAdminAccess";
 import SEO from "../SEO";
 
 export const SuperAdminRoute: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-  const { user, userProfile, loading } = useAuth();
+  const { user, userProfile, loading, profileLoading } = useAuth();
   const location = useLocation();
 
-  if (loading) {
+  const hasImmediateAccess = isSuperAdminUser(user, userProfile);
+
+  if (loading || (user && !hasImmediateAccess && profileLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <SEO title="সুপার অ্যাডমিন প্যানেল" path={location.pathname} noIndex={true} scope="template" />
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
       </div>
     );
   }
 
-  const isSuperAdmin = user && (
-    userProfile?.role === "super_admin" || 
-    user.email === "mdzosimuddin31@gmail.com"
-  );
-  const isSessionActive = sessionStorage.getItem("super_admin_session_active") === "true";
-
-  if (isSuperAdmin && isSessionActive) {
+  if (hasImmediateAccess) {
     return (
       <>
         <SEO title="সুপার অ্যাডমিন প্যানেল" path={location.pathname} noIndex={true} scope="template" />
@@ -30,7 +27,8 @@ export const SuperAdminRoute: React.FC<{ children?: React.ReactNode }> = ({ chil
       </>
     );
   }
-  return <Navigate to="/super-admin/login" replace />;
+
+  return <Navigate to="/super-admin/login" state={{ from: location.pathname + location.search }} replace />;
 };
 
 export default SuperAdminRoute;

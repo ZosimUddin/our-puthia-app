@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { isSuperAdminUser } from "../../utils/superAdminAccess";
 import RoleBottomSheet from "./RoleBottomSheet";
 
 interface ProfileMenuBottomSheetProps {
@@ -62,7 +63,7 @@ export const ProfileMenuBottomSheet: React.FC<ProfileMenuBottomSheetProps> = ({
     }
   };
 
-  const role = userProfile?.role || "user";
+  const role = isSuperAdminUser(user, userProfile) ? "super_admin" : (userProfile?.role || "user");
 
   return (
     <>

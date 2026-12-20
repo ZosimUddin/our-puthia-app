@@ -27,6 +27,7 @@ import {
   sendVerificationEmail,
   sendSecurityAlertEmail
 } from "../services/emailService";
+import { isMasterSuperAdminEmail } from "../utils/superAdminAccess";
 
 function isRealCitizenEmail(email?: string | null): boolean {
   const lower = (email || "").trim().toLowerCase();
@@ -155,6 +156,7 @@ interface AuthContextType {
   user: any | null;
   userProfile: UserProfile | null;
   loading: boolean;
+  profileLoading: boolean;
   loginWithGoogle: () => Promise<void>;
   registerWithEmail: (email: string | undefined, password: string, name: string, phone: string, village: string, union: string, gender: string, bloodGroup: string, isBloodDonor: boolean, upazila?: string) => Promise<void>;
   loginWithEmail: (emailOrPhone: string, password: string, rememberMe?: boolean) => Promise<void>;
@@ -170,6 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<any | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   // Clean any legacy demo keys from local storage
   useEffect(() => {
@@ -183,8 +186,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (!user) {
       setUserProfile(null);
+      setProfileLoading(false);
       return;
     }
+
+    setProfileLoading(true);
 
     // Immediately hydrate from local cache if available to prevent avatar flicker
     if (typeof localStorage !== 'undefined') {
@@ -224,8 +230,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         // Respect the role stored in Firestore. Default to 'user' if not set.
         if (!data.role) {
-          const isMasterAdminEmail = user.email === 'mdzosimuddin31@gmail.com';
-          data.role = isMasterAdminEmail ? 'super_admin' : 'user';
+          const isVerifiedMaster = isMasterSuperAdminEmail(user.email) && user.emailVerified === true;
+          data.role = isVerifiedMaster ? 'super_admin' : 'user';
           try { updateDoc(userRef, { role: data.role }); } catch {}
         }
         
@@ -266,17 +272,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         setUserProfile(data);
+        setProfileLoading(false);
         try { localStorage.setItem(`cached_user_profile_${user.uid}`, JSON.stringify(data)); } catch {}
       } else {
         const derivedPhone = user.phoneNumber || 
           (user.email && /^01\d{9}@puthiadiary\.com$/.test(user.email) ? user.email.split('@')[0] : '') ||
           (typeof localStorage !== 'undefined' ? localStorage.getItem('auth_registered_phone') || '' : '');
 
-        const isMasterAdminEmail = 
-          user.email === 'mdzosimuddin31@gmail.com' || 
-          user.email === 'mdzosimuddin47@gmail.com' || 
-          user.email === 'josimuddinadds@gmail.com' ||
-          Boolean(user.email && user.email.startsWith('admin@'));
+        const isMasterAdminEmail = isMasterSuperAdminEmail(user.email) && user.emailVerified === true;
 
         // Create initial profile if it doesn't exist
         const initialProfile: UserProfile = {
@@ -325,6 +328,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
         setUserProfile(initialProfile);
+        setProfileLoading(false);
         if (typeof localStorage !== 'undefined') {
           try {
             localStorage.setItem(`cached_user_profile_${user.uid}`, JSON.stringify(initialProfile));
@@ -350,11 +354,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             (user.email && /^01\d{9}@puthiadiary\.com$/.test(user.email) ? user.email.split('@')[0] : '') ||
             (typeof localStorage !== 'undefined' ? localStorage.getItem('auth_registered_phone') || '' : '');
 
-          const isMasterAdminEmail = 
-            user.email === 'mdzosimuddin31@gmail.com' || 
-            user.email === 'mdzosimuddin47@gmail.com' || 
-            user.email === 'josimuddinadds@gmail.com' ||
-            Boolean(user.email && user.email.startsWith('admin@'));
+          const isMasterAdminEmail = isMasterSuperAdminEmail(user.email) && user.emailVerified === true;
 
           fallbackProfile = {
             uid: user.uid,
@@ -378,6 +378,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         setUserProfile(fallbackProfile);
       }
+      setProfileLoading(false);
     });
 
     return unsubscribe;
@@ -865,6 +866,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user, 
       userProfile, 
       loading, 
+      profileLoading,
       loginWithGoogle, 
       registerWithEmail, 
       loginWithEmail, 

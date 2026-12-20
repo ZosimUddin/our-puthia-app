@@ -14,6 +14,7 @@ import {
   Check
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { isSuperAdminUser } from "../../utils/superAdminAccess";
 import { useNavigate } from "react-router-dom";
 import { db } from "../../firebase";
 import { collection, addDoc } from "firebase/firestore";
@@ -191,12 +192,7 @@ export const RoleBottomSheet = memo(({
   ) => {
     // If target role is super_admin, check permission
     if (role === "super_admin") {
-      const isOriginalSuperAdmin =
-        userProfile?.role === "super_admin" ||
-        localStorage.getItem("original_role") === "super_admin" ||
-        user?.email === "mdzosimuddin47@gmail.com" ||
-        user?.email === "mdzosimuddin31@gmail.com" ||
-        true;
+      const isOriginalSuperAdmin = isSuperAdminUser(user, userProfile);
 
       if (!isOriginalSuperAdmin) {
         setAccessDenied(true);
