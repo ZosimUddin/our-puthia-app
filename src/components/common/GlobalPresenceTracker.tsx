@@ -1,37 +1,43 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { 
-  startPresenceTracking, 
-  updatePresencePage, 
-  onPresenceEvents 
+import {
+  startPresenceTracking,
+  updatePresencePage,
+  onPresenceEvents
 } from '../../services/presenceService';
 import { motion, AnimatePresence } from 'motion/react';
-import { Bell, AlertTriangle, X, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Bell, X, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export const GlobalPresenceTracker: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const { user, userProfile, logout } = useAuth();
-  
+
   const [broadcastMessage, setBroadcastMessage] = useState<string | null>(null);
+  const [activeBroadcastId, setActiveBroadcastId] = useState<string | null>(null);
   const [kickedReason, setKickedReason] = useState<string | null>(null);
 
-  // Initialize heartbeat engine
   useEffect(() => {
     const cleanupTracking = startPresenceTracking({
       name: userProfile?.name || (userProfile as any)?.fullName || user?.displayName || undefined,
       email: user?.email || undefined,
       role: (userProfile?.role as string) || undefined,
-      avatar: user?.photoURL || undefined
+      avatar: (userProfile as any)?.photoURL || user?.photoURL || undefined
     });
 
     onPresenceEvents({
-      onBroadcast: (msg) => {
-        if (msg) {
-          setBroadcastMessage(msg);
+      onBroadcast: (msg, id) => {
+        if (!msg) return;
+        const bId = id || msg;
+        try {
+          const dismissed = sessionStorage.getItem('amader_puthia_dismissed_broadcast');
+          if (dismissed === bId) return;
+        } catch {
+          // ignore
         }
+        setActiveBroadcastId(bId);
+        setBroadcastMessage(msg);
       },
       onKicked: (reason) => {
         setKickedReason(reason);
@@ -45,14 +51,23 @@ export const GlobalPresenceTracker: React.FC = () => {
     };
   }, [user, userProfile]);
 
-  // Sync route pathname on location change
   useEffect(() => {
     updatePresencePage(location.pathname, document.title);
   }, [location.pathname]);
 
+  const handleDismissBroadcast = () => {
+    if (activeBroadcastId) {
+      try {
+        sessionStorage.setItem('amader_puthia_dismissed_broadcast', activeBroadcastId);
+      } catch {
+        // ignore
+      }
+    }
+    setBroadcastMessage(null);
+  };
+
   return (
     <>
-      {/* Live Admin Broadcast Flash Alert Modal / Banner */}
       <AnimatePresence>
         {broadcastMessage && (
           <motion.div
@@ -77,9 +92,10 @@ export const GlobalPresenceTracker: React.FC = () => {
                 </p>
               </div>
               <button
-                onClick={() => setBroadcastMessage(null)}
-                className="p-1 rounded-lg hover:bg-white/10 text-emerald-300 hover:text-white transition-colors"
+                onClick={handleDismissBroadcast}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-emerald-300 hover:text-white transition-colors cursor-pointer"
                 title="বন্ধ করুন"
+                aria-label="Close alert"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -88,7 +104,6 @@ export const GlobalPresenceTracker: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Kicked Session Modal */}
       <AnimatePresence>
         {kickedReason && (
           <div className="fixed inset-0 z-[999999] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -111,7 +126,7 @@ export const GlobalPresenceTracker: React.FC = () => {
                   setKickedReason(null);
                   window.location.href = '/';
                 }}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-600/20"
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-600/20 cursor-pointer"
               >
                 হোমে ফিরে যান
               </button>

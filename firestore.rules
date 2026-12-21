@@ -125,10 +125,46 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    function isValidPresenceSessionId(id) {
+      return isValidId(id) && id.matches('^sess_[a-zA-Z0-9_]+$');
+    }
+
+    function isValidPresenceWrite(data) {
+      return data.keys().hasAll(['id', 'userId', 'currentPath', 'status', 'lastSeenAt'])
+        && data.get('currentPath', '').size() <= 300
+        && data.get('pageTitle', '').size() <= 200
+        && data.get('userName', '').size() <= 120
+        && data.get('userEmail', '').size() <= 160
+        && data.get('location', '').size() <= 120
+        && data.get('referrer', '').size() <= 300
+        && data.get('referrerUrl', '').size() <= 500
+        && data.get('lastAction', '').size() <= 120
+        && data.get('pageHistory', []).size() <= 15
+        && data.get('status', 'online') in ['online', 'idle', 'away', 'disconnected'];
+    }
+
     match /user_presences/{presenceId} {
-      allow read: if true;
-      allow create, update: if isSignedIn() && (request.auth.uid == presenceId || incoming().get('userId', '') == request.auth.uid);
-      allow delete: if isStaff();
+      allow get: if isValidId(presenceId) && (isStaff() || isValidPresenceSessionId(presenceId) || (isSignedIn() && request.auth.uid == presenceId));
+      allow list: if isStaff();
+      allow create: if isValidId(presenceId) && isValidPresenceWrite(incoming()) && (
+        (isSignedIn() && (request.auth.uid == presenceId || incoming().get('userId', '') == request.auth.uid)) ||
+        (isValidPresenceSessionId(presenceId) && incoming().get('isRegistered', false) == false)
+      );
+      allow update: if isValidId(presenceId) && (
+        (
+          isStaff() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isKicked', 'kickReason', 'broadcastAlert', 'broadcastId', 'broadcastAt', 'status', 'lastSeenAt'])
+        ) ||
+        (
+          isValidPresenceWrite(incoming()) &&
+          (
+            (isSignedIn() && (request.auth.uid == presenceId || incoming().get('userId', '') == request.auth.uid)) ||
+            (isValidPresenceSessionId(presenceId) && existing().get('isRegistered', false) == false && incoming().get('isRegistered', false) == false)
+          ) &&
+          !incoming().diff(existing()).affectedKeys().hasAny(['isKicked', 'kickReason', 'broadcastAlert', 'broadcastId', 'broadcastAt'])
+        )
+      );
+      allow delete: if isValidId(presenceId) && isStaff();
     }
 
     // ==========================================
