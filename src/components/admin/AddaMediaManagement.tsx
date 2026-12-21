@@ -106,86 +106,147 @@ export const AddaMediaManagement: React.FC = () => {
   const [selectedMedia, setSelectedMedia] = useState<AddaMediaItem | null>(null);
   const [deleteModalMedia, setDeleteModalMedia] = useState<AddaMediaItem | null>(null);
 
-  // 1. Live Firestore Sync (listening to 'posts', 'stories', 'reels', and 'adda_media')
+  // 1. Live Firestore Sync (listening to real 'discussions' and 'reels')
   useEffect(() => {
     setLoading(true);
-    try {
-      const postsQuery = query(collection(db, 'posts'), limit(200));
-      const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
-        const fetchedList: AddaMediaItem[] = [];
+    let discMedia: AddaMediaItem[] = [];
+    let reelMedia: AddaMediaItem[] = [];
 
+    const toIsoSafe = (val: any): string => {
+      if (!val) return new Date().toISOString();
+      if (typeof val === 'string') return val;
+      if (typeof val?.toDate === 'function') return val.toDate().toISOString();
+      if (typeof val?.seconds === 'number') return new Date(val.seconds * 1000).toISOString();
+      return new Date().toISOString();
+    };
+
+    const syncMedia = () => {
+      setMediaList([...discMedia, ...reelMedia]);
+      setLoading(false);
+    };
+
+    const discussionsQuery = query(collection(db, 'discussions'), limit(200));
+    const unsubDiscussions = onSnapshot(
+      discussionsQuery,
+      (snapshot) => {
+        const list: AddaMediaItem[] = [];
         snapshot.forEach((docSnap) => {
-          const d = docSnap.data();
+          const d = docSnap.data() as Record<string, any>;
           const docId = docSnap.id;
 
-          // If post has an image
-          if (d.imageUrl || (d.imageUrls && d.imageUrls.length > 0)) {
-            const imgUrl = d.imageUrl || d.imageUrls[0];
-            fetchedList.push({
+          const galleryUrls: string[] = Array.isArray(d.gallery)
+            ? d.gallery.map((g: any) => (typeof g === 'string' ? g : g?.url || '')).filter(Boolean)
+            : [];
+          const imgUrl = d.imageUrl || (Array.isArray(d.imageUrls) && d.imageUrls[0]) || galleryUrls[0] || '';
+
+          if (imgUrl) {
+            list.push({
               id: `med_img_${docId}`,
               title: d.title || 'নাগরিক আড্ডা ছবি',
               mediaType: 'photo',
               url: imgUrl,
-              fileSizeFormatted: d.imageSize ? `${(d.imageSize / 1024).toFixed(1)} KB` : '1.8 MB',
-              storagePath: d.imageStoragePath || `adda/photos/2026/${docId.slice(0, 8)}_photo.jpg`,
+              fileSizeFormatted: d.imageSize ? `${(d.imageSize / 1024).toFixed(1)} KB` : '—',
+              storagePath: d.imageStoragePath || `discussions/${docId}`,
               mimeType: 'image/jpeg',
-              dimensions: d.dimensions || '1080x1350',
+              dimensions: d.dimensions || '—',
               uploaderUid: d.authorId || d.userId || 'anon_user',
-              uploaderName: d.authorName || 'নাগরিক ব্যবহারকারী',
-              uploaderUsername: d.authorUsername || 'citizen',
-              uploaderPhotoUrl: d.authorPhotoUrl || '',
+              uploaderName: d.authorName || d.author || 'নাগরিক ব্যবহারকারী',
+              uploaderUsername: d.authorUsername || '',
+              uploaderPhotoUrl: d.authorPhotoUrl || d.authorAvatar || '',
               associatedContentId: docId,
               associatedContentType: 'post',
               caption: d.content || '',
               isReported: Boolean(d.reportsCount && d.reportsCount > 0),
-              reportsCount: d.reportsCount || 0,
+              reportsCount: Number(d.reportsCount || 0),
               reportReason: d.reportReason || '',
               isDeleted: Boolean(d.isHidden || d.isDeleted),
-              createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString()
+              createdAt: toIsoSafe(d.createdAt)
             });
           }
 
-          // If post has a video or reel
           if (d.videoUrl || d.reelUrl) {
             const isReel = Boolean(d.isReel || d.reelUrl);
-            fetchedList.push({
+            list.push({
               id: `med_vid_${docId}`,
               title: d.title || (isReel ? 'আড্ডা রিলস' : 'ভিডিও পোস্ট'),
               mediaType: isReel ? 'reel' : 'video',
               url: d.videoUrl || d.reelUrl,
               thumbnailUrl: d.thumbnailUrl || d.thumbnail || '',
-              fileSizeFormatted: d.videoSize ? `${(d.videoSize / (1024 * 1024)).toFixed(1)} MB` : (isReel ? '8.4 MB' : '18.5 MB'),
-              storagePath: d.videoStoragePath || `adda/videos/2026/${docId.slice(0, 8)}_${isReel ? 'reel' : 'video'}.mp4`,
+              fileSizeFormatted: d.videoSize ? `${(d.videoSize / (1024 * 1024)).toFixed(1)} MB` : '—',
+              storagePath: d.videoStoragePath || `discussions/${docId}`,
               mimeType: 'video/mp4',
-              dimensions: isReel ? '1080x1920' : '1920x1080',
-              durationFormatted: d.duration || (isReel ? '0:30' : '2:15'),
+              dimensions: d.dimensions || '—',
+              durationFormatted: d.duration || '—',
               uploaderUid: d.authorId || d.userId || 'anon_user',
-              uploaderName: d.authorName || 'নাগরিক ব্যবহারকারী',
-              uploaderUsername: d.authorUsername || 'citizen',
-              uploaderPhotoUrl: d.authorPhotoUrl || '',
+              uploaderName: d.authorName || d.author || 'নাগরিক ব্যবহারকারী',
+              uploaderUsername: d.authorUsername || '',
+              uploaderPhotoUrl: d.authorPhotoUrl || d.authorAvatar || '',
               associatedContentId: docId,
-              associatedContentType: isReel ? 'reel' : 'post',
+              associatedContentType: 'post',
               caption: d.content || '',
               isReported: Boolean(d.reportsCount && d.reportsCount > 0),
-              reportsCount: d.reportsCount || 0,
+              reportsCount: Number(d.reportsCount || 0),
               isDeleted: Boolean(d.isHidden || d.isDeleted),
-              createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString()
+              createdAt: toIsoSafe(d.createdAt)
             });
           }
         });
-
-        setMediaList(fetchedList);
+        discMedia = list;
+        syncMedia();
+      },
+      (err) => {
+        console.error('Firestore discussions media error:', err);
         setLoading(false);
-      }, (err) => {
-        console.error('Firestore media error:', err);
-        setLoading(false);
-      });
+      }
+    );
 
-      return () => unsubscribe();
-    } catch (err) {
-      console.error(err);
-      setLoading(false);
-    }
+    const reelsQuery = query(collection(db, 'reels'), limit(200));
+    const unsubReels = onSnapshot(
+      reelsQuery,
+      (snapshot) => {
+        const list: AddaMediaItem[] = [];
+        snapshot.forEach((docSnap) => {
+          const d = docSnap.data() as Record<string, any>;
+          const docId = docSnap.id;
+          const url = d.videoUrl || d.reelUrl || '';
+          if (!url) return;
+          list.push({
+            id: `med_reel_${docId}`,
+            title: d.title || 'আড্ডা রিলস',
+            mediaType: 'reel',
+            url,
+            thumbnailUrl: d.thumbnailUrl || d.coverUrl || '',
+            fileSizeFormatted: d.videoSize ? `${(d.videoSize / (1024 * 1024)).toFixed(1)} MB` : '—',
+            storagePath: d.videoStoragePath || `reels/${docId}`,
+            mimeType: 'video/mp4',
+            dimensions: d.dimensions || '—',
+            durationFormatted: d.duration || '—',
+            uploaderUid: d.authorId || d.userId || 'anon_user',
+            uploaderName: d.authorName || d.author || 'নাগরিক নির্মাতা',
+            uploaderUsername: d.authorUsername || '',
+            uploaderPhotoUrl: d.authorPhotoUrl || d.authorAvatar || '',
+            associatedContentId: docId,
+            associatedContentType: 'reel',
+            caption: d.caption || d.description || d.content || '',
+            isReported: Boolean(d.reportsCount && d.reportsCount > 0),
+            reportsCount: Number(d.reportsCount || 0),
+            isDeleted: Boolean(d.isHidden || d.isDeleted),
+            createdAt: toIsoSafe(d.createdAt)
+          });
+        });
+        reelMedia = list;
+        syncMedia();
+      },
+      (err) => {
+        console.error('Firestore reels media error:', err);
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      unsubDiscussions();
+      unsubReels();
+    };
   }, []);
 
   // Filtered Media List
@@ -237,7 +298,8 @@ export const AddaMediaManagement: React.FC = () => {
     try {
       // If linked to post, hide post
       if (deleteModalMedia.associatedContentId) {
-        const postRef = doc(db, 'posts', deleteModalMedia.associatedContentId);
+        const targetCol = deleteModalMedia.associatedContentType === 'reel' ? 'reels' : 'discussions';
+        const postRef = doc(db, targetCol, deleteModalMedia.associatedContentId);
         await updateDoc(postRef, {
           isDeleted: true,
           isHidden: true,
@@ -272,7 +334,8 @@ export const AddaMediaManagement: React.FC = () => {
     setActionLoading(true);
     try {
       if (mediaItem.associatedContentId) {
-        const postRef = doc(db, 'posts', mediaItem.associatedContentId);
+        const targetCol = mediaItem.associatedContentType === 'reel' ? 'reels' : 'discussions';
+        const postRef = doc(db, targetCol, mediaItem.associatedContentId);
         await updateDoc(postRef, {
           isDeleted: false,
           isHidden: false,

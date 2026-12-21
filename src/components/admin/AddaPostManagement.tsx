@@ -83,6 +83,7 @@ export interface AdminManagedPost {
   isDeleted?: boolean;
   hideReason?: string;
   
+  sourceCollection: 'discussions' | 'reels';
   createdAt: string;
   updatedAt?: string;
 }
@@ -114,74 +115,176 @@ export const AddaPostManagement: React.FC = () => {
   // Delete Modal
   const [deleteModalPost, setDeleteModalPost] = useState<AdminManagedPost | null>(null);
 
-  // 1. Live Firestore Listener for Posts and Reels
+  // 1. Live Firestore Listener for real Adda Posts ('discussions') and Reels ('reels')
   useEffect(() => {
     setLoading(true);
-    try {
-      const postsQuery = query(collection(db, 'posts'), limit(300));
-      const unsubscribe = onSnapshot(postsQuery, (snapshot) => {
-        const fetchedList: AdminManagedPost[] = [];
+    let discussionItems: AdminManagedPost[] = [];
+    let reelItems: AdminManagedPost[] = [];
+    let discLoaded = false;
+    let reelLoaded = false;
+
+    const toIsoSafe = (val: any): string => {
+      if (!val) return new Date().toISOString();
+      if (typeof val === 'string') return val;
+      if (typeof val?.toDate === 'function') return val.toDate().toISOString();
+      if (typeof val?.seconds === 'number') return new Date(val.seconds * 1000).toISOString();
+      return new Date().toISOString();
+    };
+
+    const syncAll = () => {
+      setPosts([...discussionItems, ...reelItems]);
+      if (discLoaded || reelLoaded) setLoading(false);
+    };
+
+    const discussionsQuery = query(collection(db, 'discussions'), limit(300));
+    const unsubDiscussions = onSnapshot(
+      discussionsQuery,
+      (snapshot) => {
+        const list: AdminManagedPost[] = [];
         snapshot.forEach((docSnap) => {
-          const d = docSnap.data();
+          const d = docSnap.data() as Record<string, any>;
+          if (d.isDeleted === true) return;
 
-          // Determine Content Type
+          const gallery: string[] = Array.isArray(d.gallery)
+            ? d.gallery.map((g: any) => (typeof g === 'string' ? g : g?.url || '')).filter(Boolean)
+            : [];
+          const imageUrls: string[] = Array.isArray(d.imageUrls)
+            ? d.imageUrls
+            : Array.isArray(d.photos)
+            ? d.photos
+            : gallery.length > 0
+            ? gallery
+            : d.imageUrl
+            ? [d.imageUrl]
+            : [];
+
           let type: 'image' | 'video' | 'text' | 'reel' = 'text';
-          if (d.isReel || d.reelUrl || d.type === 'reel') {
-            type = 'reel';
-          } else if (d.videoUrl || (d.mediaType && d.mediaType.includes('video'))) {
-            type = 'video';
-          } else if (d.imageUrl || (d.imageUrls && d.imageUrls.length > 0) || (d.photos && d.photos.length > 0)) {
-            type = 'image';
-          } else {
-            type = 'text';
-          }
+          if (d.isReel || d.reelUrl || d.type === 'reel') type = 'reel';
+          else if (d.videoUrl || (d.mediaType && String(d.mediaType).includes('video'))) type = 'video';
+          else if (imageUrls.length > 0 || d.imageUrl) type = 'image';
 
-          fetchedList.push({
+          const likesCount =
+            typeof d.reactionsCount === 'number'
+              ? d.reactionsCount
+              : typeof d.likesCount === 'number'
+              ? d.likesCount
+              : typeof d.likes === 'number'
+              ? d.likes
+              : Array.isArray(d.likedBy)
+              ? d.likedBy.length
+              : 0;
+
+          list.push({
             id: docSnap.id,
+            sourceCollection: 'discussions',
             authorId: d.authorId || d.userId || d.uid || 'anon_user',
-            authorName: d.authorName || d.userName || 'নাগরিক ব্যবহারকারী',
+            authorName: d.authorName || d.author || d.userName || 'নাগরিক ব্যবহারকারী',
             authorUsername: d.authorUsername || d.username || '',
-            authorPhotoUrl: d.authorPhotoUrl || d.userPhotoUrl || '',
+            authorPhotoUrl: d.authorPhotoUrl || d.userPhotoUrl || d.authorAvatar || '',
             authorBadge: Boolean(d.authorBadge || d.isVerified),
-            
+
             content: d.content || d.text || d.description || '',
             title: d.title || '',
             category: d.category || 'সাধারণ আড্ডা',
             union: d.union || 'পুঠিয়া',
-            
+
             contentType: type,
-            imageUrl: d.imageUrl || (d.imageUrls && d.imageUrls[0]) || (d.photos && d.photos[0]) || '',
-            imageUrls: d.imageUrls || d.photos || (d.imageUrl ? [d.imageUrl] : []),
+            imageUrl: d.imageUrl || imageUrls[0] || '',
+            imageUrls,
             videoUrl: d.videoUrl || d.reelUrl || '',
             thumbnailUrl: d.thumbnailUrl || d.thumbnail || '',
-            
-            likesCount: d.likesCount || d.likeCount || (d.likes ? (Array.isArray(d.likes) ? d.likes.length : 0) : 0),
-            commentsCount: d.commentsCount || d.commentCount || 0,
-            sharesCount: d.sharesCount || d.shareCount || 0,
-            reportsCount: d.reportsCount || d.reportCount || 0,
-            viewsCount: d.viewsCount || d.viewCount || (d.likesCount ? d.likesCount * 3 : 15),
-            
+
+            likesCount,
+            commentsCount: Number(d.commentsCount || d.commentCount || 0),
+            sharesCount: Number(d.sharesCount || d.shareCount || 0),
+            reportsCount: Number(d.reportsCount || d.reportCount || 0),
+            viewsCount: Number(d.views || d.viewsCount || d.viewCount || 0),
+
             isHidden: Boolean(d.isHidden || d.hidden),
             isPinned: Boolean(d.isPinned || d.pinned),
             hideReason: d.hideReason || '',
-            
-            createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString(),
-            updatedAt: d.updatedAt ? (typeof d.updatedAt === 'string' ? d.updatedAt : new Date(d.updatedAt.seconds * 1000).toISOString()) : undefined
+
+            createdAt: toIsoSafe(d.createdAt),
+            updatedAt: d.updatedAt ? toIsoSafe(d.updatedAt) : undefined
           });
         });
+        discussionItems = list;
+        discLoaded = true;
+        syncAll();
+      },
+      (err) => {
+        console.error('Firestore discussions onSnapshot error:', err);
+        discLoaded = true;
+        syncAll();
+      }
+    );
 
-        setPosts(fetchedList);
-        setLoading(false);
-      }, (err) => {
-        console.error('Firestore posts onSnapshot error:', err);
-        setLoading(false);
-      });
+    const reelsQuery = query(collection(db, 'reels'), limit(200));
+    const unsubReels = onSnapshot(
+      reelsQuery,
+      (snapshot) => {
+        const list: AdminManagedPost[] = [];
+        snapshot.forEach((docSnap) => {
+          const d = docSnap.data() as Record<string, any>;
+          if (d.isDeleted === true) return;
+          const likesCount =
+            typeof d.likesCount === 'number'
+              ? d.likesCount
+              : typeof d.likes === 'number'
+              ? d.likes
+              : Array.isArray(d.likedBy)
+              ? d.likedBy.length
+              : 0;
 
-      return () => unsubscribe();
-    } catch (err) {
-      console.error(err);
-      setLoading(false);
-    }
+          list.push({
+            id: docSnap.id,
+            sourceCollection: 'reels',
+            authorId: d.authorId || d.userId || d.uid || 'anon_user',
+            authorName: d.authorName || d.author || d.userName || 'নাগরিক নির্মাতা',
+            authorUsername: d.authorUsername || d.username || '',
+            authorPhotoUrl: d.authorPhotoUrl || d.authorAvatar || '',
+            authorBadge: Boolean(d.authorBadge || d.isVerified),
+
+            content: d.caption || d.description || d.content || '',
+            title: d.title || 'আড্ডা রিলস',
+            category: d.category || 'Reels',
+            union: d.union || 'পুঠিয়া',
+
+            contentType: 'reel',
+            imageUrl: d.thumbnailUrl || d.coverUrl || '',
+            imageUrls: [],
+            videoUrl: d.videoUrl || d.reelUrl || '',
+            thumbnailUrl: d.thumbnailUrl || d.coverUrl || '',
+
+            likesCount,
+            commentsCount: Number(d.commentsCount || d.commentCount || 0),
+            sharesCount: Number(d.sharesCount || d.shareCount || 0),
+            reportsCount: Number(d.reportsCount || d.reportCount || 0),
+            viewsCount: Number(d.views || d.viewsCount || d.viewCount || 0),
+
+            isHidden: Boolean(d.isHidden || d.hidden),
+            isPinned: Boolean(d.isPinned || d.pinned),
+            hideReason: d.hideReason || '',
+
+            createdAt: toIsoSafe(d.createdAt),
+            updatedAt: d.updatedAt ? toIsoSafe(d.updatedAt) : undefined
+          });
+        });
+        reelItems = list;
+        reelLoaded = true;
+        syncAll();
+      },
+      (err) => {
+        console.error('Firestore reels onSnapshot error:', err);
+        reelLoaded = true;
+        syncAll();
+      }
+    );
+
+    return () => {
+      unsubDiscussions();
+      unsubReels();
+    };
   }, []);
 
   // Filtered & Sorted Posts
@@ -193,7 +296,7 @@ export const AddaPostManagement: React.FC = () => {
       if (activeFilter === 'text' && p.contentType !== 'text') return false;
       if (activeFilter === 'reel' && p.contentType !== 'reel') return false;
       if (activeFilter === 'most_reported' && p.reportsCount < 1) return false;
-      if (activeFilter === 'most_popular' && p.likesCount < 10) return false;
+      if (activeFilter === 'most_popular' && (p.likesCount + p.commentsCount + p.sharesCount) < 1) return false;
       if (activeFilter === 'hidden' && !p.isHidden) return false;
 
       // 2. Category Filter
@@ -220,7 +323,6 @@ export const AddaPostManagement: React.FC = () => {
       if (activeFilter === 'most_popular') {
         return (b.likesCount + b.commentsCount * 2 + b.sharesCount * 3) - (a.likesCount + a.commentsCount * 2 + a.sharesCount * 3);
       }
-      // Pinned top, then newest
       if (a.isPinned && !b.isPinned) return -1;
       if (!a.isPinned && b.isPinned) return 1;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -236,7 +338,7 @@ export const AddaPostManagement: React.FC = () => {
       text: posts.filter(p => p.contentType === 'text').length,
       reel: posts.filter(p => p.contentType === 'reel').length,
       most_reported: posts.filter(p => p.reportsCount > 0).length,
-      most_popular: posts.filter(p => p.likesCount >= 10).length,
+      most_popular: posts.filter(p => (p.likesCount + p.commentsCount + p.sharesCount) > 0).length,
       hidden: posts.filter(p => p.isHidden).length,
     };
   }, [posts]);
@@ -248,7 +350,7 @@ export const AddaPostManagement: React.FC = () => {
     if (!hideModalPost) return;
     setActionLoading(true);
     try {
-      const postRef = doc(db, 'posts', hideModalPost.id);
+      const postRef = doc(db, hideModalPost.sourceCollection, hideModalPost.id);
       await updateDoc(postRef, {
         isHidden: true,
         hideReason: hideReason,
@@ -282,7 +384,7 @@ export const AddaPostManagement: React.FC = () => {
   const handleRestorePost = async (postItem: AdminManagedPost) => {
     setActionLoading(true);
     try {
-      const postRef = doc(db, 'posts', postItem.id);
+      const postRef = doc(db, postItem.sourceCollection, postItem.id);
       await updateDoc(postRef, {
         isHidden: false,
         hideReason: '',
@@ -316,7 +418,7 @@ export const AddaPostManagement: React.FC = () => {
     if (!deleteModalPost) return;
     setActionLoading(true);
     try {
-      await deleteDoc(doc(db, 'posts', deleteModalPost.id));
+      await deleteDoc(doc(db, deleteModalPost.sourceCollection, deleteModalPost.id));
 
       await logAuditActivity({
         action: 'DELETE_ADDA_POST_PERMANENTLY',
@@ -345,9 +447,10 @@ export const AddaPostManagement: React.FC = () => {
     const nextPin = !postItem.isPinned;
     setActionLoading(true);
     try {
-      const postRef = doc(db, 'posts', postItem.id);
+      const postRef = doc(db, postItem.sourceCollection, postItem.id);
       await updateDoc(postRef, {
         isPinned: nextPin,
+        pinned: nextPin,
         pinnedAt: nextPin ? serverTimestamp() : null
       });
 

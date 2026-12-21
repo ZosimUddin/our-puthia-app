@@ -734,7 +734,7 @@ export const AdminDashboard: React.FC = () => {
     }));
 
     // 15. Pending Comments Realtime
-    unsubs.push(onSnapshot(query(collection(db, "comments"), where("status", "==", "pending")), (snap) => {
+    unsubs.push(onSnapshot(query(collection(db, "discussion_comments"), where("status", "==", "pending")), (snap) => {
       setStats(prev => ({ ...prev, pendingComments: snap.size }));
     }));
 

@@ -99,8 +99,8 @@ export async function fetchDashboardRealtimeStats(): Promise<DashboardRealtimeSt
       securitySnap
     ] = await Promise.all([
       getDocs(collection(db, 'users')).catch(() => ({ size: 0, docs: [] })),
-      getDocs(collection(db, 'posts')).catch(() => ({ size: 0, docs: [] })),
-      getDocs(collection(db, 'comments')).catch(() => ({ size: 0, docs: [] })),
+      getDocs(collection(db, 'discussions')).catch(() => ({ size: 0, docs: [] })),
+      getDocs(collection(db, 'discussion_comments')).catch(() => ({ size: 0, docs: [] })),
       getDocs(collection(db, 'groups')).catch(() => ({ size: 0, docs: [] })),
       getDocs(collection(db, 'pages')).catch(() => ({ size: 0, docs: [] })),
       getDocs(collection(db, 'live_streams')).catch(() => ({ size: 0, docs: [] })),

@@ -565,7 +565,7 @@ export const ModeratorDashboard: React.FC = () => {
 
       // Try fetching Firestore posts
       try {
-        const postSnap = await getDocs(collection(db, "posts"));
+        const postSnap = await getDocs(collection(db, "discussions"));
         postCount = postSnap.size;
       } catch (e) {
         console.warn("Firestore posts fetch fallback:", e);
@@ -581,10 +581,10 @@ export const ModeratorDashboard: React.FC = () => {
 
       setStats(prev => ({
         ...prev,
-        pendingReports: repCount || prev.pendingReports,
-        postReview: postCount ? Math.min(postCount, 8) : prev.postReview,
-        businessReview: bizCount ? Math.min(bizCount, 5) : prev.businessReview,
-        pendingModeration: (repCount || 7) + 4 + (postCount || 6) + 8 + 5 + (bizCount || 4) + 9
+        pendingReports: repCount,
+        postReview: postCount,
+        businessReview: bizCount,
+        pendingModeration: repCount + postCount + bizCount
       }));
 
     } catch (err) {

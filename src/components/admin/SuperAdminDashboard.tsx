@@ -123,27 +123,27 @@ export const SuperAdminDashboard: React.FC = () => {
       try {
         const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
           if (isMounted) {
-            setStats(prev => ({ ...prev, totalUsers: Math.max(2847, snap.size) }));
+            setStats(prev => ({ ...prev, totalUsers: snap.size }));
           }
         }, () => {});
         unsubs.push(unsubUsers);
       } catch (_) {}
 
-      // Posts Collection
+      // Real Adda Posts Collection ('discussions')
       try {
-        const unsubPosts = onSnapshot(collection(db, "posts"), (snap) => {
+        const unsubPosts = onSnapshot(collection(db, "discussions"), (snap) => {
           if (isMounted) {
-            setStats(prev => ({ ...prev, postsCount: Math.max(124, snap.size) }));
+            setStats(prev => ({ ...prev, postsCount: snap.size }));
           }
         }, () => {});
         unsubs.push(unsubPosts);
       } catch (_) {}
 
-      // Comments Collection
+      // Real Adda Comments Collection ('discussion_comments')
       try {
-        const unsubComments = onSnapshot(collection(db, "comments"), (snap) => {
+        const unsubComments = onSnapshot(collection(db, "discussion_comments"), (snap) => {
           if (isMounted) {
-            setStats(prev => ({ ...prev, commentsCount: Math.max(1236, snap.size) }));
+            setStats(prev => ({ ...prev, commentsCount: snap.size }));
           }
         }, () => {});
         unsubs.push(unsubComments);

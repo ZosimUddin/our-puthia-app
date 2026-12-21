@@ -95,8 +95,8 @@ export default function AnalyticsDashboard() {
       ] = await Promise.all([
         getAnalyticsSummary(),
         safeCount("users"),
-        safeCount("adda_posts"),
-        safeCount("adda_comments"),
+        Promise.all([safeCount("discussions"), safeCount("reels")]).then(([d, r]) => d + r),
+        safeCount("discussion_comments"),
         safeCount("chats"),
         safeCount("reports"),
         safeCount("friend_requests"),

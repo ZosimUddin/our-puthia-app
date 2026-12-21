@@ -94,18 +94,27 @@ export const AddaCommentManagement: React.FC = () => {
   useEffect(() => {
     setLoading(true);
     try {
-      const commentsQuery = query(collection(db, 'comments'), limit(300));
+      const commentsQuery = query(collection(db, 'discussion_comments'), limit(300));
       const unsubscribe = onSnapshot(commentsQuery, (snapshot) => {
         const list: AdminManagedComment[] = [];
         snapshot.forEach((docSnap) => {
-          const d = docSnap.data();
+          const d = docSnap.data() as Record<string, any>;
 
           const text = d.content || d.text || '';
           const isSpamDetected = Boolean(
             d.isSpam || 
             (d.reportsCount && d.reportsCount >= 3) ||
-            text.includes('http') && (text.includes('free') || text.includes('lottery') || text.includes('ইনকাম'))
+            (text.includes('http') && (text.includes('free') || text.includes('lottery') || text.includes('ইনকাম')))
           );
+
+          const rawCreated = d.createdAt;
+          const createdIso = !rawCreated
+            ? new Date().toISOString()
+            : typeof rawCreated === 'string'
+            ? rawCreated
+            : typeof rawCreated?.toDate === 'function'
+            ? rawCreated.toDate().toISOString()
+            : new Date((rawCreated.seconds || 0) * 1000).toISOString();
 
           list.push({
             id: docSnap.id,
@@ -114,21 +123,21 @@ export const AddaCommentManagement: React.FC = () => {
             postSnippet: d.postSnippet || '',
             
             authorId: d.authorId || d.userId || d.uid || 'anon_user',
-            authorName: d.authorName || d.userName || 'নাগরিক',
+            authorName: d.authorName || d.author || d.userName || 'নাগরিক',
             authorUsername: d.authorUsername || d.username || '',
-            authorPhotoUrl: d.authorPhotoUrl || d.userPhotoUrl || '',
+            authorPhotoUrl: d.authorPhotoUrl || d.authorAvatar || d.userPhotoUrl || '',
             authorBadge: Boolean(d.authorBadge || d.isVerified),
             
             content: text,
-            likesCount: d.likesCount || d.likeCount || 0,
-            reportsCount: d.reportsCount || d.reportCount || 0,
+            likesCount: Number(d.likesCount || d.likeCount || d.likes || 0),
+            reportsCount: Number(d.reportsCount || d.reportCount || 0),
             isSpam: isSpamDetected,
             isHidden: Boolean(d.isHidden || d.hidden),
             hideReason: d.hideReason || '',
             parentCommentId: d.parentCommentId || d.parentId || undefined,
             
-            createdAt: d.createdAt ? (typeof d.createdAt === 'string' ? d.createdAt : new Date(d.createdAt.seconds * 1000).toISOString()) : new Date().toISOString(),
-            updatedAt: d.updatedAt ? (typeof d.updatedAt === 'string' ? d.updatedAt : new Date(d.updatedAt.seconds * 1000).toISOString()) : undefined
+            createdAt: createdIso,
+            updatedAt: d.updatedAt ? (typeof d.updatedAt === 'string' ? d.updatedAt : typeof d.updatedAt?.toDate === 'function' ? d.updatedAt.toDate().toISOString() : new Date((d.updatedAt.seconds || 0) * 1000).toISOString()) : undefined
           });
         });
 
@@ -190,7 +199,7 @@ export const AddaCommentManagement: React.FC = () => {
     if (!deleteModalComment) return;
     setActionLoading(true);
     try {
-      await deleteDoc(doc(db, 'comments', deleteModalComment.id));
+      await deleteDoc(doc(db, 'discussion_comments', deleteModalComment.id));
 
       await logAuditActivity({
         action: 'DELETE_ADDA_COMMENT',
@@ -215,7 +224,7 @@ export const AddaCommentManagement: React.FC = () => {
   const handleRestoreComment = async (commentItem: AdminManagedComment) => {
     setActionLoading(true);
     try {
-      const commentRef = doc(db, 'comments', commentItem.id);
+      const commentRef = doc(db, 'discussion_comments', commentItem.id);
       await updateDoc(commentRef, {
         isHidden: false,
         hideReason: '',
@@ -281,7 +290,7 @@ export const AddaCommentManagement: React.FC = () => {
     const nextHidden = !commentItem.isHidden;
     setActionLoading(true);
     try {
-      const commentRef = doc(db, 'comments', commentItem.id);
+      const commentRef = doc(db, 'discussion_comments', commentItem.id);
       await updateDoc(commentRef, {
         isHidden: nextHidden,
         hideReason: nextHidden ? 'মডারেটর কর্তৃক লুকানো' : '',
