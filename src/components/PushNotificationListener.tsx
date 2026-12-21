@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Bell, X, ShieldAlert, Zap, HeartHandshake, Eye, Volume2, VolumeX, PhoneCall } from "lucide-react";
 import { useCall } from "../contexts/CallContext";
 import { CallData, CallType } from "../services/webrtcService";
+import { notificationService } from "../services/notificationService";
 
 interface NoticeNotification {
   id: string;
@@ -158,17 +159,20 @@ export const PushNotificationListener: React.FC = () => {
                 playNotificationChime(notice.severity);
               }
 
-              // Fire standard browser native notification if permitted
-              if (Notification.permission === "granted") {
-                try {
-                  new Notification(`📢 ${notice.sender} - ${notice.category}`, {
+              // Fire ServiceWorker-safe browser notification if permitted
+              if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+                notificationService.showSafeBrowserNotification(
+                  `📢 ${notice.sender} - ${notice.category}`,
+                  {
                     body: notice.text,
                     icon: "/logo.png",
-                    tag: notice.id
-                  });
-                } catch (e) {
+                    badge: "/badge-72x72.png",
+                    tag: notice.id,
+                    url: "/notice"
+                  }
+                ).catch((e) => {
                   console.warn("Could not dispatch native push notification:", e);
-                }
+                });
               }
             }
           }
@@ -215,17 +219,20 @@ export const PushNotificationListener: React.FC = () => {
               // Trigger CallModal immediately through CallContext
               receiveCallInvite(callData);
 
-              // If tab is in the background or hidden, trigger native notification with ring info
-              if (Notification.permission === 'granted' && document.hidden) {
-                try {
-                  new Notification(`📞 ইনকামিং ${callType === 'video' ? 'ভিডিও কল' : 'অডিও কল'}: ${callerName}`, {
+              // If tab is in the background or hidden, trigger ServiceWorker-safe notification with ring info
+              if (typeof window !== "undefined" && "Notification" in window && Notification.permission === 'granted' && document.hidden) {
+                notificationService.showSafeBrowserNotification(
+                  `📞 ইনকামিং ${callType === 'video' ? 'ভিডিও কল' : 'অডিও কল'}: ${callerName}`,
+                  {
                     body: 'কলের উত্তর দিতে ক্লিক করুন',
-                    icon: callerPhoto || '/icon-192.png',
-                    tag: `call-${callId}`
-                  });
-                } catch (e) {
+                    icon: callerPhoto || '/logo.png',
+                    badge: '/badge-72x72.png',
+                    tag: `call-${callId}`,
+                    url: `/?incoming_call=${callId}&type=${callType}`
+                  }
+                ).catch((e) => {
                   console.warn("Native call notification failed:", e);
-                }
+                });
               }
               return;
             }

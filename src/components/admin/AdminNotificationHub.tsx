@@ -78,44 +78,84 @@ export const AdminNotificationHub: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // In-App Campaigns List (Mock / Local + Firebase)
-  const [inAppCampaigns, setInAppCampaigns] = useState([
-    {
-      id: 'inapp-01',
-      title: 'ঐতিহাসিক পুঠিয়া রাজবাড়ি ফেস্টিভ্যাল ২০২৬',
-      message: 'আসন্ন রথযাত্রা ও মেলা উপলক্ষে বিশেষ নাগরিক নির্দেশিকা প্রকাশিত হয়েছে।',
-      type: 'modal',
-      theme: 'emerald',
-      active: true,
-      impressions: 1420,
-      createdAt: Date.now() - 3600000 * 5
-    },
-    {
-      id: 'inapp-02',
-      title: 'জরুরি রক্তের আবেদন - পুঠিয়া উপজেলা স্বাস্থ্য কমপ্লেক্স',
-      message: 'O+ গ্রুপের রক্তের জরুরি প্রয়োজন। রক্তদাতারা সরাসরি যোগাযোগ করুন।',
-      type: 'banner',
-      theme: 'rose',
-      active: true,
-      impressions: 890,
-      createdAt: Date.now() - 3600000 * 12
-    }
-  ]);
+  // In-App Campaigns List (Loaded from Firestore / Created live)
+  const [inAppCampaigns, setInAppCampaigns] = useState<Array<{
+    id: string;
+    title: string;
+    message: string;
+    type: string;
+    theme: string;
+    active: boolean;
+    impressions: number;
+    createdAt: number;
+  }>>([]);
 
   // Audit Logs State
   const [auditLogs, setAuditLogs] = useState<NotificationAuditLog[]>([]);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Delivery Metrics
+  // Real Delivery Metrics from Firestore
   const [metrics, setMetrics] = useState({
-    totalDispatched: 2840,
-    pushDelivered: 1980,
-    inAppImpressions: 4320,
-    webSocketEvents: 2590,
-    failedRetries: 8,
-    activeSubscribers: 1240
+    totalDispatched: 0,
+    pushDelivered: 0,
+    inAppImpressions: 0,
+    webSocketEvents: 0,
+    failedRetries: 0,
+    activeSubscribers: 0
   });
+
+  const fetchRealMetrics = async () => {
+    try {
+      const [presencesSnap, auditSnap, notifSnap] = await Promise.all([
+        getDocs(query(collection(db, 'user_presences'), limit(500))).catch(() => null),
+        getDocs(query(collection(db, 'notification_audit_logs'), orderBy('createdAt', 'desc'), limit(200))).catch(() => null),
+        getDocs(query(collection(db, 'notifications'), limit(500))).catch(() => null),
+      ]);
+
+      const now = Date.now();
+      let activeOnline = 0;
+      if (presencesSnap) {
+        presencesSnap.forEach((docSnap) => {
+          const data = docSnap.data() as any;
+          const lastSeen = typeof data.lastSeenAt === 'number'
+            ? data.lastSeenAt
+            : data.lastSeenAt?.toMillis?.() || 0;
+          if (!lastSeen || now - lastSeen < 5 * 60 * 1000) {
+            activeOnline += 1;
+          }
+        });
+      }
+
+      let deliveredTotal = 0;
+      let auditCount = 0;
+      let failedCount = 0;
+      if (auditSnap) {
+        auditCount = auditSnap.size;
+        auditSnap.forEach((docSnap) => {
+          const data = docSnap.data() as any;
+          const count = Number(data.deliveredCount || data.recipientCount || 0);
+          deliveredTotal += Number.isFinite(count) ? count : 0;
+          if (data.status === 'failed' || data.error) {
+            failedCount += 1;
+          }
+        });
+      }
+
+      const notifCount = notifSnap ? notifSnap.size : 0;
+
+      setMetrics({
+        totalDispatched: deliveredTotal || notifCount,
+        pushDelivered: deliveredTotal,
+        inAppImpressions: notifCount,
+        webSocketEvents: auditCount,
+        failedRetries: failedCount,
+        activeSubscribers: activeOnline
+      });
+    } catch (err) {
+      console.warn('Real notification metrics fetch failed:', err);
+    }
+  };
 
   const fetchAuditLogs = async () => {
     setIsLoadingLogs(true);
@@ -130,16 +170,10 @@ export const AdminNotificationHub: React.FC = () => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as NotificationAuditLog));
         setAuditLogs(list);
       } else {
-        const localRaw = localStorage.getItem('adda_notification_audit_logs');
-        if (localRaw) {
-          setAuditLogs(JSON.parse(localRaw));
-        }
+        setAuditLogs([]);
       }
     } catch {
-      const localRaw = localStorage.getItem('adda_notification_audit_logs');
-      if (localRaw) {
-        setAuditLogs(JSON.parse(localRaw));
-      }
+      setAuditLogs([]);
     } finally {
       setIsLoadingLogs(false);
     }
@@ -147,6 +181,7 @@ export const AdminNotificationHub: React.FC = () => {
 
   useEffect(() => {
     fetchAuditLogs();
+    fetchRealMetrics();
   }, []);
 
   // Quick Template Applicator
@@ -211,9 +246,9 @@ export const AdminNotificationHub: React.FC = () => {
     }
   };
 
-  // Test Native Web Push Notification
+  // Test Native Web Push Notification (ServiceWorker-safe on mobile Chrome/PWA)
   const triggerBrowserTestPush = async () => {
-    if (!('Notification' in window)) {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
       toast.error('আপনার ব্রাউজার পুশ নোটিফিকেশন সাপোর্ট করে না।');
       return;
     }
@@ -224,15 +259,26 @@ export const AdminNotificationHub: React.FC = () => {
         perm = await Notification.requestPermission();
       }
 
-      if (perm === 'granted') {
-        new Notification(title || 'পুঠিয়া ডিজিটাল সেবা - টেস্ট পুশ', {
+      if (perm !== 'granted') {
+        toast.error('ব্রাউজারে নোটিফিকেশন পারমিশন বন্ধ আছে। দয়া করে সেটিংস থেকে অন করুন।');
+        return;
+      }
+
+      const res = await notificationService.showSafeBrowserNotification(
+        title || 'পুঠিয়া ডিজিটাল সেবা - টেস্ট পুশ',
+        {
           body: message || 'এটি পুশ নোটিফিকেশন সিস্টেমের একটি সফল লাইভ পরীক্ষা।',
-          icon: '/favicon.ico',
-          badge: '/favicon.ico'
-        });
+          icon: '/logo.png',
+          badge: '/badge-72x72.png',
+          tag: `test_push_${Date.now()}`,
+          url: deepLink || '/adda'
+        }
+      );
+
+      if (res.ok) {
         toast.success('🚀 আপনার ডিভাইসে টেস্ট পুশ নোটিফিকেশন পাঠানো হয়েছে!');
       } else {
-        toast.error('ব্রাউজারে নোটিফিকেশন পারমিশন বন্ধ আছে। দয়া করে সেটিংস থেকে অন করুন।');
+        toast.error(res.error || 'পুশ নোটিফিকেশন পাঠানো সম্ভব হয়নি।');
       }
     } catch (e: any) {
       toast.error(`পুশ প্রেরণে ত্রুটি: ${e?.message || 'Permission denied'}`);
@@ -1318,7 +1364,9 @@ export const AdminNotificationHub: React.FC = () => {
               <div className="text-2xl font-black text-[#006a4e] mt-1">
                 {toBengaliNumber(metrics.totalDispatched)}
               </div>
-              <div className="text-[10px] text-emerald-600 mt-1">৯৯.৮% ডেলিভারি রেট</div>
+              <div className="text-[10px] text-emerald-600 mt-1">
+                {metrics.failedRetries > 0 ? `ব্যর্থ: ${toBengaliNumber(metrics.failedRetries)}টি` : 'ফায়ারস্টোর লগ অনুযায়ী'}
+              </div>
             </div>
 
             <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200/80">
@@ -1353,11 +1401,11 @@ export const AdminNotificationHub: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600">
               <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                 <div className="font-bold text-slate-800">⚡ ইভেন্ট ডিসপ্যাচার (Event Bus)</div>
-                <div className="text-emerald-600 font-bold">সক্রিয় (Optimal: ~15ms)</div>
+                <div className="text-emerald-600 font-bold">সক্রিয় (রিয়েল-টাইম)</div>
               </div>
               <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                 <div className="font-bold text-slate-800">🛡️ প্রাইভেসি ও ব্লক ফিল্টার</div>
-                <div className="text-emerald-600 font-bold">সুরক্ষিত (Zero Leakage)</div>
+                <div className="text-emerald-600 font-bold">ফায়ারস্টোর রুলস দ্বারা সুরক্ষিত</div>
               </div>
               <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                 <div className="font-bold text-slate-800">📦 স্মার্ট গ্রুপিং ও ডিবাউন্সার</div>

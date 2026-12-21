@@ -280,16 +280,15 @@ export const AddaNotificationControl: React.FC = () => {
         });
       }
 
-      // 3. Trigger Browser Native Web Push if granted
+      // 3. Trigger Browser Native Web Push if granted (ServiceWorker-safe on mobile)
       if (sendPush && 'Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification(title, {
-            body,
-            icon: '/pwa-192x192.png',
-            badge: '/pwa-192x192.png',
-            tag: `admin_push_${Date.now()}`
-          });
-        } catch {}
+        notificationService.showSafeBrowserNotification(title, {
+          body,
+          icon: '/logo.png',
+          badge: '/badge-72x72.png',
+          tag: `admin_push_${Date.now()}`,
+          url: deepLink || '/adda'
+        }).catch(() => {});
       }
 
       // 4. Audit Log

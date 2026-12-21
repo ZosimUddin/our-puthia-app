@@ -185,65 +185,152 @@ export class NotificationService {
   }
 
   /**
+   * Cross-platform safe browser/mobile notification dispatcher.
+   * Always prefers ServiceWorkerRegistration.showNotification() because mobile browsers
+   * (e.g., Android Chrome) throw "Illegal constructor" for `new Notification()`.
+   */
+  public async showSafeBrowserNotification(
+    title: string,
+    options: NotificationOptions & {
+      url?: string;
+      vibrate?: number[] | number;
+      requireInteraction?: boolean;
+      [key: string]: any;
+    } = {}
+  ): Promise<{ ok: boolean; method?: 'sw' | 'window'; error?: string }> {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      return { ok: false, error: 'আপনার ব্রাউজার পুশ নোটিফিকেশন সাপোর্ট করে না।' };
+    }
+
+    if (Notification.permission !== 'granted') {
+      return { ok: false, error: 'ব্রাউজারে নোটিফিকেশন পারমিশন বন্ধ আছে। দয়া করে সেটিংস থেকে অন করুন।' };
+    }
+
+    const origin = window.location.origin;
+    const deepUrl = options.url || (options.data as any)?.url || '/';
+
+    let resolvedIcon = options.icon;
+    if (!resolvedIcon || resolvedIcon.includes('pwa-192x192.png') || resolvedIcon.includes('icon-192.png')) {
+      resolvedIcon = `${origin}/logo.png`;
+    } else if (!resolvedIcon.startsWith('http')) {
+      resolvedIcon = new URL(resolvedIcon, origin).href;
+    }
+
+    const resolvedBadge = `${origin}/badge-72x72.png`;
+
+    const notifOptions: any = {
+      ...options,
+      icon: resolvedIcon,
+      badge: resolvedBadge,
+      vibrate: options.vibrate || [200, 100, 200, 100, 200],
+      body: options.body || '',
+      tag: options.tag || `notif_${Date.now()}`,
+      requireInteraction: options.requireInteraction || false,
+      data: {
+        ...(options.data || {}),
+        url: deepUrl,
+      },
+    };
+
+    const isPreviewHost =
+      Boolean((import.meta as any).env?.DEV) ||
+      window.location.hostname.includes('localhost') ||
+      window.location.hostname.includes('127.0.0.1') ||
+      window.location.hostname.includes('ais-dev') ||
+      window.location.hostname.includes('ais-pre') ||
+      window.location.hostname.includes('webcontainer') ||
+      window.location.hostname.includes('.run.app');
+
+    // 1. Prefer ServiceWorkerRegistration.showNotification() (required on Android/mobile Chrome)
+    if ('serviceWorker' in navigator) {
+      try {
+        let reg: ServiceWorkerRegistration | undefined = await navigator.serviceWorker.getRegistration();
+
+        if (!reg) {
+          const allRegs = await navigator.serviceWorker.getRegistrations().catch(() => []);
+          reg = allRegs.find((r) => Boolean(r.active && r.showNotification)) || allRegs[0];
+        }
+
+        if (!reg) {
+          reg = await Promise.race<ServiceWorkerRegistration | undefined>([
+            navigator.serviceWorker.ready,
+            new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 1500)),
+          ]);
+        }
+
+        if (!reg && !isPreviewHost) {
+          try {
+            const registered = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+              scope: '/firebase-cloud-messaging-push-scope',
+            });
+            if (registered.active) {
+              reg = registered;
+            } else {
+              const sw = registered.installing || registered.waiting;
+              if (sw) {
+                await new Promise<void>((resolve) => {
+                  const timer = setTimeout(resolve, 2000);
+                  sw.addEventListener('statechange', () => {
+                    if (sw.state === 'activated' || sw.state === 'redundant') {
+                      clearTimeout(timer);
+                      resolve();
+                    }
+                  });
+                });
+              }
+              reg = registered.active ? registered : undefined;
+            }
+          } catch (regErr) {
+            console.warn('Fallback SW registration skipped:', regErr);
+          }
+        }
+
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, notifOptions);
+          return { ok: true, method: 'sw' };
+        }
+      } catch (swErr) {
+        console.warn('Service worker notification attempt failed:', swErr);
+      }
+    }
+
+    // 2. Fallback to window.Notification ONLY on browsers that allow the constructor (desktop)
+    try {
+      const n = new Notification(title, notifOptions);
+      n.onclick = () => {
+        window.focus();
+        if (deepUrl) {
+          window.location.href = deepUrl;
+        }
+      };
+      return { ok: true, method: 'window' };
+    } catch (e: any) {
+      const msg = String(e?.message || e || '');
+      if (msg.toLowerCase().includes('illegal constructor') || msg.toLowerCase().includes('showNotification'.toLowerCase())) {
+        return {
+          ok: false,
+          error: 'এই মোবাইল ব্রাউজারে পুশ দেখাতে সার্ভিস ওয়ার্কার সক্রিয় থাকা প্রয়োজন। অনুগ্রহ করে পেজটি একবার রিলোড করে আবার চেষ্টা করুন।',
+        };
+      }
+      return { ok: false, error: msg || 'নোটিফিকেশন প্রদর্শনে ত্রুটি হয়েছে।' };
+    }
+  }
+
+  /**
    * Web Push Notification trigger (Displays in Phone System Notification Bar)
    */
   public async triggerBrowserPushNotification(
-    title: string, 
-    options: NotificationOptions & { 
-      url?: string; 
-      vibrate?: number[] | number; 
-      requireInteraction?: boolean; 
-      [key: string]: any; 
+    title: string,
+    options: NotificationOptions & {
+      url?: string;
+      vibrate?: number[] | number;
+      requireInteraction?: boolean;
+      [key: string]: any;
     }
   ) {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    if (Notification.permission === 'granted') {
-      try {
-        const origin = window.location.origin;
-        const deepUrl = options.url || (options.data as any)?.url || '/';
-        
-        let resolvedIcon = options.icon;
-        if (!resolvedIcon || resolvedIcon.includes('pwa-192x192.png') || resolvedIcon.includes('icon-192.png')) {
-          resolvedIcon = `${origin}/logo.png`;
-        } else if (!resolvedIcon.startsWith('http')) {
-          resolvedIcon = new URL(resolvedIcon, origin).href;
-        }
-
-        const resolvedBadge = `${origin}/badge-72x72.png`;
-
-        const notifOptions: any = {
-          icon: resolvedIcon,
-          badge: resolvedBadge,
-          vibrate: options.vibrate || [200, 100, 200, 100, 200],
-          body: options.body || '',
-          tag: options.tag || `notif_${Date.now()}`,
-          requireInteraction: options.requireInteraction || false,
-          data: { url: deepUrl },
-          ...options
-        };
-
-        if ('serviceWorker' in navigator) {
-          try {
-            const reg = await navigator.serviceWorker.ready;
-            if (reg && reg.showNotification) {
-              await reg.showNotification(title, notifOptions);
-              return;
-            }
-          } catch (swErr) {
-            console.warn('Service worker notification fallback:', swErr);
-          }
-        }
-
-        const n = new Notification(title, notifOptions);
-        n.onclick = () => {
-          window.focus();
-          if (deepUrl) {
-            window.location.href = deepUrl;
-          }
-        };
-      } catch (e) {
-        console.warn('Browser push notification error:', e);
-      }
+    const res = await this.showSafeBrowserNotification(title, options);
+    if (!res.ok) {
+      console.warn('Browser push notification skipped:', res.error);
     }
   }
 

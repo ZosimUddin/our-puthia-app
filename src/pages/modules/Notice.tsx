@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 import { playNotificationChime } from '../../components/PushNotificationListener';
 import { requestAndSaveFcmToken } from '../../services/fcmTokenService';
+import { notificationService } from '../../services/notificationService';
 import Header from '../../components/home/Header';
 import Footer from '../../components/home/Footer';
 import BottomNavigation from '../../components/home/BottomNavigation';
@@ -354,12 +355,14 @@ const Notice: React.FC = () => {
   const handleIncomingNotice = (notice: NoticeItem) => {
     if (!notificationsEnabled) return;
     
-    // Browser notification if permitted
+    // Browser notification if permitted (ServiceWorker-safe on mobile)
     if (browserPermission === 'granted') {
-      new Notification('আমাদের পুঠিয়া - নোটিশ', {
+      notificationService.showSafeBrowserNotification('আমাদের পুঠিয়া - নোটিশ', {
         body: notice.text,
-        icon: '/logo.png'
-      });
+        icon: '/logo.png',
+        badge: '/badge-72x72.png',
+        url: '/notice'
+      }).catch(() => {});
     }
 
     // Play chime if enabled
