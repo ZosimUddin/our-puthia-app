@@ -1806,22 +1806,77 @@ export const logSearchEvent = async (queryStr: string, userId?: string) => {
 };
 
 export const getAnalyticsSummary = async (): Promise<AnalyticsSummary> => {
-  return {
-    todayVisitors: 85,
-    totalViews: 1250,
-    popularPages: [{ path: '/bus', count: 250 }, { path: '/health', count: 180 }],
-    weeklyVisits: [
-      { date: 'Sun', count: 120 },
-      { date: 'Mon', count: 150 },
-      { date: 'Tue', count: 180 },
-      { date: 'Wed', count: 220 },
-      { date: 'Thu', count: 200 },
-      { date: 'Fri', count: 170 },
-      { date: 'Sat', count: 210 }
-    ],
-    searchCount: 320,
-    popularSearches: [{ query: 'বাস', count: 45 }, { query: 'ডাক্তার', count: 30 }]
-  };
+  try {
+    const [pvSnap, seSnap] = await Promise.all([
+      getDocs(query(collection(db, 'page_views'), limit(1000))).catch(() => null),
+      getDocs(query(collection(db, 'search_events'), limit(1000))).catch(() => null),
+    ]);
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const dayKeys: string[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      dayKeys.push(d.toISOString().slice(0, 10));
+    }
+    const dayCounts: Record<string, number> = {};
+    dayKeys.forEach((k) => { dayCounts[k] = 0; });
+
+    const pageCounts: Record<string, number> = {};
+    let totalViews = 0;
+    let todayVisitors = 0;
+
+    if (pvSnap) {
+      totalViews = pvSnap.size;
+      pvSnap.docs.forEach((docSnap) => {
+        const data = docSnap.data() as Record<string, any>;
+        const path = typeof data.path === 'string' && data.path ? data.path : '/';
+        pageCounts[path] = (pageCounts[path] || 0) + 1;
+
+        const rawTs = data.timestamp || data.createdAt;
+        const iso = rawTs?.toDate ? rawTs.toDate().toISOString() : (typeof rawTs === 'string' ? rawTs : '');
+        const dayKey = iso.slice(0, 10);
+        if (dayKey === todayKey) todayVisitors += 1;
+        if (dayKey in dayCounts) dayCounts[dayKey] += 1;
+      });
+    }
+
+    const searchCounts: Record<string, number> = {};
+    let searchCount = 0;
+    if (seSnap) {
+      searchCount = seSnap.size;
+      seSnap.docs.forEach((docSnap) => {
+        const data = docSnap.data() as Record<string, any>;
+        const q = typeof data.query === 'string' ? data.query.trim() : '';
+        if (q) searchCounts[q] = (searchCounts[q] || 0) + 1;
+      });
+    }
+
+    return {
+      todayVisitors,
+      totalViews,
+      popularPages: Object.entries(pageCounts)
+        .map(([path, count]) => ({ path, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8),
+      weeklyVisits: dayKeys.map((date) => ({ date, count: dayCounts[date] || 0 })),
+      searchCount,
+      popularSearches: Object.entries(searchCounts)
+        .map(([query, count]) => ({ query, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8),
+    };
+  } catch (err) {
+    console.warn('getAnalyticsSummary error:', err);
+    return {
+      todayVisitors: 0,
+      totalViews: 0,
+      popularPages: [],
+      weeklyVisits: [],
+      searchCount: 0,
+      popularSearches: [],
+    };
+  }
 };
 
 export const submitEntrepreneurReview = async (review: Omit<EntrepreneurReview, 'id' | 'createdAt' | 'status'>): Promise<string> => {

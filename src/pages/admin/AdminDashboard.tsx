@@ -134,13 +134,13 @@ export const AdminDashboard: React.FC = () => {
     pendingNews: 0,
     pendingComments: 0,
     pendingAdminActions: 0,
-    failedLogins: 3,
+    failedLogins: 0,
     suspiciousActivity: 0,
     
-    // 13. Analytics
-    monthlyVisitors: 16840,
-    weeklySearches: 4230,
-    engagementRate: "91.8%"
+    // 13. Analytics (populated live from Firestore)
+    monthlyVisitors: 0,
+    weeklySearches: 0,
+    engagementRate: "0.0%"
   });
 
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -384,12 +384,12 @@ export const AdminDashboard: React.FC = () => {
         pendingNews: 0,
         pendingComments: 0,
         pendingAdminActions: 0,
-        failedLogins: 3,
+        failedLogins: 0,
         suspiciousActivity: 0,
         
-        monthlyVisitors: 16840,
-        weeklySearches: 4230,
-        engagementRate: "91.8%"
+        monthlyVisitors: operationalAnalytics.monthlyVisitors,
+        weeklySearches: operationalAnalytics.weeklySearches,
+        engagementRate: operationalAnalytics.engagementRate
       }));
 
       setPendingQueue(pendingItems);
@@ -1852,7 +1852,9 @@ export const AdminDashboard: React.FC = () => {
                   {operationalAnalytics.satisfactionScore.toFixed(1).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])} ★
                 </p>
                 <span className="text-[10px] text-purple-600 font-bold block mt-1">
-                  {operationalAnalytics.reviewsCount.toLocaleString("bn-BD")}+ পজিティブ রিভিউ
+                  {operationalAnalytics.reviewsCount > 0
+                    ? `${operationalAnalytics.reviewsCount.toLocaleString("bn-BD")}টি যাচাইকৃত রিভিউ`
+                    : "এখনো কোনো রিভিউ নেই"}
                 </span>
               </div>
             </div>

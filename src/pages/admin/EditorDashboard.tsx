@@ -192,7 +192,7 @@ export const EditorDashboard: React.FC = () => {
               title: data.title || "পুঠিয়া উপজেলার বিশেষ সংবাদ",
               type: "news",
               typeName: "সংবাদ",
-              views: data.views || Math.floor(Math.random() * 450 + 120),
+              views: data.views || 0,
               publishedAt: data.createdAt ? new Date(data.createdAt).toLocaleDateString("bn-BD") : "সম্প্রতি",
               targetLink: "/admin/news"
             });
@@ -214,7 +214,7 @@ export const EditorDashboard: React.FC = () => {
               title: data.title || "জরুরি প্রশাসনিক নোটিশ",
               type: "notice",
               typeName: "নোটিশ",
-              views: data.views || Math.floor(Math.random() * 800 + 350),
+              views: data.views || 0,
               publishedAt: data.createdAt ? new Date(data.createdAt).toLocaleDateString("bn-BD") : "সম্প্রতি",
               targetLink: "/admin/notices"
             });

@@ -1,57 +1,76 @@
-import React, { useState } from 'react';
-import { 
-  ShieldCheck, ShieldAlert, Lock, LogOut, Smartphone, Globe, AlertTriangle, 
-  Terminal, Eye, UserCheck, Key, FileCheck, RefreshCw, CheckCircle2 
+import React, { useEffect, useState } from 'react';
+import {
+  Lock,
+  Smartphone,
+  Globe,
+  Terminal,
+  RefreshCw,
+  CheckCircle2,
+  Loader2,
+  ShieldCheck
 } from 'lucide-react';
-import { 
-  mockActiveSessions, mockSecurityLogs, terminateAllActiveSessions, 
-  ActiveSession, SecurityEventLog 
+import {
+  ActiveSession,
+  SecurityEventLog,
+  fetchSecurityEventLogs,
+  getCurrentActiveSessions
 } from '../../services/advancedSecurityService';
 
 export const SecurityCenterDashboardView: React.FC = () => {
-  const [sessions, setSessions] = useState<ActiveSession[]>(mockActiveSessions);
-  const [logs] = useState<SecurityEventLog[]>(mockSecurityLogs);
-  const [terminating, setTerminating] = useState(false);
-  const [terminatedMessage, setTerminatedMessage] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<ActiveSession[]>([]);
+  const [logs, setLogs] = useState<SecurityEventLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const handleLogoutAllSessions = async () => {
-    setTerminating(true);
-    const res = await terminateAllActiveSessions();
-    setTerminating(false);
-    setSessions(sessions.filter(s => s.current));
-    setTerminatedMessage(`সফলভাবে ${res.terminatedCount} টি সক্রিয় সেশন বন্ধ করা হয়েছে!`);
-    setTimeout(() => setTerminatedMessage(null), 4000);
+  const loadSecurityData = async () => {
+    setLoading(true);
+    try {
+      setSessions(getCurrentActiveSessions());
+      const realLogs = await fetchSecurityEventLogs();
+      setLogs(realLogs);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSecurityData();
+  }, []);
+
+  const handleRefresh = async () => {
+    await loadSecurityData();
+    setStatusMessage('রিয়েল সিকিউরিটি লগ সফলভাবে রিফ্রেশ করা হয়েছে।');
+    setTimeout(() => setStatusMessage(null), 3500);
   };
 
   return (
     <div className="space-y-8 pb-12 text-slate-800">
-      
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-rose-500/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-2">
           <span className="px-3 py-1 bg-rose-500/20 text-rose-300 border border-rose-400/30 rounded-full text-xs font-black uppercase inline-flex items-center gap-1.5">
-            <Lock size={14} className="text-rose-400" /> Advanced Security Center 🔐
+            <Lock size={14} className="text-rose-400" /> Advanced Security Center
           </span>
           <h1 className="text-2xl sm:text-3xl font-black">নিরাপত্তা ও থ্রেট মনিটরিং ড্যাশবোর্ড</h1>
           <p className="text-xs text-rose-100/90 font-medium max-w-xl">
-            সক্রিয় সেশন ম্যানেজমেন্ট, লগইন অ্যাক্টিভিটি ট্র্যাকিং, IP ফায়ারওয়াল এবং ফোর্সেড লগআউট সিকিউরিটি সেন্টার
+            বর্তমান সক্রিয় সেশন ও Firestore `security_events` থেকে সংগৃহীত রিয়েল সিকিউরিটি অডিট লগ
           </p>
         </div>
 
         <button
-          onClick={handleLogoutAllSessions}
-          disabled={terminating}
-          className="px-5 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-black text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 disabled:opacity-50"
+          onClick={handleRefresh}
+          disabled={loading}
+          className="px-5 py-3 bg-white text-slate-900 hover:bg-rose-50 rounded-2xl font-black text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0 disabled:opacity-50"
         >
-          <LogOut size={16} />
-          <span>{terminating ? "সেশন বন্ধ হচ্ছে..." : "Logout All Sessions (সব সেশন বন্ধ করুন)"}</span>
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          <span>লগ রিফ্রেশ করুন</span>
         </button>
       </div>
 
-      {terminatedMessage && (
-        <div className="p-4 bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-2xl font-black text-xs flex items-center gap-2 animate-in fade-in">
+      {statusMessage && (
+        <div className="p-4 bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-2xl font-black text-xs flex items-center gap-2">
           <CheckCircle2 size={18} className="text-emerald-700" />
-          <span>{terminatedMessage}</span>
+          <span>{statusMessage}</span>
         </div>
       )}
 
@@ -60,82 +79,93 @@ export const SecurityCenterDashboardView: React.FC = () => {
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
           <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
             <Smartphone size={18} className="text-emerald-700" />
-            সক্রিয় ডিভাইস ও অ্যাক্টিভ সেশনসমূহ ({sessions.length} টি সেশন)
+            বর্তমান সক্রিয় সেশন ({sessions.length} টি)
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {sessions.map((sess) => (
-            <div 
-              key={sess.id} 
-              className={`p-4 rounded-2xl border space-y-2 transition-all ${
-                sess.current 
-                  ? 'bg-emerald-50/60 border-emerald-300' 
-                  : 'bg-slate-50 border-slate-200'
-              }`}
-            >
-              <div className="flex justify-between items-start">
-                <span className="font-black text-xs text-slate-900">{sess.userName}</span>
-                {sess.current ? (
-                  <span className="px-2 py-0.5 bg-emerald-600 text-white rounded-full text-[9px] font-black">
+        {sessions.length === 0 ? (
+          <div className="py-10 text-center text-xs font-bold text-slate-500">
+            বর্তমানে কোনো সক্রিয় সেশন পাওয়া যায়নি।
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {sessions.map((sess) => (
+              <div
+                key={sess.id}
+                className="p-4 rounded-2xl border space-y-2 transition-all bg-emerald-50/60 border-emerald-300"
+              >
+                <div className="flex justify-between items-start gap-2">
+                  <span className="font-black text-xs text-slate-900 break-all">{sess.userName}</span>
+                  <span className="px-2 py-0.5 bg-emerald-600 text-white rounded-full text-[9px] font-black shrink-0">
                     বর্তমান সেশন
                   </span>
-                ) : (
-                  <span className="px-2 py-0.5 bg-slate-200 text-slate-700 rounded-full text-[9px] font-black">
-                    সক্রিয়
-                  </span>
-                )}
-              </div>
-
-              <div className="text-[11px] font-bold text-slate-600 space-y-0.5">
-                <div className="flex items-center gap-1">
-                  <Smartphone size={12} className="text-slate-400" /> {sess.device}
                 </div>
-                <div className="flex items-center gap-1">
-                  <Globe size={12} className="text-slate-400" /> IP: {sess.ipAddress} ({sess.location})
+
+                <div className="text-[11px] font-bold text-slate-600 space-y-1">
+                  <div className="flex items-start gap-1">
+                    <Smartphone size={12} className="text-slate-400 shrink-0 mt-0.5" />
+                    <span className="break-all">{sess.device}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Globe size={12} className="text-slate-400 shrink-0" />
+                    <span>{sess.location}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200/60 text-[10px] text-slate-500 font-bold flex justify-between">
+                  <span>সর্বশেষ সক্রিয়:</span>
+                  <span>{sess.lastActive}</span>
                 </div>
               </div>
-
-              <div className="pt-2 border-t border-slate-200/60 text-[10px] text-slate-400 font-bold flex justify-between">
-                <span>সর্বশেষ সক্রিয়:</span>
-                <span>{sess.lastActive}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Security Audit & Threat Log Table */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-6 space-y-4">
         <h3 className="text-base font-black text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
           <Terminal size={18} className="text-rose-600" />
-          সিকিউরিটি অডিট ও থ্রেট ইভেন্ট লগ (Security Audit Log)
+          সিকিউরিটি অডিট ও থ্রেট ইভেন্ট লগ ({logs.length} টি)
         </h3>
 
-        <div className="divide-y divide-slate-100">
-          {logs.map((log) => (
-            <div key={log.id} className="py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
-                    log.severity === 'critical' || log.severity === 'high' 
-                      ? 'bg-rose-600 text-white' 
-                      : 'bg-amber-100 text-amber-800'
-                  }`}>
-                    {log.type}
-                  </span>
-                  <span className="font-bold text-slate-900">{log.user}</span>
-                  <span className="text-slate-400 font-mono">({log.ip})</span>
+        {loading ? (
+          <div className="py-12 flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
+            <Loader2 size={18} className="animate-spin text-emerald-600" />
+            <span>রিয়েল লগ লোড হচ্ছে...</span>
+          </div>
+        ) : logs.length === 0 ? (
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <ShieldCheck size={32} className="text-emerald-500" />
+            <p className="text-xs font-bold text-slate-500">এখনো কোনো সিকিউরিটি ইভেন্ট লগ রেকর্ড হয়নি।</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {logs.map((log) => (
+              <div key={log.id} className="py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
+                        log.severity === 'critical' || log.severity === 'high'
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {log.type}
+                    </span>
+                    <span className="font-bold text-slate-900">{log.user}</span>
+                    {log.ip !== '—' && <span className="text-slate-400 font-mono">({log.ip})</span>}
+                  </div>
+                  <p className="text-slate-600 font-medium leading-relaxed">{log.details}</p>
                 </div>
-                <p className="text-slate-600 font-medium leading-relaxed">{log.details}</p>
+
+                <span className="text-[10px] text-slate-400 font-bold shrink-0">{log.timestamp}</span>
               </div>
-
-              <span className="text-[10px] text-slate-400 font-bold shrink-0">{log.timestamp}</span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
-
     </div>
   );
 };

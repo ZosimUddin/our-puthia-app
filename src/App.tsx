@@ -367,6 +367,7 @@ import NotFound from "./components/common/NotFound";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocation } from "react-router-dom";
 import { UniversalAddModal } from "./components/common/UniversalAddModal";
+import { trackRealtimePageView } from "./services/operationalAnalyticsService";
 
 const ServiceDirectoryTemplate = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/ServiceDirectoryTemplate").then(m => ({ default: m.ServiceDirectoryTemplate })));
 const ServiceDetailTemplate = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/ServiceDetailTemplate").then(m => ({ default: m.ServiceDetailTemplate })));
@@ -420,7 +421,11 @@ const MainAppContent = () => {
     if (refParam) {
       localStorage.setItem("adda_ref_code", refParam.trim().toUpperCase());
     }
-  }, [location.pathname]);
+
+    if (!isLighthouseOrBot) {
+      trackRealtimePageView(location.pathname, userProfile?.uid).catch(() => {});
+    }
+  }, [location.pathname, isLighthouseOrBot, userProfile?.uid]);
 
   useEffect(() => {
     if (settings?.themeColor) {

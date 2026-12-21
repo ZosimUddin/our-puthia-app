@@ -113,26 +113,7 @@ export const SearchManagementHub: React.FC = () => {
   const handleToggleVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      // Fallback demo for unsupported browsers
-      setIsListening(true);
-      toast.info('মাইক্রোফোন চালু হচ্ছে... (বাংলা ভয়েস ডেমো)');
-      setTimeout(() => {
-        const demoTranscripts = [
-          'জরুরি পুঠিয়া থানার ওসি ও ডিউটি অফিসারের নাম্বার দিন',
-          'বানেশ্বর বাজারে মিষ্টির দোকান কোথায় আছে',
-          'পুঠিয়া রাজবাড়ি ও শিব মন্দির দেখার নিয়ম কি',
-          'বেলপুকুর এলাকায় ও পজিটিভ রক্তদাতা দরকার'
-        ];
-        const randomPick = demoTranscripts[Math.floor(Math.random() * demoTranscripts.length)];
-        const parsed = universalSearchService.parseVoiceIntent(randomPick);
-        setVoiceResult(parsed);
-        setIsListening(false);
-        setSearchQuery(parsed.cleanedQuery);
-        if (parsed.suggestedArea) {
-          setFilters(prev => ({ ...prev, area: parsed.suggestedArea! }));
-        }
-        toast.success(`ভয়েস রিকগনাইজড: "${parsed.rawTranscript}"`);
-      }, 2000);
+      toast.error('আপনার ব্রাউজারে ভয়েস সার্চ সাপোর্টেড নয়।');
       return;
     }
 

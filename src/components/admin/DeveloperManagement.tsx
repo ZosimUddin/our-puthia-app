@@ -138,16 +138,24 @@ export default function DeveloperManagement() {
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Read Firestore counts for realistic db optimization dashboard stats
+    // Read real Firestore counts for database stats
     const fetchDbStats = async () => {
       try {
         const collectionsToFetch = ['users', 'businesses', 'notifications', 'notices', 'push_notifications'];
         const updatedCols = [...dbCollections];
         for (let i = 0; i < collectionsToFetch.length; i++) {
           const colName = collectionsToFetch[i];
-          const snap = await getDocs(query(collection(db, colName), limit(50)));
-          updatedCols[i].docCount = snap.size === 50 ? 120 + Math.floor(Math.random() * 40) : snap.size;
-          updatedCols[i].sizeKb = Math.max(10, updatedCols[i].docCount * 4 + Math.floor(Math.random() * 20));
+          const snap = await getDocs(query(collection(db, colName), limit(500)));
+          updatedCols[i].docCount = snap.size;
+          let estimatedBytes = 0;
+          snap.forEach((d) => {
+            try {
+              estimatedBytes += JSON.stringify(d.data()).length;
+            } catch {
+              // ignore non-serializable fields
+            }
+          });
+          updatedCols[i].sizeKb = Math.round(estimatedBytes / 1024);
         }
         setDbCollections(updatedCols);
       } catch (err) {
@@ -157,38 +165,32 @@ export default function DeveloperManagement() {
     fetchDbStats();
   }, []);
 
-  // Simulate Error Streaming
+  // Load real audit/error logs when live stream is active
   useEffect(() => {
     if (!liveStream) return;
-
-    const modules = ["Payment Gateway", "Location Service", "Notification Broadcast", "Agri Weather Scraper", "API Auth Broker"];
-    const errors = [
-      "Rate limit exceeded on external API route.",
-      "Connection timeout while querying geolocation metrics.",
-      "SSL verification failed on third-party webhook responder.",
-      "Payload validation exception: Missing required field user_id.",
-      "Memory leak warning: Event listener count exceeded limits (105Listeners)."
-    ];
-
-    const interval = setInterval(() => {
-      const isError = Math.random() > 0.4;
-      const level = isError ? (Math.random() > 0.5 ? "ERROR" : "WARNING") : "INFO";
-      const randomModule = modules[Math.floor(Math.random() * modules.length)];
-      const randomMsg = errors[Math.floor(Math.random() * errors.length)];
-
-      const newLog: ErrorLog = {
-        id: `err-${Math.floor(Math.random() * 1000)}`,
-        timestamp: new Date().toISOString(),
-        level,
-        module: randomModule,
-        message: randomMsg,
-        stackTrace: level === "ERROR" ? `Error: ${randomMsg}\n  at SystemModule.run (module.js:12:35)\n  at executeCallback (async_hooks.js:140:17)` : undefined
-      };
-
-      setLogs(prev => [newLog, ...prev.slice(0, 24)]); // Cap at 25 logs
-    }, 8000);
-
-    return () => clearInterval(interval);
+    let active = true;
+    const fetchRealLogs = async () => {
+      try {
+        const snap = await getDocs(query(collection(db, 'admin_audit_logs'), limit(25)));
+        if (!active) return;
+        const realLogs: ErrorLog[] = snap.docs.map((docSnap) => {
+          const d = docSnap.data();
+          const sev = String(d.severity || 'info').toUpperCase();
+          return {
+            id: docSnap.id,
+            timestamp: d.timestamp || new Date().toISOString(),
+            level: sev === 'CRITICAL' || sev === 'ERROR' ? 'ERROR' : sev === 'WARNING' ? 'WARNING' : 'INFO',
+            module: d.category || 'system',
+            message: d.details || d.action || 'সিস্টেম অডিট ইভেন্ট',
+          };
+        });
+        setLogs(realLogs);
+      } catch (err) {
+        console.warn("Could not load real admin logs:", err);
+      }
+    };
+    fetchRealLogs();
+    return () => { active = false; };
   }, [liveStream]);
 
   // Actions: Cache Clear

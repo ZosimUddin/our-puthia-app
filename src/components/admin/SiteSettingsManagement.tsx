@@ -54,6 +54,8 @@ import { motion } from "motion/react";
 import { SeoSettingsManagement } from "./SeoSettingsManagement";
 import { getSiteSettings, updateSiteSettings } from "../../api";
 import { SiteSettings, LoginHistoryLog, SuspiciousActivityLog } from "../../types";
+import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
+import { db } from "../../firebase";
 import HeroSliderManagement from "./HeroSliderManagement";
 import NoticeManagement from "./NoticeManagement";
 
@@ -81,100 +83,6 @@ const SECURITY_SUB_TABS = [
   { id: 'login-history', label: 'Login History', icon: FileText },
   { id: 'suspicious', label: 'Suspicious Activity', icon: ShieldAlert },
   { id: 'admin-security', label: 'Admin Security', icon: Shield },
-];
-
-const sampleLoginLogs: LoginHistoryLog[] = [
-  {
-    id: 'log-1',
-    userEmail: 'mdzosimuddin47@gmail.com',
-    userName: 'জসিম উদ্দিন',
-    userRole: 'Super Admin',
-    ipAddress: '103.14.22.1',
-    deviceInfo: 'Chrome (Windows 11 Pro)',
-    location: 'Dhaka, Bangladesh',
-    timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-    status: 'success'
-  },
-  {
-    id: 'log-2',
-    userEmail: 'admin.puthia@gov.bd',
-    userName: 'অ্যাডমিন পুঠিয়া',
-    userRole: 'Admin',
-    ipAddress: '103.14.22.45',
-    deviceInfo: 'Firefox 125 (macOS Sonoma)',
-    location: 'Rajshahi, Bangladesh',
-    timestamp: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    status: 'success'
-  },
-  {
-    id: 'log-3',
-    userEmail: 'unknown_hacker@test.com',
-    userName: 'Unknown IP',
-    userRole: 'Guest',
-    ipAddress: '185.220.101.4',
-    deviceInfo: 'Python-requests/2.28',
-    location: 'Frankfurt, Germany',
-    timestamp: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-    status: 'failed',
-    failReason: 'Invalid Password (Attempt 3/5)'
-  },
-  {
-    id: 'log-4',
-    userEmail: 'editor@puthia.gov.bd',
-    userName: 'কনটেন্ট এডিটর',
-    userRole: 'Editor',
-    ipAddress: '103.14.22.89',
-    deviceInfo: 'Safari 17 (iPhone 14 Pro)',
-    location: 'Puthia, Rajshahi',
-    timestamp: new Date(Date.now() - 1000 * 60 * 720).toISOString(),
-    status: 'success'
-  },
-  {
-    id: 'log-5',
-    userEmail: 'bot_attack@proxy.net',
-    userName: 'Bot Agent',
-    userRole: 'Guest',
-    ipAddress: '194.26.29.112',
-    deviceInfo: 'Curl/7.68.0',
-    location: 'Moscow, Russia',
-    timestamp: new Date(Date.now() - 1000 * 60 * 1440).toISOString(),
-    status: 'blocked',
-    failReason: 'Blocked IP Address'
-  }
-];
-
-const sampleSuspiciousLogs: SuspiciousActivityLog[] = [
-  {
-    id: 'sus-1',
-    ipAddress: '185.220.101.4',
-    userEmail: 'unknown_hacker@test.com',
-    attemptType: 'brute_force',
-    severity: 'high',
-    details: '৫ মিনিটের মধ্যে ১০ বার ভুল পাসওয়ার্ড ও পাসওয়ার্ড রিসেট চেষ্টা করা হয়েছে।',
-    location: 'Frankfurt, Germany',
-    timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    status: 'active'
-  },
-  {
-    id: 'sus-2',
-    ipAddress: '194.26.29.112',
-    attemptType: 'unauthorized_admin_access',
-    severity: 'critical',
-    details: 'অননুমোদিত IP থেকে /admin/settings রাউটে ডিরেক্ট হিট করা হয়েছে।',
-    location: 'Moscow, Russia',
-    timestamp: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
-    status: 'blocked'
-  },
-  {
-    id: 'sus-3',
-    ipAddress: '45.142.214.12',
-    attemptType: 'rapid_requests',
-    severity: 'medium',
-    details: 'প্রতি মিনিটে ১৫০+ API রিকোয়েস্ট হিট করে রেট লিমিট অতিক্রম করা হয়েছে।',
-    location: 'Amsterdam, Netherlands',
-    timestamp: new Date(Date.now() - 1000 * 60 * 600).toISOString(),
-    status: 'investigated'
-  }
 ];
 
 const SiteSettingsManagement: React.FC = () => {
@@ -239,8 +147,8 @@ const SiteSettingsManagement: React.FC = () => {
   const [newBlockIP, setNewBlockIP] = useState('');
   const [loginHistorySearch, setLoginHistorySearch] = useState('');
   const [loginHistoryFilter, setLoginHistoryFilter] = useState<'all' | 'success' | 'failed' | 'blocked'>('all');
-  const [loginLogs, setLoginLogs] = useState<LoginHistoryLog[]>(sampleLoginLogs);
-  const [suspiciousLogs, setSuspiciousLogs] = useState<SuspiciousActivityLog[]>(sampleSuspiciousLogs);
+  const [loginLogs, setLoginLogs] = useState<LoginHistoryLog[]>([]);
+  const [suspiciousLogs, setSuspiciousLogs] = useState<SuspiciousActivityLog[]>([]);
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -249,6 +157,47 @@ const SiteSettingsManagement: React.FC = () => {
 
   useEffect(() => {
     fetchSettings();
+    const fetchSecurityLogs = async () => {
+      try {
+        const snap = await getDocs(query(collection(db, 'security_events'), orderBy('timestamp', 'desc'), limit(100)));
+        const logins: LoginHistoryLog[] = [];
+        const suspicious: SuspiciousActivityLog[] = [];
+        snap.docs.forEach((docSnap) => {
+          const d = docSnap.data() as Record<string, any>;
+          const ts = d.timestamp?.toDate ? d.timestamp.toDate().toISOString() : (typeof d.timestamp === 'string' ? d.timestamp : new Date().toISOString());
+          if (d.severity === 'high' || d.severity === 'critical' || d.type === 'SUSPICIOUS_LOGIN' || d.type === 'FAILED_LOGIN' || d.type === 'API_RATE_LIMIT') {
+            suspicious.push({
+              id: docSnap.id,
+              ipAddress: d.ipAddress || d.ip || '—',
+              userEmail: d.userEmail || '',
+              attemptType: d.attemptType || d.type || 'suspicious_activity',
+              severity: d.severity || 'medium',
+              details: d.details || d.message || 'সন্দেহজনক ইভেন্ট রেকর্ড',
+              location: d.location || '—',
+              timestamp: ts,
+              status: d.status || 'active'
+            });
+          } else {
+            logins.push({
+              id: docSnap.id,
+              userEmail: d.userEmail || '—',
+              userName: d.userName || d.user || 'User',
+              userRole: d.userRole || 'Member',
+              ipAddress: d.ipAddress || d.ip || '—',
+              deviceInfo: d.deviceInfo || d.device || '—',
+              location: d.location || '—',
+              timestamp: ts,
+              status: d.status === 'failed' || d.status === 'blocked' ? d.status : 'success'
+            });
+          }
+        });
+        setLoginLogs(logins);
+        setSuspiciousLogs(suspicious);
+      } catch (err) {
+        console.warn('Could not load security_events:', err);
+      }
+    };
+    fetchSecurityLogs();
   }, []);
 
   const fetchSettings = async () => {
@@ -367,9 +316,9 @@ const SiteSettingsManagement: React.FC = () => {
           rememberMeDurationDays: 30,
           enableSuspiciousAlerts: true,
           autoBlockSuspiciousIPs: true,
-          blockedIPsList: ['185.220.101.4', '194.26.29.112'],
-          adminMasterPinRequired: true,
-          adminMasterPin: '123456',
+          blockedIPsList: [],
+          adminMasterPinRequired: false,
+          adminMasterPin: '',
           adminIpWhitelistOnly: false,
           adminAuditLogLevel: 'detailed',
           notifyAdminOnNewAdminCreation: true,
@@ -2363,16 +2312,25 @@ const SiteSettingsManagement: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
-                        {loginLogs
-                          .filter((l) => {
+                        {(() => {
+                          const filtered = loginLogs.filter((l) => {
                             if (loginHistoryFilter !== 'all' && l.status !== loginHistoryFilter) return false;
                             if (loginHistorySearch) {
                               const q = loginHistorySearch.toLowerCase();
                               return l.userEmail.toLowerCase().includes(q) || l.ipAddress.includes(q) || l.location.toLowerCase().includes(q);
                             }
                             return true;
-                          })
-                          .map((log) => (
+                          });
+                          if (filtered.length === 0) {
+                            return (
+                              <tr>
+                                <td colSpan={5} className="p-8 text-center text-xs font-bold text-slate-400">
+                                  এখনো কোনো লগইন হিস্ট্রি রেকর্ড হয়নি।
+                                </td>
+                              </tr>
+                            );
+                          }
+                          return filtered.map((log) => (
                             <tr key={log.id} className="hover:bg-slate-50/60 transition-all">
                               <td className="p-3.5 pl-5 font-mono text-[11px] text-slate-500">
                                 {new Date(log.timestamp).toLocaleString('bn-BD')}
@@ -2406,7 +2364,8 @@ const SiteSettingsManagement: React.FC = () => {
                                 )}
                               </td>
                             </tr>
-                          ))}
+                          ));
+                        })()}
                       </tbody>
                     </table>
                   </div>
@@ -2428,7 +2387,7 @@ const SiteSettingsManagement: React.FC = () => {
                   
                   <div className="flex items-center gap-2">
                     <span className="px-3 py-1 bg-white text-rose-700 rounded-full text-xs font-black border border-rose-200 shadow-xs">
-                      থ্রেট স্কোর: ৯৮% নিরাপদ
+                      শনাক্তকৃত ইভেন্ট: {suspiciousLogs.length.toLocaleString('bn-BD')}টি
                     </span>
                   </div>
                 </div>
@@ -2529,7 +2488,13 @@ const SiteSettingsManagement: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
-                        {suspiciousLogs.map((item) => (
+                        {suspiciousLogs.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="p-8 text-center text-xs font-bold text-slate-400">
+                              এখনো কোনো সন্দেহজনক থ্রেট ইভেন্ট রেকর্ড হয়নি।
+                            </td>
+                          </tr>
+                        ) : suspiciousLogs.map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50/60">
                             <td className="p-3.5 pl-5 font-mono text-[11px] text-slate-500">
                               {new Date(item.timestamp).toLocaleString('bn-BD')}

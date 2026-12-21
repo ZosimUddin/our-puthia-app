@@ -280,41 +280,7 @@ export default function CommunicationManagement() {
         list.push({ id: doc.id, ...doc.data() } as EmailBroadcast);
       });
 
-      // Seed mock statistics logs if empty
-      if (list.length === 0) {
-        const seedLogs: EmailBroadcast[] = [
-          {
-            campaignName: "জরুরি সাইট মেইনটেন্যান্স অ্যালার্ট",
-            subject: "জরুরি নোটিশ: আমাদের পুঠিয়া সার্ভিস মেইনটেন্যান্স",
-            templateType: "alert",
-            body: "প্রিয় ব্যবহারকারী, আগামী কাল রাত ২টা থেকে ভোর ৫টা পর্যন্ত অ্যাপ আপগ্রেড কার্যক্রম চলবে। সাময়িক অসুবিধার জন্য দুঃখিত।",
-            targetAudience: "all",
-            createdAt: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
-            recipientCount: 1540,
-            openRate: 85.4,
-            clickRate: 12.2,
-            status: "completed"
-          },
-          {
-            campaignName: "নতুন কৃষি তথ্য নির্দেশিকা ২০২৬",
-            subject: "বর্ষাকালে ধানের বাম্পার ফলন পেতে করণীয় নির্দেশনা",
-            templateType: "newsletter",
-            body: "ধাপ ১: সঠিক সার ও কীটনাশক নির্বাচন। বিস্তারিত নির্দেশিকা এবং বিশেষজ্ঞ মতামত দেখতে এখানে ট্যাপ করুন।",
-            targetAudience: "all",
-            createdAt: new Date(Date.now() - 120 * 3600 * 1000).toISOString(),
-            recipientCount: 1420,
-            openRate: 64.1,
-            clickRate: 38.6,
-            status: "completed"
-          }
-        ];
-        for (const log of seedLogs) {
-          await addDoc(collection(db, "email_broadcasts"), log);
-        }
-        setEmailHistory(seedLogs);
-      } else {
-        setEmailHistory(list);
-      }
+      setEmailHistory(list);
     } catch (e) {
       console.error("Error fetching email logs:", e);
     } finally {
@@ -340,8 +306,8 @@ export default function CommunicationManagement() {
         targetAudience: emailAudience,
         createdAt: new Date().toISOString(),
         recipientCount,
-        openRate: parseFloat((Math.random() * 20 + 60).toFixed(1)), // random simulated rate between 60%-80%
-        clickRate: parseFloat((Math.random() * 15 + 10).toFixed(1)), // random simulated between 10%-25%
+        openRate: 0,
+        clickRate: 0,
         status: 'completed'
       };
 
@@ -393,34 +359,7 @@ export default function CommunicationManagement() {
         list.push({ id: doc.id, ...doc.data() } as SmsBroadcast);
       });
 
-      if (list.length === 0) {
-        const seedLogs: SmsBroadcast[] = [
-          {
-            message: "আমাদের পুঠিয়া অ্যাপে স্বাগতম! আপনার ব্যবসা আমাদের ডিরেক্টরিতে ফ্রিতে লিস্টিং করতে আজই প্রোফাইল ভেরিফাই করুন।",
-            targetAudience: "business",
-            createdAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-            recipientCount: 320,
-            smsCount: 1,
-            provider: "bulksmsbd",
-            status: "delivered"
-          },
-          {
-            message: "জরুরি নোটিশ: পুঠিয়া সদর হাসপাতালে রক্ত সংকট দেখা দেওয়ায় জরুরিভাবে ও-নেগেটিভ (O-) রক্তদাতার খোঁজ করা হচ্ছে।",
-            targetAudience: "all",
-            createdAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString(),
-            recipientCount: 1540,
-            smsCount: 1,
-            provider: "greenweb",
-            status: "delivered"
-          }
-        ];
-        for (const log of seedLogs) {
-          await addDoc(collection(db, "sms_broadcasts"), log);
-        }
-        setSmsHistory(seedLogs);
-      } else {
-        setSmsHistory(list);
-      }
+      setSmsHistory(list);
     } catch (e) {
       console.error("Error fetching SMS logs:", e);
     } finally {

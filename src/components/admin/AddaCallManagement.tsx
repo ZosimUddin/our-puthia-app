@@ -163,84 +163,8 @@ export const AddaCallManagement: React.FC = () => {
           });
         });
 
-        // Seed representative sample data if DB is initially fresh
-        if (list.length === 0) {
-          list.push(
-            {
-              id: 'call_rep_01',
-              callType: 'audio',
-              category: 'audio_reports',
-              callId: 'call_aud_891',
-              callDurationSeconds: 12,
-              callTimestamp: new Date(Date.now() - 3600 * 1000 * 2).toISOString(),
-              callerId: 'usr_bad_call_1',
-              callerName: 'অপরিচিত কলার',
-              callerUsername: 'ghost_call_01',
-              isCallerRestricted: false,
-              calleeId: 'usr_rep_1',
-              calleeName: 'তাহমিনা আক্তার',
-              calleeUsername: 'tahmina_raj',
-              reportReason: 'মধ্যরাতে একটানা ৮ বার অযাচিত অডিও কল',
-              repeatedCallsCount: 8,
-              status: 'pending',
-              createdAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString()
-            },
-            {
-              id: 'call_rep_02',
-              callType: 'video',
-              category: 'video_reports',
-              callId: 'call_vid_442',
-              callDurationSeconds: 4,
-              callTimestamp: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
-              callerId: 'usr_toxic_vid',
-              callerName: 'সন্দেহভাজন অ্যাকাউন্ট',
-              callerUsername: 'video_harasser',
-              isCallerRestricted: false,
-              calleeId: 'usr_rep_2',
-              calleeName: 'নাসরিন সুলতানা',
-              calleeUsername: 'nasrin_puthia',
-              reportReason: 'অনাকাঙ্ক্ষিত ও অশোভন ভিডিও কল চালু করা',
-              repeatedCallsCount: 3,
-              status: 'pending',
-              createdAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString()
-            },
-            {
-              id: 'call_rep_03',
-              callType: 'audio',
-              category: 'abuse_reports',
-              callId: 'call_abuse_771',
-              callDurationSeconds: 45,
-              callTimestamp: new Date(Date.now() - 3600 * 1000 * 12).toISOString(),
-              callerId: 'usr_abuser_voice',
-              callerName: 'হুমকি প্রদানকারী',
-              callerUsername: 'threat_user',
-              isCallerRestricted: true,
-              calleeId: 'usr_rep_3',
-              calleeName: 'মো. জসিম উদ্দিন',
-              calleeUsername: 'zosim_puthia',
-              reportReason: 'অডিও কলে অকথ্য ভাষায় মৌখিক হুমকি ও অবমাননা',
-              repeatedCallsCount: 2,
-              status: 'pending',
-              createdAt: new Date(Date.now() - 3600 * 1000 * 12).toISOString()
-            }
-          );
-        }
-
         setReports(list);
-
-        // Seed restricted callers
-        setRestrictedCallers([
-          {
-            userId: 'usr_abuser_voice',
-            userName: 'হুমকি প্রদানকারী',
-            userUsername: 'threat_user',
-            restrictionType: 'all_calls',
-            restrictedUntil: 'permanent',
-            restrictionReason: 'মৌখিক হ্যারাসমেন্ট ও অশালীন কলিং আচরণের জন্য',
-            restrictedBy: 'সুপার এডমিন',
-            restrictedAt: new Date(Date.now() - 3600 * 1000 * 8).toISOString()
-          }
-        ]);
+        setRestrictedCallers([]);
 
         setLoading(false);
       }, (err) => {

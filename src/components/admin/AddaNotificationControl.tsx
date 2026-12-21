@@ -178,40 +178,6 @@ export const AddaNotificationControl: React.FC = () => {
           });
         });
 
-        // Add sample items if fresh
-        if (list.length === 0) {
-          list.push(
-            {
-              id: 'hist_01',
-              title: '📢 আপনার পোস্টে নতুন মন্তব্য এসেছে',
-              body: 'মো. জসিম উদ্দিন আপনার সাম্প্রতিক আড্ডা পোস্টে একটি নতুন মন্তব্য করেছেন।',
-              targetMode: 'single_user',
-              targetRecipientName: 'তাহমিনা আক্তার',
-              priority: 'normal',
-              deepLink: '/adda/posts',
-              sendPush: true,
-              sendInApp: true,
-              sentBy: 'সুপার এডমিন',
-              sentAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString(),
-              deliveredCount: 1
-            },
-            {
-              id: 'hist_02',
-              title: '🚨 পুঠিয়া পৌরসভা জরুরি নোটিশ',
-              body: 'পুঠিয়ায় নাগরিক সেবা কেন্দ্র আগামী শুক্রবার সকাল ৯টা থেকে খোলা থাকবে।',
-              targetMode: 'all',
-              targetRecipientName: 'সকল পুঠিয়াবাসী',
-              priority: 'high',
-              deepLink: '/services',
-              sendPush: true,
-              sendInApp: true,
-              sentBy: 'সুপার এডমিন',
-              sentAt: new Date(Date.now() - 3600 * 1000 * 6).toISOString(),
-              deliveredCount: 384
-            }
-          );
-        }
-
         setHistory(list);
         setLoading(false);
       }, (err) => {

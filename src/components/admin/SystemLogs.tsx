@@ -1,32 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { History, LogIn, AlertOctagon, Activity, ShieldAlert, Monitor, Search, Shield, Chrome, Globe, User, Clock, AlertTriangle } from "lucide-react";
 import { db } from "../../firebase";
-import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, limit, onSnapshot } from "firebase/firestore";
 
 const SystemLogs = () => {
   const [activeTab, setActiveTab] = useState<'activity' | 'logins' | 'blocked'>('activity');
   const [realLogs, setRealLogs] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const staticActivityLogs = [
-    { id: 'mock-1', action: 'আপডেট', resource: 'সাইট সেটিংস', user: 'Admin User', ip: '192.168.1.1', time: '১০ মিনিট আগে', timestamp: new Date(Date.now() - 10*60*1000).toISOString() },
-    { id: 'mock-2', action: 'ডিলিট', resource: 'নোটিশ #১৪২', user: 'Editor One', ip: '192.168.1.5', time: '১ ঘন্টা আগে', timestamp: new Date(Date.now() - 60*60*1000).toISOString() },
-    { id: 'mock-3', action: 'ক্রিয়েট', resource: 'নতুন ইউজার', user: 'Admin User', ip: '192.168.1.1', time: '৩ ঘন্টা আগে', timestamp: new Date(Date.now() - 3*60*60*1000).toISOString() },
-  ];
-
-  const loginHistory = [
-    { id: 1, user: 'Admin User', role: 'super_admin', ip: '192.168.1.1', device: 'Chrome / Windows', status: 'success', time: 'আজ সকাল ১০:১৫' },
-    { id: 2, user: 'Unknown', role: 'unknown', ip: '103.45.12.9', device: 'Safari / iOS', status: 'failed', time: 'আজ সকাল ৯:৩০' },
-    { id: 3, user: 'Editor One', role: 'editor', ip: '192.168.1.5', device: 'Firefox / Mac', status: 'success', time: 'গতকাল বিকাল ৪:০০' },
-  ];
-
-  const blockedIPs = [
-    { id: 1, ip: '103.45.12.9', reason: 'Repeated failed logins', date: '১২ জুলাই ২০২৬' },
-    { id: 2, ip: '45.22.10.1', reason: 'Suspicious activity', date: '১০ জুলাই ২০২৬' },
-  ];
+  const loginHistory: any[] = [];
+  const blockedIPs: any[] = [];
 
   useEffect(() => {
-    const q = query(collection(db, "activity_logs"), orderBy("timestamp", "desc"));
+    const q = query(collection(db, "activity_logs"), orderBy("timestamp", "desc"), limit(100));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const logs = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -53,27 +39,7 @@ const SystemLogs = () => {
   };
 
   const getCombinedActivityLogs = () => {
-    // Merge real logs (prioritized) with mock logs
-    const merged = [...realLogs];
-    
-    // Add mock logs if they don't look repetitive
-    staticActivityLogs.forEach(mock => {
-      if (!realLogs.some(real => real.action === mock.action && real.resource === mock.resource)) {
-        merged.push({
-          id: mock.id,
-          timestamp: mock.timestamp,
-          role: 'Admin',
-          action: mock.action,
-          resource: mock.resource,
-          userName: mock.user,
-          ip: mock.ip,
-          isMock: true
-        });
-      }
-    });
-
-    // Sort by timestamp desc
-    return merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return [...realLogs].sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
   };
 
   const filteredLogs = getCombinedActivityLogs().filter(log => {

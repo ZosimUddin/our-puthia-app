@@ -319,49 +319,6 @@ export const SuperAdminDashboard: React.FC = () => {
     }
   ];
 
-  // Fallback sample recent activities matching reference image if audit log is empty
-  const defaultActivities = [
-    {
-      id: "a1",
-      title: "নতুন পোস্ট তৈরি করা হয়েছে",
-      details: "“পুঠিয়া রাজবাড়ী সম্পর্কে নতুন আপডেট”",
-      time: "২ ঘণ্টা আগে",
-      badge: "পোস্ট",
-      badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      icon: SquarePen,
-      iconColor: "bg-emerald-100 text-[#0B7A3B]"
-    },
-    {
-      id: "a2",
-      title: "নতুন ব্যবহারকারী নিবন্ধিত হয়েছে",
-      details: user?.email || "user123@gmail.com",
-      time: "৩ ঘণ্টা আগে",
-      badge: "ইউজার",
-      badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
-      icon: User,
-      iconColor: "bg-blue-100 text-blue-600"
-    },
-    {
-      id: "a3",
-      title: "নতুন ছবি আপলোড করা হয়েছে",
-      details: "পুঠিয়া রাজবাড়ী.jpg",
-      time: "৪ ঘণ্টা আগে",
-      badge: "ইমেজ",
-      badgeColor: "bg-purple-50 text-purple-700 border-purple-200",
-      icon: ImageIcon,
-      iconColor: "bg-purple-100 text-purple-600"
-    },
-    {
-      id: "a4",
-      title: "সেটিংস পরিবর্তন করা হয়েছে",
-      details: "ফুটার & সোশ্যাল লিংকস আপডেট",
-      time: "৫ ঘণ্টা আগে",
-      badge: "সেটিংস",
-      badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
-      icon: Settings,
-      iconColor: "bg-amber-100 text-amber-600"
-    }
-  ];
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20 md:pb-8 font-sans antialiased text-slate-800">
@@ -591,7 +548,11 @@ export const SuperAdminDashboard: React.FC = () => {
 
               {/* Activity List */}
               <div className="bg-white rounded-3xl border border-slate-200/80 p-3 sm:p-4 shadow-2xs space-y-2.5">
-                {(recentAuditLogs.length > 0 ? recentAuditLogs : defaultActivities).map((act, index) => {
+                {recentAuditLogs.length === 0 ? (
+                  <p className="text-xs font-bold text-slate-400 text-center py-6">
+                    এখনো কোনো সাম্প্রতিক কার্যক্রম রেকর্ড হয়নি।
+                  </p>
+                ) : recentAuditLogs.map((act, index) => {
                   const IconComp = act.icon || History;
                   return (
                     <div

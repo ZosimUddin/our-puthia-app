@@ -85,33 +85,6 @@ const AdvertisementManagement: React.FC = () => {
     }
   };
 
-  // Simulate traffic for easy testing/demo
-  const handleSimulateTraffic = async (id: string) => {
-    try {
-      // Simulate 100-500 impressions, and 5-15 clicks
-      const randomImpressions = Math.floor(Math.random() * 400) + 100;
-      const randomClicks = Math.floor(Math.random() * 20) + 5;
-      
-      const camp = campaigns.find(c => c.id === id);
-      if (camp) {
-        const newImpressions = (camp.impressions || 0) + randomImpressions;
-        const newClicks = (camp.clicks || 0) + randomClicks;
-        const newSpent = (camp.spent || 0) + (randomClicks * (camp.cpc || 5));
-        
-        await updateAdCampaign(id, {
-          impressions: newImpressions,
-          clicks: newClicks,
-          spent: Math.min(newSpent, camp.budget)
-        });
-        
-        fetchCampaigns();
-        alert(`সফলভাবে ${randomImpressions} ভিউ এবং ${randomClicks} ক্লিক সিমুলেট করা হয়েছে!`);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCamp) return;
@@ -313,14 +286,6 @@ const AdvertisementManagement: React.FC = () => {
                       </td>
                       <td className="py-5 text-right">
                         <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => handleSimulateTraffic(camp.id)}
-                            className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl font-black text-[9px] uppercase tracking-wider transition-all flex items-center gap-1"
-                            title="ট্রাফিক জেনারেট ট্র্যাকিং"
-                          >
-                            <TrendingUp size={11} /> ট্রাফিক
-                          </button>
-                          
                           {camp.status === 'pending' && (
                             <>
                               <button
