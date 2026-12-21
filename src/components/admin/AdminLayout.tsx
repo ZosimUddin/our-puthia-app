@@ -670,7 +670,7 @@ const AdminLayout: React.FC = () => {
         {/* Brand Header & Role Badge */}
         <div className="p-4 border-b border-emerald-100 bg-gradient-to-b from-emerald-50/60 via-white to-white flex flex-col gap-3 shrink-0">
           <div className="flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-2.5 group">
+            <Link to={roleConfig.dashboardHref} onClick={() => setSidebarOpen(false)} className="flex items-center gap-2.5 group">
               <div className="w-10 h-10 rounded-2xl bg-[#0B7A3B] flex items-center justify-center text-white font-black text-lg shadow-md shadow-[#0B7A3B]/30 ring-2 ring-emerald-200 group-hover:scale-105 transition-transform">
                 পু
               </div>
@@ -893,7 +893,7 @@ const AdminLayout: React.FC = () => {
               <Menu size={22} />
             </button>
 
-            <Link to="/" className="flex items-center gap-2.5 group">
+            <Link to={roleConfig.dashboardHref} className="flex items-center gap-2.5 group">
               <img
                 src={puthiaIconLogo}
                 alt="আমাদের পুঠিয়া"
