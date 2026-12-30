@@ -496,6 +496,53 @@ async function main() {
     routeCount++;
   }
 
+  // 4b. Unique non-duplicate /service/:key directory hubs
+  const UNIQUE_SERVICE_HUBS = [
+    {
+      path: '/service/sports',
+      title: 'পুঠিয়ার খেলাধুলা ও ক্রীড়া ইভেন্ট | আমাদের পুঠিয়া',
+      h1: 'পুঠিয়ার খেলাধুলা ও ক্রীড়া ইভেন্ট',
+      description: 'রাজশাহীর পুঠিয়া উপজেলার স্টেডিয়াম, টুর্নামেন্ট, লাইভ স্কোর, স্থানীয় ক্লাব এবং ক্রীড়া ইভেন্টের নির্ভরযোগ্য তথ্য এক জায়গায় দেখুন।',
+      badge: 'খেলাধুলা',
+    },
+    {
+      path: '/service/education_hub',
+      title: 'পুঠিয়া টিউশন ও শিক্ষা হাব | আমাদের পুঠিয়া',
+      h1: 'পুঠিয়া টিউশন ও শিক্ষা হাব',
+      description: 'রাজশাহীর পুঠিয়া উপজেলার হোম টিউটর, প্রাইভেট ব্যাচ ও শিক্ষা সংক্রান্ত সকল বিজ্ঞাপন ও গুরুত্বপূর্ণ তথ্য সহজেই খুঁজে নিন।',
+      badge: 'টিউশন ও শিক্ষা হাব',
+    },
+    {
+      path: '/service/mobile-banking',
+      title: 'পুঠিয়ার মোবাইল ব্যাংকিং ও এজেন্ট | আমাদের পুঠিয়া',
+      h1: 'পুঠিয়ার মোবাইল ব্যাংকিং ও এজেন্ট তালিকা',
+      description: 'রাজশাহীর পুঠিয়া ও বানেশ্বরে বিকাশ, নগদ, রকেট, উপায় ও সেলফিন ক্যাশ আউট ও এজেন্ট পয়েন্টের ঠিকানা ও যোগাযোগ তথ্য জানুন।',
+      badge: 'মোবাইল ব্যাংকিং',
+    },
+  ];
+  for (const hub of UNIQUE_SERVICE_HUBS) {
+    const canonicalUrl = `${SITE_URL}${hub.path}`;
+    const breadcrumbs = [
+      { name: SITE_NAME, href: '/', item: `${SITE_URL}/` },
+      { name: 'সকল সেবা', href: '/services', item: `${SITE_URL}/services` },
+      { name: hub.badge, href: hub.path, item: canonicalUrl },
+    ];
+    const headBlock = buildSeoHeadBlock({
+      title: hub.title,
+      description: hub.description,
+      canonicalUrl,
+      jsonLdGraph: buildInnerPageSchema({ title: hub.title, description: hub.description, canonicalUrl, breadcrumbs }),
+    });
+    const rootHtml = buildSemanticRootHtml({
+      h1: hub.h1,
+      description: hub.description,
+      badge: hub.badge,
+      breadcrumbs,
+    });
+    writeRouteHtml(hub.path, injectIntoTemplate(cleanTemplate, headBlock, rootHtml));
+    routeCount++;
+  }
+
   // 5. Published Firestore news articles (/news/:id)
   let newsCount = 0;
   try {

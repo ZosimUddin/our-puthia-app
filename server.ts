@@ -271,31 +271,57 @@ async function startServer() {
     next();
   });
 
-  // Full SEO HTML rendering for /news/:id for ALL clients (crawlers & users alike)
-  app.get("/news/:id", (req, res, next) => {
+  const forwardToRenderPage = (getParams: (req: any) => Record<string, string>) => {
+    return (req: any, res: any, next: any) => {
+      const userAgent = (req.headers["user-agent"] as string) || "";
+      if (process.env.NODE_ENV === "production" || SOCIAL_CRAWLER_REGEX.test(userAgent)) {
+        Object.assign(req.query, getParams(req));
+        return renderPageHandler(req, res);
+      }
+      next();
+    };
+  };
+
+  // Full SEO HTML rendering for dynamic routes for ALL clients (crawlers & users alike)
+  app.get("/news/:id", forwardToRenderPage((req) => ({ type: "news", id: req.params.id })));
+  app.get("/service/:serviceKey/:id", forwardToRenderPage((req) => ({ type: "service", serviceKey: req.params.serviceKey, id: req.params.id })));
+  app.get("/service/:serviceKey", forwardToRenderPage((req) => ({ type: "service-hub", serviceKey: req.params.serviceKey })));
+  app.get("/photo-gallery/:id", forwardToRenderPage((req) => ({ type: "album", id: req.params.id })));
+  app.get("/important-places/:id", (req, res, next) => {
     if (process.env.NODE_ENV === "production") {
-      (req.query as any).type = "news";
-      (req.query as any).id = req.params.id;
+      const staticHtml = path.join(process.cwd(), "dist", "important-places", req.params.id, "index.html");
+      if (fs.existsSync(staticHtml)) return res.sendFile(staticHtml);
+      Object.assign(req.query, { type: "place", id: req.params.id });
       return renderPageHandler(req, res);
     }
     const userAgent = (req.headers["user-agent"] as string) || "";
     if (SOCIAL_CRAWLER_REGEX.test(userAgent)) {
-      (req.query as any).type = "news";
-      (req.query as any).id = req.params.id;
+      Object.assign(req.query, { type: "place", id: req.params.id });
       return renderPageHandler(req, res);
     }
     next();
   });
-  app.get("/service/:serviceKey/:id", forwardToOgPreview((req) => ({ type: "service", serviceKey: req.params.serviceKey, id: req.params.id })));
-  app.get("/service/:serviceKey", forwardToOgPreview((req) => ({ type: "service", serviceKey: req.params.serviceKey })));
-  app.get("/photo-gallery/:id", forwardToOgPreview((req) => ({ type: "album", id: req.params.id })));
-  app.get("/important-places/:id", forwardToOgPreview((req) => ({ type: "place", id: req.params.id })));
-  app.get("/unions/:id", forwardToOgPreview((req) => ({ type: "union", id: req.params.id })));
-  app.get("/profile/:id", forwardToOgPreview((req) => ({ type: "profile", id: req.params.id })));
-  app.get("/citizen/:id", forwardToOgPreview((req) => ({ type: "profile", id: req.params.id, routePrefix: "citizen" })));
-  app.get("/football/matches/:id", forwardToOgPreview((req) => ({ type: "football-match", id: req.params.id })));
-  app.get("/football/tournaments/:id", forwardToOgPreview((req) => ({ type: "football-tournament", id: req.params.id })));
-  app.get("/football/posters/:id", forwardToOgPreview((req) => ({ type: "football-poster", id: req.params.id })));
+  app.get("/unions/:id", (req, res, next) => {
+    if (process.env.NODE_ENV === "production") {
+      const staticHtml = path.join(process.cwd(), "dist", "unions", req.params.id, "index.html");
+      if (fs.existsSync(staticHtml)) return res.sendFile(staticHtml);
+      Object.assign(req.query, { type: "union", id: req.params.id });
+      return renderPageHandler(req, res);
+    }
+    const userAgent = (req.headers["user-agent"] as string) || "";
+    if (SOCIAL_CRAWLER_REGEX.test(userAgent)) {
+      Object.assign(req.query, { type: "union", id: req.params.id });
+      return renderPageHandler(req, res);
+    }
+    next();
+  });
+  app.get("/profile/:id", forwardToRenderPage((req) => ({ type: "profile", id: req.params.id, routePrefix: "profile" })));
+  app.get("/citizen/:id", forwardToRenderPage((req) => ({ type: "profile", id: req.params.id, routePrefix: "citizen" })));
+  app.get("/football/matches/:id", forwardToRenderPage((req) => ({ type: "football-match", id: req.params.id })));
+  app.get("/football/tournaments/:id", forwardToRenderPage((req) => ({ type: "football-tournament", id: req.params.id })));
+  app.get("/football/standings/:id", forwardToRenderPage((req) => ({ type: "football-tournament", id: req.params.id })));
+  app.get("/football/posters/:id", forwardToRenderPage((req) => ({ type: "football-poster", id: req.params.id })));
+  app.get("/p/:slug", forwardToRenderPage((req) => ({ type: "custom-page", slug: req.params.slug })));
   app.get(
     [
       "/services",

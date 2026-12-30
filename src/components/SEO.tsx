@@ -28,6 +28,7 @@ export const SEO: React.FC<SEOProps> = ({
   type,
   jsonLd,
   noIndex,
+  robots,
   scope = "page",
 }) => {
   const seoRegistry = useSeoRegistry();
@@ -87,6 +88,7 @@ export const SEO: React.FC<SEOProps> = ({
         type,
         jsonLd,
         noIndex,
+        robots,
       },
     });
 
@@ -107,6 +109,7 @@ export const SEO: React.FC<SEOProps> = ({
     path,
     type,
     noIndex,
+    robots,
     jsonLdSignature,
   ]);
 

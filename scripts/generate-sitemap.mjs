@@ -38,7 +38,6 @@ const DIRECTORY_COLLECTION_TO_KEY = [
   { collection: 'doctors', serviceKey: 'doctor' },
   { collection: 'hospitals', serviceKey: 'hospital' },
   { collection: 'diagnostic_centers', serviceKey: 'diagnostic' },
-  { collection: 'diagnostics', serviceKey: 'diagnostic' },
   { collection: 'educational_institutions', serviceKey: 'education' },
   { collection: 'banks', serviceKey: 'bank' },
   { collection: 'ngos', serviceKey: 'ngo' },
@@ -473,25 +472,11 @@ async function main() {
     console.warn(`[generate-sitemap] Warning fetching sub_menu_pages: ${err.message}`);
   }
 
-  // 4g. Public active citizen profiles (/profile/:id)
-  try {
-    const userDocs = await fetchCollectionPaginated(projectId, 'users', ['status', 'isBlocked', 'isBanned', 'name', 'displayName']);
-    for (const doc of userDocs) {
-      const docId = (doc.name || '').split('/').pop() || '';
-      if (!docId || !ID_REGEX.test(docId)) continue;
-      if (!isPublicDocument(doc.fields)) continue;
-      const displayName = (doc.fields?.displayName?.stringValue || doc.fields?.name?.stringValue || '').trim();
-      if (!displayName) continue;
-      if (addEntry(`${SITE_ORIGIN}/profile/${encodeURIComponent(docId)}`, 'monthly', '0.5')) {
-        stats.profiles++;
-      }
-    }
-  } catch (err) {
-    console.warn(`[generate-sitemap] Warning fetching users: ${err.message}`);
-  }
+  // Citizen profile URLs (/profile/:id) are intentionally excluded from sitemap.xml
+  // (privacy + thin content; served with <meta name="robots" content="noindex, follow">).
 
   console.log(
-    `[generate-sitemap] Dynamic Firestore URLs -> news: ${stats.news}, albums: ${stats.albums}, serviceItems: ${stats.serviceItems}, football: ${stats.football}, subPages: ${stats.subPages}, profiles: ${stats.profiles}`
+    `[generate-sitemap] Dynamic Firestore URLs -> news: ${stats.news}, albums: ${stats.albums}, serviceItems: ${stats.serviceItems}, football: ${stats.football}, subPages: ${stats.subPages}, profiles: 0 (excluded)`
   );
 
   // 5. Assemble XML

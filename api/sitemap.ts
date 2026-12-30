@@ -140,7 +140,7 @@ const STATIC_ROUTES: StaticRouteEntry[] = [
 const SERVICE_DETAIL_COLLECTIONS: Array<{ collection: string; serviceKey: string; priority: string }> = [
   { collection: 'doctors', serviceKey: 'doctor', priority: '0.7' },
   { collection: 'hospitals', serviceKey: 'hospital', priority: '0.7' },
-  { collection: 'diagnostics', serviceKey: 'diagnostic', priority: '0.6' },
+  { collection: 'diagnostic_centers', serviceKey: 'diagnostic', priority: '0.6' },
   { collection: 'pharmacies', serviceKey: 'pharmacy', priority: '0.6' },
   { collection: 'restaurants', serviceKey: 'restaurant', priority: '0.6' },
   { collection: 'hotels', serviceKey: 'hotel', priority: '0.6' },

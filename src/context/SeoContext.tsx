@@ -28,6 +28,7 @@ export interface SEOProps {
   type?: "website" | "article" | "profile" | "place" | "business";
   jsonLd?: Record<string, any> | Array<Record<string, any>>;
   noIndex?: boolean;
+  robots?: string;
   scope?: SeoScope;
 }
 
@@ -690,12 +691,15 @@ export function resolveSeoMetadata(
   const twitterDesc = settings?.twitterDescription || ogDesc;
   const twitterImage = settings?.twitterImage || activeImage;
 
+  const explicitRobots = matched.find((reg) => typeof reg.props.robots === "string" && reg.props.robots.trim())?.props.robots?.trim();
   const hasRouteNoIndex = matched.some((reg) => reg.props.noIndex === true);
   const hasGlobalNoIndexPolicy = settings?.robotsIndex === false;
   const isRobotsIndexed = !(hasRouteNoIndex || hasGlobalNoIndexPolicy);
   const isRobotsFollow = settings?.robotsFollow !== false;
 
-  const robotsContent = !isRobotsIndexed
+  const robotsContent = explicitRobots
+    ? explicitRobots
+    : !isRobotsIndexed
     ? "noindex, nofollow"
     : `${
         isRobotsFollow ? "index, follow" : "index, nofollow"

@@ -1371,6 +1371,7 @@ const PublicProfilePage: React.FC = () => {
         image={targetUserProfile.photoURL || undefined}
         path={`/profile/${targetUserProfile.uid}`}
         type="profile"
+        robots="noindex, follow"
       />
 
       <div className="max-w-xl mx-auto">
