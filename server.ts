@@ -6,6 +6,7 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import ogPreviewHandler from "./api/og-preview.ts";
+import renderPageHandler from "./api/render-page.ts";
 import sitemapHandler from "./api/sitemap.ts";
 import newsSitemapHandler from "./api/news-sitemap.ts";
 import rssHandler from "./api/rss.ts";
@@ -17,6 +18,11 @@ import {
   handleNotificationDispatch,
   handleAdminNotificationBroadcast,
 } from "./server/notificationRoutes.ts";
+import {
+  DUPLICATE_REDIRECTS,
+  PAGE_SEO_ROUTES,
+  APP_UTILITY_ROUTES,
+} from "./scripts/seo-routes.mjs";
 
 dotenv.config();
 
@@ -212,7 +218,74 @@ async function startServer() {
     };
   };
 
-  app.get("/news/:id", forwardToOgPreview((req) => ({ type: "news", id: req.params.id })));
+  // Canonical SEO redirects (301 permanent): duplicate pairs & wrong-case URLs
+  const KNOWN_LOWERCASE_ROUTES = new Set([
+    ...Object.keys(PAGE_SEO_ROUTES),
+    ...APP_UTILITY_ROUTES,
+    ...Object.keys(DUPLICATE_REDIRECTS),
+  ]);
+  const CASE_SENSITIVE_PREFIXES = [
+    "/api/",
+    "/news/",
+    "/service/",
+    "/profile/",
+    "/citizen/",
+    "/photo-gallery/",
+    "/important-places/",
+    "/unions/",
+    "/football/matches/",
+    "/football/tournaments/",
+    "/football/posters/",
+    "/p/",
+    "/group/",
+    "/page/",
+    "/adda/post/",
+    "/discussion/post/",
+    "/auth/",
+    "/assets/",
+  ];
+
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    const rawPath = req.path || "/";
+    if (rawPath.startsWith("/api/") || /\.[a-zA-Z0-9]+$/.test(rawPath)) return next();
+
+    const normalized = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : "/";
+    const lower = normalized.toLowerCase();
+
+    // 1. Wrong-case static/hub URL redirect (e.g. /NEWS -> /news, /Doctors -> /doctors)
+    const isCaseSensitive = CASE_SENSITIVE_PREFIXES.some((prefix) => lower.startsWith(prefix));
+    if (!isCaseSensitive && normalized !== lower && KNOWN_LOWERCASE_ROUTES.has(lower)) {
+      const target = DUPLICATE_REDIRECTS[lower] || lower;
+      const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+      return res.redirect(301, `${target}${qs}`);
+    }
+
+    // 2. Duplicate URL -> ONE canonical primary URL (301 permanent)
+    if (DUPLICATE_REDIRECTS[normalized]) {
+      const target = DUPLICATE_REDIRECTS[normalized];
+      const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+      return res.redirect(301, `${target}${qs}`);
+    }
+
+    next();
+  });
+
+  // Full SEO HTML rendering for /news/:id for ALL clients (crawlers & users alike)
+  app.get("/news/:id", (req, res, next) => {
+    if (process.env.NODE_ENV === "production") {
+      (req.query as any).type = "news";
+      (req.query as any).id = req.params.id;
+      return renderPageHandler(req, res);
+    }
+    const userAgent = (req.headers["user-agent"] as string) || "";
+    if (SOCIAL_CRAWLER_REGEX.test(userAgent)) {
+      (req.query as any).type = "news";
+      (req.query as any).id = req.params.id;
+      return renderPageHandler(req, res);
+    }
+    next();
+  });
   app.get("/service/:serviceKey/:id", forwardToOgPreview((req) => ({ type: "service", serviceKey: req.params.serviceKey, id: req.params.id })));
   app.get("/service/:serviceKey", forwardToOgPreview((req) => ({ type: "service", serviceKey: req.params.serviceKey })));
   app.get("/photo-gallery/:id", forwardToOgPreview((req) => ({ type: "album", id: req.params.id })));
@@ -1230,9 +1303,82 @@ ${contextString}`;
     });
   } else {
     const distPath = path.join(process.cwd(), "dist");
+    const KNOWN_DYNAMIC_APP_PREFIXES = [
+      "/admin",
+      "/super-admin",
+      "/superadmin",
+      "/moderator",
+      "/editor",
+      "/adda",
+      "/profile/",
+      "/citizen/",
+      "/p/",
+      "/group/",
+      "/page/",
+      "/chat/",
+      "/auth/",
+      "/service/",
+      "/photo-gallery/",
+      "/important-places/",
+      "/unions/",
+      "/football/matches/",
+      "/football/tournaments/",
+      "/football/posters/",
+      "/education/",
+      "/tourism/",
+      "/tourist/",
+      "/doctors/",
+      "/doctor/",
+      "/hospitals/",
+      "/hospital/",
+      "/lawyers/",
+      "/lawyer/",
+      "/diagnostic/",
+      "/diagnostics/",
+      "/fire/",
+      "/fire-services/",
+      "/police/",
+      "/thana/",
+      "/bus-stands/",
+      "/entrepreneurs/",
+      "/trains/",
+      "/railway-stations/",
+      "/emergency/",
+      "/mistri/",
+      "/mistris/",
+      "/land/",
+      "/edit-business/",
+      "/edit-product/",
+      "/edit-property/",
+      "/my-",
+      "/add-",
+      "/ads/",
+      "/create-ad",
+      "/create-advertisement",
+      "/advertiser-dashboard",
+      "/creator-",
+      "/monetization",
+      "/professional-dashboard",
+      "/wallet",
+      "/get-verified",
+      "/verification",
+      "/referral",
+      "/invite",
+      "/ref",
+      "/account-security",
+      "/privacy-settings",
+      "/login-history",
+      "/active-devices",
+      "/change-password",
+      "/two-factor",
+      "/otp",
+    ];
+
     app.use(express.static(distPath, {
       maxAge: '7d',
       etag: true,
+      index: false,
+      redirect: false,
       setHeaders: (res, filepath) => {
         if (filepath.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-cache');
@@ -1241,9 +1387,44 @@ ${contextString}`;
         }
       }
     }));
+
     app.get("*", (req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distPath, "index.html"));
+      const reqPath = req.path || "/";
+      const normalized = reqPath.length > 1 ? reqPath.replace(/\/+$/, "") : "/";
+
+      // 1. Serve prerendered HTML for homepage & every known canonical route
+      const candidateHtml =
+        normalized === "/"
+          ? path.join(distPath, "index.html")
+          : path.join(distPath, normalized.slice(1), "index.html");
+
+      if (fs.existsSync(candidateHtml)) {
+        res.setHeader("Cache-Control", "no-cache");
+        return res.sendFile(candidateHtml);
+      }
+
+      // 2. Known private/dynamic SPA routes -> clean noindex app shell
+      const isKnownAppRoute =
+        APP_UTILITY_ROUTES.includes(normalized) ||
+        KNOWN_DYNAMIC_APP_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(prefix));
+
+      if (isKnownAppRoute) {
+        const appShell = path.join(distPath, "_app.html");
+        const fallback = fs.existsSync(appShell) ? appShell : path.join(distPath, "index.html");
+        res.setHeader("Cache-Control", "no-cache");
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        return res.sendFile(fallback);
+      }
+
+      // 3. Unknown path -> REAL HTTP 404 with friendly Bengali 404.html
+      const notFoundPath = path.join(distPath, "404.html");
+      res.status(404);
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      if (fs.existsSync(notFoundPath)) {
+        return res.sendFile(notFoundPath);
+      }
+      return renderPageHandler({ query: { type: "404" } }, res);
     });
   }
 

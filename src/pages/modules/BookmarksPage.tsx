@@ -305,19 +305,19 @@ export const BookmarksPage: React.FC = () => {
 
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
                   <button
-                    onClick={() => navigate("/service/doctor")}
+                    onClick={() => navigate("/doctors")}
                     className="px-3.5 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#006a4e] rounded-xl text-xs font-black transition border-none cursor-pointer"
                   >
                     🩺 ডাক্তার ব্রাউজ করুন
                   </button>
                   <button
-                    onClick={() => navigate("/service/hospital")}
+                    onClick={() => navigate("/hospitals")}
                     className="px-3.5 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#006a4e] rounded-xl text-xs font-black transition border-none cursor-pointer"
                   >
                     🏥 হাসপাতাল ব্রাউজ করুন
                   </button>
                   <button
-                    onClick={() => navigate("/service/job")}
+                    onClick={() => navigate("/jobs")}
                     className="px-3.5 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#006a4e] rounded-xl text-xs font-black transition border-none cursor-pointer"
                   >
                     💼 চাকরির খবর দেখুন

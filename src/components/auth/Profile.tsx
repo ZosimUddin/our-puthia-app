@@ -1506,7 +1506,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
             <div className="space-y-2.5">
               {/* Activity 1: Bookmark */}
               <div 
-                onClick={() => navigate("/service/hospital")}
+                onClick={() => navigate("/hospitals")}
                 className="p-3 rounded-xl bg-slate-50/80 hover:bg-slate-100/90 border border-slate-100 transition-all flex items-center justify-between gap-3 cursor-pointer group"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -1527,7 +1527,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
 
               {/* Activity 2: Added Info */}
               <div 
-                onClick={() => navigate("/service/doctor")}
+                onClick={() => navigate("/doctors")}
                 className="p-3 rounded-xl bg-slate-50/80 hover:bg-slate-100/90 border border-slate-100 transition-all flex items-center justify-between gap-3 cursor-pointer group"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -1737,7 +1737,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
             {/* Quick Preview Cards */}
             <div className="space-y-2 pt-1 border-t border-gray-100">
               <div 
-                onClick={() => navigate("/service/hospital")}
+                onClick={() => navigate("/hospitals")}
                 className="p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100 flex items-center justify-between gap-3 cursor-pointer transition-all border border-slate-100"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1753,7 +1753,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
               </div>
 
               <div 
-                onClick={() => navigate("/service/doctor")}
+                onClick={() => navigate("/doctors")}
                 className="p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100 flex items-center justify-between gap-3 cursor-pointer transition-all border border-slate-100"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1769,7 +1769,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
               </div>
 
               <div 
-                onClick={() => navigate("/service/tourism")}
+                onClick={() => navigate("/tourism")}
                 className="p-2.5 rounded-xl bg-slate-50/80 hover:bg-slate-100 flex items-center justify-between gap-3 cursor-pointer transition-all border border-slate-100"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -2338,7 +2338,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                     <div 
                       onClick={() => {
                         setShowActivityModal(false);
-                        navigate("/service/hospital");
+                        navigate("/hospitals");
                       }}
                       className="p-3 bg-slate-50 hover:bg-slate-100/80 rounded-2xl border border-slate-100 cursor-pointer transition-all"
                     >
@@ -2358,7 +2358,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                     <div 
                       onClick={() => {
                         setShowActivityModal(false);
-                        navigate("/service/doctor");
+                        navigate("/doctors");
                       }}
                       className="p-3 bg-slate-50 hover:bg-slate-100/80 rounded-2xl border border-slate-100 cursor-pointer transition-all"
                     >
@@ -2503,7 +2503,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                   <div 
                     onClick={() => {
                       setShowSavedModal(false);
-                      navigate("/service/doctor");
+                      navigate("/doctors");
                     }}
                     className="p-3.5 bg-slate-50 hover:bg-emerald-50/50 border border-slate-100 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-all group"
                   >
@@ -2534,7 +2534,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                   <div 
                     onClick={() => {
                       setShowSavedModal(false);
-                      navigate("/service/hospital");
+                      navigate("/hospitals");
                     }}
                     className="p-3.5 bg-slate-50 hover:bg-rose-50/50 border border-slate-100 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-all group"
                   >
@@ -2565,7 +2565,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                   <div 
                     onClick={() => {
                       setShowSavedModal(false);
-                      navigate("/service/job");
+                      navigate("/jobs");
                     }}
                     className="p-3.5 bg-slate-50 hover:bg-blue-50/50 border border-slate-100 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-all group"
                   >
@@ -2627,7 +2627,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                   <div 
                     onClick={() => {
                       setShowSavedModal(false);
-                      navigate("/service/news");
+                      navigate("/news");
                     }}
                     className="p-3.5 bg-slate-50 hover:bg-sky-50/50 border border-slate-100 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-all group"
                   >
@@ -2658,7 +2658,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                   <div 
                     onClick={() => {
                       setShowSavedModal(false);
-                      navigate("/service/tourism");
+                      navigate("/tourism");
                     }}
                     className="p-3.5 bg-slate-50 hover:bg-amber-50/50 border border-slate-100 rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-all group"
                   >
@@ -2904,7 +2904,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                       type="button"
                       onClick={() => {
                         setShowProfileMenu(false);
-                        navigate("/service/emergency");
+                        navigate("/emergency");
                       }}
                       className="w-full p-3 flex items-center justify-between hover:bg-emerald-50/60 transition-colors text-left cursor-pointer group"
                     >
@@ -2967,7 +2967,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
                       type="button"
                       onClick={() => {
                         setShowProfileMenu(false);
-                        navigate("/service/hospital");
+                        navigate("/hospitals");
                       }}
                       className="w-full p-3 flex items-center justify-between hover:bg-emerald-50/60 transition-colors text-left cursor-pointer group"
                     >

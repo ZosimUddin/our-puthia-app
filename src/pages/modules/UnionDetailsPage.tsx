@@ -90,11 +90,11 @@ const UnionDetailsPage: React.FC = () => {
       const currentPath = window.location.pathname;
       setTimeout(() => {
         if (window.location.pathname === currentPath) {
-          navigate('/service/union');
+          navigate('/unions');
         }
       }, 150);
     } else {
-      navigate('/service/union');
+      navigate('/unions');
     }
   };
 

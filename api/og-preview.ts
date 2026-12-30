@@ -668,6 +668,7 @@ function buildPreviewHtml(params: {
   ctaText: string;
   ogType?: 'article' | 'website' | 'profile';
   publishedTime?: string;
+  authorName?: string;
 }): string {
   const safeTitle = escapeHtmlAttr(params.title);
   const safeTitleText = escapeHtmlText(params.title);
@@ -683,29 +684,28 @@ function buildPreviewHtml(params: {
     ? `\n  <meta property="article:published_time" content="${escapeHtmlAttr(params.publishedTime)}">`
     : '';
 
+  const isNewsArticle = ogType === 'article' && params.canonicalUrl.includes('/news/');
+  const breadcrumbItems = isNewsArticle
+    ? [
+        { '@type': 'ListItem', position: 1, name: DEFAULT_SITE_NAME, item: `${BASE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'সংবাদ', item: `${BASE_URL}/news` },
+        { '@type': 'ListItem', position: 3, name: params.title, item: params.canonicalUrl },
+      ]
+    : [
+        { '@type': 'ListItem', position: 1, name: DEFAULT_SITE_NAME, item: `${BASE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: params.title, item: params.canonicalUrl },
+      ];
+
   const schemaGraph: Record<string, any>[] = [
     {
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: DEFAULT_SITE_NAME,
-          item: `${BASE_URL}/`,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: params.title,
-          item: params.canonicalUrl,
-        },
-      ],
+      itemListElement: breadcrumbItems,
     },
   ];
 
-  if (ogType === 'article' && params.canonicalUrl.includes('/news/')) {
+  if (isNewsArticle) {
     schemaGraph.push({
-      '@type': 'NewsArticle',
+      '@type': ['Article', 'NewsArticle'],
       headline: params.title,
       description: params.description,
       image: [params.imageUrl],
@@ -714,6 +714,11 @@ function buildPreviewHtml(params: {
         '@id': params.canonicalUrl,
       },
       datePublished: params.publishedTime || undefined,
+      dateModified: params.publishedTime || undefined,
+      author: {
+        '@type': 'Organization',
+        name: params.authorName || `${DEFAULT_SITE_NAME} প্রতিনিধি`,
+      },
       inLanguage: 'bn-BD',
       publisher: {
         '@type': 'Organization',
@@ -842,7 +847,8 @@ export default async function handler(req: any, res: any) {
         200
       );
       const imageUrl = validateImageUrl(getStrField(fields, 'imageUrl', 'image'));
-      const publishedTime = fields.createdAt?.timestampValue || fields.publishedAt?.timestampValue;
+      const authorName = cleanText(getStrField(fields, 'authorName', 'author'), `${DEFAULT_SITE_NAME} প্রতিনিধি`, 80);
+      const publishedTime = fields.publishedAt?.timestampValue || fields.createdAt?.timestampValue;
       const canonicalUrl = `${BASE_URL}/news/${encodeURIComponent(id)}`;
 
       res.statusCode = 200;
@@ -856,6 +862,7 @@ export default async function handler(req: any, res: any) {
           ctaText: 'আমাদের পুঠিয়া অ্যাপে সম্পূর্ণ সংবাদটি পড়ুন →',
           ogType: 'article',
           publishedTime,
+          authorName,
         })
       );
     }

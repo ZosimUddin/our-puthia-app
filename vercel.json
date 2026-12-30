@@ -2,43 +2,192 @@
   "installCommand": "npm install",
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/render-page.ts": {
+      "includeFiles": "dist/_app.html"
+    }
+  },
   "redirects": [
     {
       "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "our-puthia-app\\.vercel\\.app"
-        }
-      ],
+      "has": [{ "type": "host", "value": "our-puthia-app\\.vercel\\.app" }],
       "destination": "https://ourputhia.com/:path*",
       "permanent": true
-    }
+    },
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/notices", "destination": "/notice", "permanent": true },
+    { "source": "/notice-board", "destination": "/notice", "permanent": true },
+    { "source": "/doctor", "destination": "/doctors", "permanent": true },
+    { "source": "/hospital", "destination": "/hospitals", "permanent": true },
+    { "source": "/officer", "destination": "/officers", "permanent": true },
+    { "source": "/officers-staff", "destination": "/officers", "permanent": true },
+    { "source": "/tourist", "destination": "/tourism", "permanent": true },
+    { "source": "/tourist-spots", "destination": "/tourism", "permanent": true },
+    { "source": "/sightseeing", "destination": "/tourism", "permanent": true },
+    { "source": "/hotel", "destination": "/hotels", "permanent": true },
+    { "source": "/resorts", "destination": "/hotels", "permanent": true },
+    { "source": "/resort", "destination": "/hotels", "permanent": true },
+    { "source": "/restaurant", "destination": "/restaurants", "permanent": true },
+    { "source": "/parlor", "destination": "/parlors", "permanent": true },
+    { "source": "/salon", "destination": "/parlors", "permanent": true },
+    { "source": "/salons", "destination": "/parlors", "permanent": true },
+    { "source": "/nurseries", "destination": "/nursery", "permanent": true },
+    { "source": "/mistri", "destination": "/mistris", "permanent": true },
+    { "source": "/library", "destination": "/libraries", "permanent": true },
+    { "source": "/lawyer", "destination": "/lawyers", "permanent": true },
+    { "source": "/advocate", "destination": "/lawyers", "permanent": true },
+    { "source": "/courier", "destination": "/couriers", "permanent": true },
+    { "source": "/mosques", "destination": "/mosque", "permanent": true },
+    { "source": "/bus-stand", "destination": "/bus-stands", "permanent": true },
+    { "source": "/bus-terminal", "destination": "/bus-stands", "permanent": true },
+    { "source": "/train", "destination": "/trains", "permanent": true },
+    { "source": "/railway-station", "destination": "/trains", "permanent": true },
+    { "source": "/railway-stations", "destination": "/trains", "permanent": true },
+    { "source": "/vehicle-rent", "destination": "/vehicle-rental", "permanent": true },
+    { "source": "/vehicle-rentals", "destination": "/vehicle-rental", "permanent": true },
+    { "source": "/car-rental", "destination": "/vehicle-rental", "permanent": true },
+    { "source": "/vehicles", "destination": "/vehicle-rental", "permanent": true },
+    { "source": "/blood", "destination": "/blood-donation", "permanent": true },
+    { "source": "/blood-donor", "destination": "/blood-donation", "permanent": true },
+    { "source": "/blood-donors", "destination": "/blood-donation", "permanent": true },
+    { "source": "/blood-bank", "destination": "/blood-donation", "permanent": true },
+    { "source": "/diagnostics", "destination": "/diagnostic", "permanent": true },
+    { "source": "/diagnostic-center", "destination": "/diagnostic", "permanent": true },
+    { "source": "/diagnostic-centers", "destination": "/diagnostic", "permanent": true },
+    { "source": "/pharmacies", "destination": "/pharmacy", "permanent": true },
+    { "source": "/ngos", "destination": "/ngo", "permanent": true },
+    { "source": "/orphanage", "destination": "/orphanages", "permanent": true },
+    { "source": "/volunteer", "destination": "/volunteers", "permanent": true },
+    { "source": "/lost-found", "destination": "/lost-and-found", "permanent": true },
+    { "source": "/entrepreneur", "destination": "/entrepreneurs", "permanent": true },
+    { "source": "/bank", "destination": "/banks", "permanent": true },
+    { "source": "/all-banks", "destination": "/banks", "permanent": true },
+    { "source": "/fire", "destination": "/fire-service", "permanent": true },
+    { "source": "/fire-station", "destination": "/fire-service", "permanent": true },
+    { "source": "/fire-stations", "destination": "/fire-service", "permanent": true },
+    { "source": "/fire-services", "destination": "/fire-service", "permanent": true },
+    { "source": "/police", "destination": "/police-services", "permanent": true },
+    { "source": "/police-station", "destination": "/police-services", "permanent": true },
+    { "source": "/police-stations", "destination": "/police-services", "permanent": true },
+    { "source": "/thana", "destination": "/police-services", "permanent": true },
+    { "source": "/thana-police", "destination": "/police-services", "permanent": true },
+    { "source": "/offices", "destination": "/govt-offices", "permanent": true },
+    { "source": "/govt-office", "destination": "/govt-offices", "permanent": true },
+    { "source": "/medicine", "destination": "/medicines", "permanent": true },
+    { "source": "/med", "destination": "/medicines", "permanent": true },
+    { "source": "/medicine-prices", "destination": "/medicines", "permanent": true },
+    { "source": "/weather-forecast", "destination": "/weather", "permanent": true },
+    { "source": "/forecast", "destination": "/weather", "permanent": true },
+    { "source": "/career", "destination": "/jobs", "permanent": true },
+    { "source": "/discussion", "destination": "/adda", "permanent": true },
+    { "source": "/discussion/memories", "destination": "/adda/memories", "permanent": true },
+    { "source": "/support-center", "destination": "/support", "permanent": true },
+    { "source": "/help", "destination": "/support", "permanent": true },
+    { "source": "/internet", "destination": "/internet-service", "permanent": true },
+    { "source": "/electricity", "destination": "/rural-electricity", "permanent": true },
+    { "source": "/power-office", "destination": "/rural-electricity", "permanent": true },
+    { "source": "/photocard", "destination": "/news-card-generator", "permanent": true },
+    { "source": "/news-card", "destination": "/news-card-generator", "permanent": true },
+
+    { "source": "/service/doctor", "destination": "/doctors", "permanent": true },
+    { "source": "/service/hospital", "destination": "/hospitals", "permanent": true },
+    { "source": "/service/education", "destination": "/education", "permanent": true },
+    { "source": "/service/officer", "destination": "/officers", "permanent": true },
+    { "source": "/service/officers", "destination": "/officers", "permanent": true },
+    { "source": "/service/diagnostic", "destination": "/diagnostic", "permanent": true },
+    { "source": "/service/pharmacy", "destination": "/pharmacy", "permanent": true },
+    { "source": "/service/ambulance", "destination": "/ambulance", "permanent": true },
+    { "source": "/service/blood-donor", "destination": "/blood-donation", "permanent": true },
+    { "source": "/service/blood-donation", "destination": "/blood-donation", "permanent": true },
+    { "source": "/service/fire-service", "destination": "/fire-service", "permanent": true },
+    { "source": "/service/police", "destination": "/police-services", "permanent": true },
+    { "source": "/service/lawyer", "destination": "/lawyers", "permanent": true },
+    { "source": "/service/bus-stand", "destination": "/bus-stands", "permanent": true },
+    { "source": "/service/train", "destination": "/trains", "permanent": true },
+    { "source": "/service/car-rental", "destination": "/vehicle-rental", "permanent": true },
+    { "source": "/service/local-transport", "destination": "/local-transport", "permanent": true },
+    { "source": "/service/cng-auto", "destination": "/cng-auto", "permanent": true },
+    { "source": "/service/bike-share", "destination": "/bike-share", "permanent": true },
+    { "source": "/service/petrol-pump", "destination": "/petrol-pump", "permanent": true },
+    { "source": "/service/tourist", "destination": "/tourism", "permanent": true },
+    { "source": "/service/tourism", "destination": "/tourism", "permanent": true },
+    { "source": "/service/bank", "destination": "/banks", "permanent": true },
+    { "source": "/service/insurance", "destination": "/insurance", "permanent": true },
+    { "source": "/service/ngo", "destination": "/ngo", "permanent": true },
+    { "source": "/service/mosque", "destination": "/mosque", "permanent": true },
+    { "source": "/service/temple", "destination": "/temple", "permanent": true },
+    { "source": "/service/eidgah", "destination": "/eidgah", "permanent": true },
+    { "source": "/service/orphanage", "destination": "/orphanages", "permanent": true },
+    { "source": "/service/zakat", "destination": "/zakat", "permanent": true },
+    { "source": "/service/graveyard", "destination": "/graveyard", "permanent": true },
+    { "source": "/service/hotel", "destination": "/hotels", "permanent": true },
+    { "source": "/service/restaurant", "destination": "/restaurants", "permanent": true },
+    { "source": "/service/mistri", "destination": "/mistris", "permanent": true },
+    { "source": "/service/parlor", "destination": "/parlors", "permanent": true },
+    { "source": "/service/nursery", "destination": "/nursery", "permanent": true },
+    { "source": "/service/house-rent", "destination": "/house-rent", "permanent": true },
+    { "source": "/service/land-sale", "destination": "/land-sale", "permanent": true },
+    { "source": "/service/business", "destination": "/business", "permanent": true },
+    { "source": "/service/entrepreneur", "destination": "/entrepreneurs", "permanent": true },
+    { "source": "/service/freelancing", "destination": "/freelancing", "permanent": true },
+    { "source": "/service/coaching", "destination": "/coaching", "permanent": true },
+    { "source": "/service/library", "destination": "/libraries", "permanent": true },
+    { "source": "/service/courier", "destination": "/couriers", "permanent": true },
+    { "source": "/service/job", "destination": "/jobs", "permanent": true },
+    { "source": "/service/marketplace", "destination": "/marketplace", "permanent": true },
+    { "source": "/service/journalist", "destination": "/journalists", "permanent": true },
+    { "source": "/service/news-portal", "destination": "/news-portals", "permanent": true },
+    { "source": "/service/social-institution", "destination": "/social-institutions", "permanent": true },
+    { "source": "/service/cultural-events", "destination": "/cultural-events", "permanent": true },
+    { "source": "/service/govt-office", "destination": "/govt-offices", "permanent": true },
+    { "source": "/service/union", "destination": "/unions", "permanent": true },
+    { "source": "/service/important-place", "destination": "/important-places", "permanent": true },
+    { "source": "/service/agriculture", "destination": "/agriculture", "permanent": true },
+    { "source": "/service/livestock-fisheries", "destination": "/livestock-fisheries", "permanent": true },
+    { "source": "/service/lost-and-found", "destination": "/lost-and-found", "permanent": true },
+    { "source": "/service/volunteer", "destination": "/volunteers", "permanent": true },
+    { "source": "/service/emergency", "destination": "/emergency", "permanent": true },
+    { "source": "/service/news", "destination": "/news", "permanent": true },
+    { "source": "/service/video", "destination": "/video-gallery", "permanent": true },
+    { "source": "/service/it-center", "destination": "/it-centers", "permanent": true },
+    { "source": "/service/computer-training", "destination": "/computer-training", "permanent": true },
+    { "source": "/service/digital-center", "destination": "/digital-services", "permanent": true },
+    { "source": "/service/rural-electricity", "destination": "/rural-electricity", "permanent": true },
+    { "source": "/service/internet-service", "destination": "/internet-service", "permanent": true },
+    { "source": "/service/local-providers", "destination": "/local-providers", "permanent": true },
+    { "source": "/service/mela", "destination": "/mela", "permanent": true },
+    { "source": "/service/training", "destination": "/training", "permanent": true },
+    { "source": "/service/community-clinic", "destination": "/community-clinic", "permanent": true },
+    { "source": "/service/vaccination", "destination": "/vaccination", "permanent": true },
+    { "source": "/service/content-creator", "destination": "/content-creators", "permanent": true },
+
+    { "source": "/NEWS", "destination": "/news", "permanent": true },
+    { "source": "/DOCTORS", "destination": "/doctors", "permanent": true },
+    { "source": "/HOSPITALS", "destination": "/hospitals", "permanent": true },
+    { "source": "/TOURISM", "destination": "/tourism", "permanent": true },
+    { "source": "/HISTORY", "destination": "/history", "permanent": true },
+    { "source": "/SERVICES", "destination": "/services", "permanent": true },
+    { "source": "/JOBS", "destination": "/jobs", "permanent": true },
+    { "source": "/EDUCATION", "destination": "/education", "permanent": true },
+    { "source": "/BLOOD-DONATION", "destination": "/blood-donation", "permanent": true },
+    { "source": "/NOTICE", "destination": "/notice", "permanent": true },
+    { "source": "/ABOUT", "destination": "/about", "permanent": true },
+    { "source": "/CONTACT", "destination": "/contact", "permanent": true },
+    { "source": "/UNIONS", "destination": "/unions", "permanent": true },
+    { "source": "/OFFICERS", "destination": "/officers", "permanent": true },
+    { "source": "/FOOTBALL", "destination": "/football", "permanent": true },
+    { "source": "/WEATHER", "destination": "/weather", "permanent": true },
+    { "source": "/MARKETPLACE", "destination": "/marketplace", "permanent": true }
   ],
   "rewrites": [
-    {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
-    },
-    {
-      "source": "/news-sitemap.xml",
-      "destination": "/api/news-sitemap"
-    },
-    {
-      "source": "/rss.xml",
-      "destination": "/api/rss"
-    },
-    {
-      "source": "/news/:id",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
-        }
-      ],
-      "destination": "/api/og-preview?type=news&id=:id"
-    },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/news-sitemap.xml", "destination": "/api/news-sitemap" },
+    { "source": "/rss.xml", "destination": "/api/rss" },
+
+    { "source": "/news/:id", "destination": "/api/render-page?type=news&id=:id" },
+
     {
       "source": "/service/:serviceKey/:id",
       "has": [
@@ -49,17 +198,6 @@
         }
       ],
       "destination": "/api/og-preview?type=service&serviceKey=:serviceKey&id=:id"
-    },
-    {
-      "source": "/service/:serviceKey",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
-        }
-      ],
-      "destination": "/api/og-preview?type=service&serviceKey=:serviceKey"
     },
     {
       "source": "/photo-gallery/:id",
@@ -149,111 +287,184 @@
       ],
       "destination": "/api/og-preview?type=football-poster&id=:id"
     },
-    {
-      "source": "/:page(services|history|tourism|photo-gallery|video-gallery|media-gallery|jobs|marketplace|football|news|notice|unions|important-places|upazila-intro|medicines|weather|vehicle-rental|smart-map|faq|download|events|doctors|hospitals|hospital|cultural-events|announcements|about|contact|bus|bus-stands|trains|transport|finance|banks|blood-donation|diagnostic|pharmacy|education|ambulance|police-services|fire-service|lawyers|mosque|temple|ngo|mistris|restaurants|hotels|house-rent|land-sale|journalists|govt-offices|officers|agriculture|livestock-fisheries|news-portals|social-institutions|entrepreneurs|freelancing|coaching|libraries|couriers|parlors|nursery|reels)",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
-        }
-      ],
-      "destination": "/api/og-preview?type=page&path=/:page"
-    },
-    {
-      "source": "/football/:sub(live|matches|tournaments|standings|posters|results)",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": "(.*Googlebot.*|.*Bingbot.*|.*Applebot.*|.*DuckDuckBot.*|.*Slurp.*|.*YandexBot.*|.*Baiduspider.*|.*Pinterestbot.*|.*facebookexternalhit.*|.*Facebot.*|.*WhatsApp.*|.*Twitterbot.*|.*TelegramBot.*|.*LinkedInBot.*|.*Discordbot.*|.*SkypeUriPreview.*)"
-        }
-      ],
-      "destination": "/api/og-preview?type=page&path=/football/:sub"
-    },
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
-    }
+
+    { "source": "/admin", "destination": "/_app.html" },
+    { "source": "/admin/:path*", "destination": "/_app.html" },
+    { "source": "/super-admin", "destination": "/_app.html" },
+    { "source": "/super-admin/:path*", "destination": "/_app.html" },
+    { "source": "/superadmin", "destination": "/_app.html" },
+    { "source": "/superadmin/:path*", "destination": "/_app.html" },
+    { "source": "/moderator", "destination": "/_app.html" },
+    { "source": "/moderator/:path*", "destination": "/_app.html" },
+    { "source": "/editor", "destination": "/_app.html" },
+    { "source": "/editor/:path*", "destination": "/_app.html" },
+    { "source": "/adda", "destination": "/_app.html" },
+    { "source": "/adda/:path*", "destination": "/_app.html" },
+    { "source": "/login", "destination": "/_app.html" },
+    { "source": "/register", "destination": "/_app.html" },
+    { "source": "/forgot-password", "destination": "/_app.html" },
+    { "source": "/auth/:path*", "destination": "/_app.html" },
+    { "source": "/dashboard", "destination": "/_app.html" },
+    { "source": "/profile", "destination": "/_app.html" },
+    { "source": "/profile/:id", "destination": "/_app.html" },
+    { "source": "/citizen/:id", "destination": "/_app.html" },
+    { "source": "/edit-profile", "destination": "/_app.html" },
+    { "source": "/settings", "destination": "/_app.html" },
+    { "source": "/notifications", "destination": "/_app.html" },
+    { "source": "/notification-center", "destination": "/_app.html" },
+    { "source": "/friends", "destination": "/_app.html" },
+    { "source": "/memories", "destination": "/_app.html" },
+    { "source": "/messages", "destination": "/_app.html" },
+    { "source": "/feedback", "destination": "/_app.html" },
+    { "source": "/bookmarks", "destination": "/_app.html" },
+    { "source": "/saved", "destination": "/_app.html" },
+    { "source": "/my-saved", "destination": "/_app.html" },
+    { "source": "/my-bookmarks", "destination": "/_app.html" },
+    { "source": "/my-submissions", "destination": "/_app.html" },
+    { "source": "/my-business", "destination": "/_app.html" },
+    { "source": "/my-products", "destination": "/_app.html" },
+    { "source": "/my-properties", "destination": "/_app.html" },
+    { "source": "/my-bookings", "destination": "/_app.html" },
+    { "source": "/my-applications", "destination": "/_app.html" },
+    { "source": "/my-downloads", "destination": "/_app.html" },
+    { "source": "/my-complaints", "destination": "/_app.html" },
+    { "source": "/my-reviews", "destination": "/_app.html" },
+    { "source": "/my-ads", "destination": "/_app.html" },
+    { "source": "/my-advertisements", "destination": "/_app.html" },
+    { "source": "/my-member-card", "destination": "/_app.html" },
+    { "source": "/user-privileges", "destination": "/_app.html" },
+    { "source": "/favorites", "destination": "/_app.html" },
+    { "source": "/add-business", "destination": "/_app.html" },
+    { "source": "/edit-business/:id", "destination": "/_app.html" },
+    { "source": "/add-product", "destination": "/_app.html" },
+    { "source": "/edit-product/:id", "destination": "/_app.html" },
+    { "source": "/add-property", "destination": "/_app.html" },
+    { "source": "/edit-property/:id", "destination": "/_app.html" },
+    { "source": "/wallet", "destination": "/_app.html" },
+    { "source": "/monetization", "destination": "/_app.html" },
+    { "source": "/creator-monetization", "destination": "/_app.html" },
+    { "source": "/creator-hub", "destination": "/_app.html" },
+    { "source": "/creator-dashboard", "destination": "/_app.html" },
+    { "source": "/professional-dashboard", "destination": "/_app.html" },
+    { "source": "/monetization-dashboard", "destination": "/_app.html" },
+    { "source": "/get-verified", "destination": "/_app.html" },
+    { "source": "/verification", "destination": "/_app.html" },
+    { "source": "/referral", "destination": "/_app.html" },
+    { "source": "/invite", "destination": "/_app.html" },
+    { "source": "/ref", "destination": "/_app.html" },
+    { "source": "/advertiser-dashboard", "destination": "/_app.html" },
+    { "source": "/ads/:path*", "destination": "/_app.html" },
+    { "source": "/create-ad", "destination": "/_app.html" },
+    { "source": "/create-advertisement", "destination": "/_app.html" },
+    { "source": "/account-security", "destination": "/_app.html" },
+    { "source": "/privacy-settings", "destination": "/_app.html" },
+    { "source": "/login-history", "destination": "/_app.html" },
+    { "source": "/active-devices", "destination": "/_app.html" },
+    { "source": "/change-password", "destination": "/_app.html" },
+    { "source": "/two-factor", "destination": "/_app.html" },
+    { "source": "/otp", "destination": "/_app.html" },
+    { "source": "/digital-id", "destination": "/_app.html" },
+    { "source": "/member-card", "destination": "/_app.html" },
+    { "source": "/reminder", "destination": "/_app.html" },
+    { "source": "/smart-reminder", "destination": "/_app.html" },
+    { "source": "/e-document-vault", "destination": "/_app.html" },
+    { "source": "/downloads/vault", "destination": "/_app.html" },
+    { "source": "/service/:serviceKey", "destination": "/_app.html" },
+    { "source": "/service/:serviceKey/:id", "destination": "/_app.html" },
+    { "source": "/photo-gallery/:id", "destination": "/_app.html" },
+    { "source": "/important-places/:id", "destination": "/_app.html" },
+    { "source": "/unions/:id", "destination": "/_app.html" },
+    { "source": "/football/matches/:id", "destination": "/_app.html" },
+    { "source": "/football/tournaments/:id", "destination": "/_app.html" },
+    { "source": "/football/posters/:id", "destination": "/_app.html" },
+    { "source": "/football/live", "destination": "/_app.html" },
+    { "source": "/football/results", "destination": "/_app.html" },
+    { "source": "/education/:subpage", "destination": "/_app.html" },
+    { "source": "/tourism/:slug", "destination": "/_app.html" },
+    { "source": "/doctors/:slug", "destination": "/_app.html" },
+    { "source": "/hospitals/:slug", "destination": "/_app.html" },
+    { "source": "/lawyers/:slug", "destination": "/_app.html" },
+    { "source": "/diagnostic/:slug", "destination": "/_app.html" },
+    { "source": "/fire/:slug", "destination": "/_app.html" },
+    { "source": "/police/:slug", "destination": "/_app.html" },
+    { "source": "/thana/:slug", "destination": "/_app.html" },
+    { "source": "/bus-stands/:slug", "destination": "/_app.html" },
+    { "source": "/entrepreneurs/:slug", "destination": "/_app.html" },
+    { "source": "/trains/:slug", "destination": "/_app.html" },
+    { "source": "/emergency/:slug", "destination": "/_app.html" },
+    { "source": "/mistris/:slug", "destination": "/_app.html" },
+    { "source": "/land/:category", "destination": "/_app.html" },
+    { "source": "/p/:slug", "destination": "/_app.html" },
+    { "source": "/group/:id", "destination": "/_app.html" },
+    { "source": "/page/:id", "destination": "/_app.html" },
+    { "source": "/chat/:path*", "destination": "/_app.html" },
+    { "source": "/announcements", "destination": "/_app.html" },
+    { "source": "/reviews", "destination": "/_app.html" },
+    { "source": "/content-policy", "destination": "/_app.html" },
+    { "source": "/health", "destination": "/_app.html" },
+    { "source": "/bus", "destination": "/_app.html" },
+    { "source": "/transport", "destination": "/_app.html" },
+    { "source": "/finance", "destination": "/_app.html" },
+    { "source": "/sports", "destination": "/_app.html" },
+    { "source": "/mela", "destination": "/_app.html" },
+    { "source": "/training", "destination": "/_app.html" },
+    { "source": "/it-centers", "destination": "/_app.html" },
+    { "source": "/computer-training", "destination": "/_app.html" },
+    { "source": "/digital-services", "destination": "/_app.html" },
+    { "source": "/rural-electricity", "destination": "/_app.html" },
+    { "source": "/internet-service", "destination": "/_app.html" },
+    { "source": "/local-providers", "destination": "/_app.html" },
+    { "source": "/local-services", "destination": "/_app.html" },
+    { "source": "/community-clinic", "destination": "/_app.html" },
+    { "source": "/vaccination", "destination": "/_app.html" },
+    { "source": "/insurance", "destination": "/_app.html" },
+    { "source": "/orphanages", "destination": "/_app.html" },
+    { "source": "/zakat", "destination": "/_app.html" },
+    { "source": "/volunteers", "destination": "/_app.html" },
+    { "source": "/eidgah", "destination": "/_app.html" },
+    { "source": "/graveyard", "destination": "/_app.html" },
+    { "source": "/cng-auto", "destination": "/_app.html" },
+    { "source": "/local-transport", "destination": "/_app.html" },
+    { "source": "/bike-share", "destination": "/_app.html" },
+    { "source": "/ride-share", "destination": "/_app.html" },
+    { "source": "/petrol-pump", "destination": "/_app.html" },
+    { "source": "/content-creators", "destination": "/_app.html" }
   ],
   "headers": [
     {
       "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
     },
     {
       "source": "/(.*)\\.html",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
     },
     {
       "source": "/",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
     },
     {
       "source": "/assets/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
       "source": "/(.*\\.(?:jpg|jpeg|png|webp|svg|ico|woff2))",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=2592000, stale-while-revalidate=86400"
-        }
-      ]
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }]
     },
     {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains; preload"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
-        }
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ]
     },
     {
       "source": "/our-puthia.apk",
       "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/vnd.android.package-archive"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"our-puthia.apk\""
-        }
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"our-puthia.apk\"" }
       ]
     }
   ]

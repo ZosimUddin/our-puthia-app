@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DUPLICATE_SERVICE_KEYS, DUPLICATE_REDIRECTS } from './seo-routes.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -332,16 +333,19 @@ async function main() {
     return true;
   };
 
-  // 2. Add all Service Directory routes (/service/:key) from TS config files
+  // 2. Add only non-duplicate Service Directory routes (/service/:key) from TS config files
   const registeredServices = extractRegisteredServices();
   const validServiceKeys = new Set(registeredServices.map((s) => s.id));
   let serviceRouteCount = 0;
   for (const svc of registeredServices) {
+    if (DUPLICATE_SERVICE_KEYS.has(svc.id)) continue;
+    const candidatePath = `/service/${svc.id}`;
+    if (DUPLICATE_REDIRECTS[candidatePath]) continue;
     if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(svc.id)}`, 'weekly', '0.8')) {
       serviceRouteCount++;
     }
   }
-  console.log(`[generate-sitemap] Added ${serviceRouteCount} unique /service/:key directory URL(s).`);
+  console.log(`[generate-sitemap] Added ${serviceRouteCount} unique non-duplicate /service/:key directory URL(s).`);
 
   // 3. Add curated landmark & union detail routes
   for (const placeId of IMPORTANT_PLACE_IDS) {
