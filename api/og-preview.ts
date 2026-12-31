@@ -176,7 +176,7 @@ const UNION_FALLBACKS: Record<string, { name: string; about: string }> = {
 const STATIC_PAGE_META: Record<string, { title: string; description: string; badge: string }> = {
   '/services': {
     title: 'সকল নাগরিক সেবা ও ডিরেক্টরি',
-    description: 'পুঠিয়া উপজেলার ৬০+ নাগরিক সেবা – ডাক্তার, হাসপাতাল, জরুরি নম্বর, পরিবহন, ব্যবসা ও সরকারি অফিস এক প্ল্যাটফর্মে।',
+    description: 'পুঠিয়া উপজেলার ৪৮টি নাগরিক সেবা – ডাক্তার, হাসপাতাল, জরুরি নম্বর, পরিবহন, ব্যবসা ও সরকারি অফিস এক প্ল্যাটফর্মে।',
     badge: 'সেবা ডিরেক্টরি',
   },
   '/history': {

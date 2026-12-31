@@ -6,7 +6,7 @@ import {
 
 export const ProductionDeploymentPipelineView: React.FC = () => {
   const [pipelineSteps, setPipelineSteps] = useState([
-    { id: 1, name: "Staging Environment", label: "🟢 Staging Test", status: "COMPLETED", detail: "স্ট্রেজিং সার্ভারে ৬০+ মডিউল ও এপিআই টেস্ট করা হয়েছে।" },
+    { id: 1, name: "Staging Environment", label: "🟢 Staging Test", status: "COMPLETED", detail: "স্ট্রেজিং সার্ভারে ৪৮টি সেবা মডিউল ও এপিআই টেস্ট করা হয়েছে।" },
     { id: 2, name: "Final QA Audit", label: "🔍 Final QA", status: "COMPLETED", detail: "ফাংশনাল, উইআই এবং মোবাইল রেসপন্সিভনেস ভেরিফাইড।" },
     { id: 3, name: "Security Check", label: "🛡️ Security Check", status: "COMPLETED", detail: "RBAC ফায়ারওয়াল, সেশন কন্ট্রোল ও ২এফএ পারমিশন অডিট।" },
     { id: 4, name: "Performance Check", label: "⚡ Performance Check", status: "COMPLETED", detail: "৩৮ms লোড টাইম ও WebP CDN ইমেজিং ভেরিফাইড।" },

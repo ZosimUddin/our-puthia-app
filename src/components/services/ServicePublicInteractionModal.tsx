@@ -174,7 +174,7 @@ export default function ServicePublicInteractionModal({
                   {service.category || 'সেবা'}
                 </span>
                 <h3 className="text-lg font-black text-slate-900">{service.title}</h3>
-                <p className="text-xs font-bold text-slate-500">উপজেলা ৬৩টি ডিজিটাল নাগরিক সেবা তথ্য</p>
+                <p className="text-xs font-bold text-slate-500">উপজেলা ৪৮টি ডিজিটাল নাগরিক সেবা তথ্য</p>
               </div>
             </div>
 

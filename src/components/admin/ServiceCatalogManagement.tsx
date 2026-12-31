@@ -512,7 +512,7 @@ export default function ServiceCatalogManagement() {
           }`}
         >
           <Grid size={15} />
-          <span>৫২টি সেবা বাটন গ্রিড</span>
+          <span>৪৮টি সেবা বাটন গ্রিড</span>
         </button>
 
         <button
@@ -525,7 +525,7 @@ export default function ServiceCatalogManagement() {
           }`}
         >
           <Sparkles size={15} />
-          <span>৫২টি ই-সেবা ক্যাটালগ</span>
+          <span>৪৮টি ই-সেবা ক্যাটালগ</span>
         </button>
 
         <button
@@ -597,7 +597,7 @@ export default function ServiceCatalogManagement() {
                 <span>ইউজার সাবমিটকৃত নতুন তথ্য ও সেবা মডারেশন</span>
               </h2>
               <p className="text-xs font-medium text-slate-500">
-                নাগরিকদের জমা দেওয়া নতুন সেবা বা প্রতিষ্ঠানের তথ্য রিভিউ, অনুমোদন ও সরাসরি ৬৩টি সেবায় লাইভ করুন।
+                নাগরিকদের জমা দেওয়া নতুন সেবা বা প্রতিষ্ঠানের তথ্য রিভিউ, অনুমোদন ও সরাসরি ৪৮টি সেবায় লাইভ করুন।
               </p>
             </div>
             <span className="px-3 py-1 bg-amber-50 text-amber-800 rounded-full text-xs font-black border border-amber-200">
@@ -821,10 +821,10 @@ export default function ServiceCatalogManagement() {
         <div className="relative z-10 space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 bg-white/15 backdrop-blur-md rounded-full text-xs font-black tracking-wider text-emerald-100 uppercase border border-white/10">
             <Sparkles size={14} className="text-emerald-300" />
-            ৫২টি নাগরিক সেবা কন্ট্রোল সেন্টার (Hub)
+            ৪৮টি নাগরিক সেবা কন্ট্রোল সেন্টার (Hub)
           </div>
           <h1 className="text-2xl md:text-4xl font-black tracking-tight">
-            উপজেলা ৫২টি সেবা ক্যাটালগ ও লিংক কানেকশন
+            উপজেলা ৪৮টি সেবা ক্যাটালগ ও লিংক কানেকশন
           </h1>
           <p className="text-emerald-100/90 text-xs md:text-sm font-medium leading-relaxed max-w-3xl">
             পুঠিয়া উপজেলার সকল নাগরিক সেবা (স্বাস্থ্য, শিক্ষা, কৃষি, নামজারি, জন্মনিবন্ধন, ভাতা, পুলিশ ইত্যাদি) এখানে সুবিন্যস্তভাবে সাজানো, সক্রিয়/নিষ্ক্রিয় ও কানেক্টেড পেজ রুটে সংযুক্ত করুন।
@@ -846,7 +846,7 @@ export default function ServiceCatalogManagement() {
                 className="bg-emerald-500/30 hover:bg-emerald-500/40 text-white border border-emerald-300/40 px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 transition-all cursor-pointer backdrop-blur-sm"
               >
                 <RefreshCw size={14} className={isSeeding ? 'animate-spin' : ''} />
-                <span>পুঠিয়ার ৬৩টি মডেল সেবা সিড করুন</span>
+                <span>পুঠিয়ার ৪৮টি মডেল সেবা সিড করুন</span>
               </button>
             )}
 
@@ -981,7 +981,7 @@ export default function ServiceCatalogManagement() {
         {loading ? (
           <div className="py-20 text-center flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-xs font-bold text-slate-400">৬৩টি সেবার তালিকা লোড হচ্ছে...</p>
+            <p className="text-xs font-bold text-slate-400">৪৮টি সেবার তালিকা লোড হচ্ছে...</p>
           </div>
         ) : filteredServices.length === 0 ? (
           <div className="py-16 text-center text-slate-400 font-bold text-xs space-y-3">
@@ -992,7 +992,7 @@ export default function ServiceCatalogManagement() {
                 onClick={handleSeedDefaultServices}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl font-bold text-xs border-none cursor-pointer"
               >
-                ৬৩টি ডিফল্ট সেবা লোড করুন
+                ৪৮টি ডিফল্ট সেবা লোড করুন
               </button>
             )}
           </div>
@@ -1159,7 +1159,7 @@ export default function ServiceCatalogManagement() {
                   </div>
                   <div>
                     <h3 className="text-lg font-black text-slate-900">
-                      {editingItem ? 'সেবা তথ্য সম্পাদনা (Edit Service)' : 'নতুন ৬৩টি সেবা যোগ করুন (Add Service)'}
+                      {editingItem ? 'সেবা তথ্য সম্পাদনা (Edit Service)' : 'নতুন সেবা যোগ করুন (Add Service)'}
                     </h3>
                     <p className="text-xs font-bold text-slate-400">
                       পুঠিয়া উপজেলা ডিজিটাল প্ল্যাটফর্মের ক্যাটালগ এন্ট্রি

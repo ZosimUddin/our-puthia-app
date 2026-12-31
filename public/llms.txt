@@ -9,7 +9,7 @@ Location: Puthia Upazila, Rajshahi District, Bangladesh (24.3683, 88.8358)
 ## Core Sections
 - [হোমপেজ](https://ourputhia.com/): পুঠিয়ার সকল ডিজিটাল তথ্য ও নাগরিক সেবা
 - [সংবাদ পোর্টাল](https://ourputhia.com/news): পুঠিয়া উপজেলার সর্বশেষ সংবাদ ও নাগরিক প্রতিবেদন
-- [সকল সেবা ডিরেক্টরি](https://ourputhia.com/services): ৬০+ স্থানীয় নাগরিক ও জরুরি সেবা
+- [সকল সেবা ডিরেক্টরি](https://ourputhia.com/services): ৪৮টি স্থানীয় নাগরিক ও জরুরি সেবা
 - [পুঠিয়ার ইতিহাস ও ঐতিহ্য](https://ourputhia.com/history): পুঠিয়া রাজবাড়ী, পঞ্চরত্ন শিব মন্দির, গোবিন্দ মন্দির ও ঐতিহ্যবাহী স্থাপত্য
 - [পর্যটন ও দর্শনীয় স্থান](https://ourputhia.com/tourism): ভ্রমণ গাইড ও দর্শনীয় স্থান
 - [ইউনিয়নসমূহ ও পৌরসভা](https://ourputhia.com/unions): পুঠিয়ার ৬টি ইউনিয়ন ও পৌরসভা পরিচিতি

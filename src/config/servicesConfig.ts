@@ -16,7 +16,7 @@ import { ADDITIONAL_SERVICES_CONFIG } from './additionalServicesConfig';
 
 export * from './serviceConstants';
 
-// Complete 60+ Services Registry
+// Complete 48 Active Homepage Services Registry (plus sub-hub aliases)
 export const SERVICES_CONFIG: Record<string, ServiceConfig> = {
   doctor: {
     id: 'doctor',

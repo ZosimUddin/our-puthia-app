@@ -300,7 +300,7 @@ export const SearchManagementHub: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
-                  { name: 'নাগরিক সেবা ক্যাটালগ', count: '৬৩টি সেবা', status: 'Active Sync', icon: 'Building2' },
+                  { name: 'নাগরিক সেবা ক্যাটালগ', count: '৪৮টি সেবা', status: 'Active Sync', icon: 'Building2' },
                   { name: 'ঐতিহাসিক পর্যটন ও রাজবাড়ি', count: '১২টি স্পট', status: 'Active Sync', icon: 'MapPin' },
                   { name: 'ডাক্তার, ফার্মেসি ও হাসপাতাল', count: '৭৪টি রেকর্ড', status: 'Active Sync', icon: 'Stethoscope' },
                   { name: 'জরুরি রক্তদাতা ডিরেক্টরি', count: '৩৫০+ রক্তদাতা', status: 'Active Sync', icon: 'Heart' },

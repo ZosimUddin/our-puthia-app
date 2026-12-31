@@ -18,7 +18,7 @@ export default function AdminCommandCenter() {
       items: [
         { id: "overview", label: "Overview", icon: <ActivitySquare size={18} /> },
         { id: "users", label: "User Management", icon: <Users size={18} /> },
-        { id: "services", label: "60+ Services Directory", icon: <Building2 size={18} /> },
+        { id: "services", label: "48 Services Directory", icon: <Building2 size={18} /> },
         { id: "verification", label: "Submissions & Verification", icon: <BadgeCheck size={18} /> },
         { id: "reports", label: "Reports & Reviews", icon: <AlertTriangle size={18} /> },
       ]

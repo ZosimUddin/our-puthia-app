@@ -47,7 +47,11 @@ function getStr(fields: Record<string, any> | undefined, ...keys: string[]): str
 function getPubIso(doc: FirestoreDoc): string {
   const candidates = [
     doc.fields?.publishedAt?.timestampValue,
+    doc.fields?.publishedAt?.stringValue,
     doc.fields?.createdAt?.timestampValue,
+    doc.fields?.createdAt?.stringValue,
+    doc.fields?.updatedAt?.timestampValue,
+    doc.fields?.updatedAt?.stringValue,
     doc.createTime,
     doc.updateTime,
   ];
@@ -118,7 +122,7 @@ ${itemsXml}
 `;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=900, stale-while-revalidate=1800');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.statusCode = 200;
   return res.end(xml);

@@ -10,7 +10,6 @@
 
 const PROJECT_ID = 'our-puthia-45c6e';
 const BASE_URL = 'https://ourputhia.com';
-const FALLBACK_LASTMOD = '2026-12-19';
 
 interface StaticRouteEntry {
   path: string;
@@ -137,24 +136,24 @@ const STATIC_ROUTES: StaticRouteEntry[] = [
   { path: '/child-safety', changefreq: 'yearly', priority: '0.6' },
 ];
 
-const SERVICE_DETAIL_COLLECTIONS: Array<{ collection: string; serviceKey: string; priority: string }> = [
-  { collection: 'doctors', serviceKey: 'doctor', priority: '0.7' },
-  { collection: 'hospitals', serviceKey: 'hospital', priority: '0.7' },
-  { collection: 'diagnostic_centers', serviceKey: 'diagnostic', priority: '0.6' },
-  { collection: 'pharmacies', serviceKey: 'pharmacy', priority: '0.6' },
-  { collection: 'restaurants', serviceKey: 'restaurant', priority: '0.6' },
-  { collection: 'hotels', serviceKey: 'hotel', priority: '0.6' },
-  { collection: 'tourism', serviceKey: 'tourist', priority: '0.7' },
-  { collection: 'lawyers', serviceKey: 'lawyer', priority: '0.6' },
-  { collection: 'jobs', serviceKey: 'job', priority: '0.7' },
-  { collection: 'marketplace_items', serviceKey: 'marketplace', priority: '0.6' },
-  { collection: 'bus_stands', serviceKey: 'bus-stand', priority: '0.6' },
-  { collection: 'banks', serviceKey: 'bank', priority: '0.6' },
-  { collection: 'ambulances', serviceKey: 'ambulance', priority: '0.7' },
-  { collection: 'educational_institutions', serviceKey: 'education', priority: '0.6' },
-  { collection: 'ngos', serviceKey: 'ngo', priority: '0.6' },
-  { collection: 'mosques', serviceKey: 'mosque', priority: '0.6' },
-  { collection: 'temples', serviceKey: 'temple', priority: '0.7' },
+const SERVICE_DETAIL_COLLECTIONS: Array<{ collection: string; serviceKey: string; hubPath?: string; priority: string }> = [
+  { collection: 'doctors', serviceKey: 'doctor', hubPath: '/doctors', priority: '0.7' },
+  { collection: 'hospitals', serviceKey: 'hospital', hubPath: '/hospitals', priority: '0.7' },
+  { collection: 'diagnostic_centers', serviceKey: 'diagnostic', hubPath: '/diagnostic', priority: '0.6' },
+  { collection: 'pharmacies', serviceKey: 'pharmacy', hubPath: '/pharmacy', priority: '0.6' },
+  { collection: 'restaurants', serviceKey: 'restaurant', hubPath: '/restaurants', priority: '0.6' },
+  { collection: 'hotels', serviceKey: 'hotel', hubPath: '/hotels', priority: '0.6' },
+  { collection: 'tourism', serviceKey: 'tourist', hubPath: '/tourism', priority: '0.7' },
+  { collection: 'lawyers', serviceKey: 'lawyer', hubPath: '/lawyers', priority: '0.6' },
+  { collection: 'jobs', serviceKey: 'job', hubPath: '/jobs', priority: '0.7' },
+  { collection: 'marketplace_items', serviceKey: 'marketplace', hubPath: '/marketplace', priority: '0.6' },
+  { collection: 'bus_stands', serviceKey: 'bus-stand', hubPath: '/bus-stands', priority: '0.6' },
+  { collection: 'banks', serviceKey: 'bank', hubPath: '/banks', priority: '0.6' },
+  { collection: 'ambulances', serviceKey: 'ambulance', hubPath: '/ambulance', priority: '0.7' },
+  { collection: 'educational_institutions', serviceKey: 'education', hubPath: '/education', priority: '0.6' },
+  { collection: 'ngos', serviceKey: 'ngo', hubPath: '/ngo', priority: '0.6' },
+  { collection: 'mosques', serviceKey: 'mosque', hubPath: '/mosque', priority: '0.6' },
+  { collection: 'temples', serviceKey: 'temple', hubPath: '/temple', priority: '0.7' },
 ];
 
 interface FirestoreDoc {
@@ -206,20 +205,33 @@ function isPublicDoc(fields?: Record<string, any>, requirePublished = false): bo
 function formatDate(doc: FirestoreDoc): string {
   const candidates = [
     doc.fields?.updatedAt?.timestampValue,
+    doc.fields?.updatedAt?.stringValue,
     doc.fields?.publishedAt?.timestampValue,
+    doc.fields?.publishedAt?.stringValue,
     doc.fields?.createdAt?.timestampValue,
+    doc.fields?.createdAt?.stringValue,
     doc.updateTime,
     doc.createTime,
   ];
   for (const val of candidates) {
     if (typeof val === 'string' && val.length >= 10) {
       const datePart = val.slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(datePart) && !Number.isNaN(Date.parse(datePart))) {
         return datePart;
+      }
+      const parsed = Date.parse(val);
+      if (!Number.isNaN(parsed)) {
+        return new Date(parsed).toISOString().slice(0, 10);
       }
     }
   }
-  return FALLBACK_LASTMOD;
+  return '';
+}
+
+function maxDate(a: string, b: string): string {
+  if (!a) return b;
+  if (!b) return a;
+  return b > a ? b : a;
 }
 
 async function fetchCollection(collectionName: string, pageSize = 100): Promise<FirestoreDoc[]> {
@@ -246,25 +258,38 @@ async function fetchCollection(collectionName: string, pageSize = 100): Promise<
 export default async function handler(_req: any, res: any) {
   const urls = new Map<string, { loc: string; lastmod: string; changefreq: string; priority: string }>();
 
-  const addUrl = (path: string, lastmod: string, changefreq: string, priority: string) => {
+  const setUrl = (path: string, lastmod: string, changefreq: string, priority: string) => {
     const normalized = path.startsWith('/') ? path : `/${path}`;
     const loc = `${BASE_URL}${normalized}`;
-    if (!urls.has(loc)) {
+    const existing = urls.get(loc);
+    if (!existing) {
       urls.set(loc, { loc, lastmod, changefreq, priority });
+    } else if (lastmod) {
+      existing.lastmod = maxDate(existing.lastmod, lastmod);
     }
   };
 
-  // 1. Static core & hub routes
+  const bumpHubDate = (path: string, lastmod: string) => {
+    if (!lastmod) return;
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+    const loc = `${BASE_URL}${normalized}`;
+    const existing = urls.get(loc);
+    if (existing) {
+      existing.lastmod = maxDate(existing.lastmod, lastmod);
+    }
+  };
+
+  // 1. Static core & hub routes (omit lastmod until real backing data supplies a date)
   for (const entry of STATIC_ROUTES) {
-    addUrl(entry.path, FALLBACK_LASTMOD, entry.changefreq, entry.priority);
+    setUrl(entry.path, '', entry.changefreq, entry.priority);
   }
 
   // Fallback important places & unions (always indexed even if Firestore query fails)
   for (const pid of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) {
-    addUrl(`/important-places/${pid}`, FALLBACK_LASTMOD, 'monthly', '0.7');
+    setUrl(`/important-places/${pid}`, '', 'monthly', '0.7');
   }
   for (const uid of ['1', '2', '3', '4', '5', '6', '7']) {
-    addUrl(`/unions/${uid}`, FALLBACK_LASTMOD, 'monthly', '0.7');
+    setUrl(`/unions/${uid}`, '', 'monthly', '0.7');
   }
 
   // 2. Parallel Firestore fetches for dynamic content
@@ -292,7 +317,10 @@ export default async function handler(_req: any, res: any) {
   for (const doc of newsDocs) {
     const id = extractDocId(doc.name);
     if (!id || !isPublicDoc(doc.fields, true)) continue;
-    addUrl(`/news/${encodeURIComponent(id)}`, formatDate(doc), 'weekly', '0.8');
+    const lastmod = formatDate(doc);
+    setUrl(`/news/${encodeURIComponent(id)}`, lastmod, 'weekly', '0.8');
+    bumpHubDate('/news', lastmod);
+    bumpHubDate('/', lastmod);
   }
 
   // Photo albums
@@ -301,38 +329,60 @@ export default async function handler(_req: any, res: any) {
     if (!id || !isPublicDoc(doc.fields)) continue;
     const status = (doc.fields?.status?.stringValue || '').toLowerCase();
     if (status && status !== 'approved' && status !== 'published') continue;
-    addUrl(`/photo-gallery/${encodeURIComponent(id)}`, formatDate(doc), 'monthly', '0.7');
+    const lastmod = formatDate(doc);
+    setUrl(`/photo-gallery/${encodeURIComponent(id)}`, lastmod, 'monthly', '0.7');
+    bumpHubDate('/photo-gallery', lastmod);
+    bumpHubDate('/media-gallery', lastmod);
+    bumpHubDate('/', lastmod);
   }
 
   // Important places
   for (const doc of placeDocs) {
     const id = extractDocId(doc.name);
     if (!id || !isPublicDoc(doc.fields)) continue;
-    addUrl(`/important-places/${encodeURIComponent(id)}`, formatDate(doc), 'monthly', '0.7');
+    const lastmod = formatDate(doc);
+    setUrl(`/important-places/${encodeURIComponent(id)}`, lastmod, 'monthly', '0.7');
+    bumpHubDate('/important-places', lastmod);
+    bumpHubDate('/', lastmod);
   }
 
   // Unions
   for (const doc of unionDocs) {
     const id = extractDocId(doc.name);
     if (!id || !isPublicDoc(doc.fields)) continue;
-    addUrl(`/unions/${encodeURIComponent(id)}`, formatDate(doc), 'monthly', '0.7');
+    const lastmod = formatDate(doc);
+    setUrl(`/unions/${encodeURIComponent(id)}`, lastmod, 'monthly', '0.7');
+    bumpHubDate('/unions', lastmod);
+    bumpHubDate('/', lastmod);
   }
 
   // Football hub items
   for (const doc of tournamentDocs) {
     const id = extractDocId(doc.name);
     if (!id || !isPublicDoc(doc.fields)) continue;
-    addUrl(`/football/tournaments/${encodeURIComponent(id)}`, formatDate(doc), 'weekly', '0.7');
+    const lastmod = formatDate(doc);
+    setUrl(`/football/tournaments/${encodeURIComponent(id)}`, lastmod, 'weekly', '0.7');
+    bumpHubDate('/football/tournaments', lastmod);
+    bumpHubDate('/football', lastmod);
+    bumpHubDate('/', lastmod);
   }
   for (const doc of matchDocs) {
     const id = extractDocId(doc.name);
     if (!id || !isPublicDoc(doc.fields)) continue;
-    addUrl(`/football/matches/${encodeURIComponent(id)}`, formatDate(doc), 'daily', '0.6');
+    const lastmod = formatDate(doc);
+    setUrl(`/football/matches/${encodeURIComponent(id)}`, lastmod, 'daily', '0.6');
+    bumpHubDate('/football/matches', lastmod);
+    bumpHubDate('/football', lastmod);
+    bumpHubDate('/', lastmod);
   }
   for (const doc of posterDocs) {
     const id = extractDocId(doc.name);
     if (!id || !isPublicDoc(doc.fields)) continue;
-    addUrl(`/football/posters/${encodeURIComponent(id)}`, formatDate(doc), 'weekly', '0.6');
+    const lastmod = formatDate(doc);
+    setUrl(`/football/posters/${encodeURIComponent(id)}`, lastmod, 'weekly', '0.6');
+    bumpHubDate('/football/posters', lastmod);
+    bumpHubDate('/football', lastmod);
+    bumpHubDate('/', lastmod);
   }
 
   // Core service detail listings
@@ -341,24 +391,28 @@ export default async function handler(_req: any, res: any) {
     for (const doc of docs) {
       const id = extractDocId(doc.name);
       if (!id || !isPublicDoc(doc.fields)) continue;
-      addUrl(
+      const lastmod = formatDate(doc);
+      setUrl(
         `/service/${encodeURIComponent(cfg.serviceKey)}/${encodeURIComponent(id)}`,
-        formatDate(doc),
+        lastmod,
         'monthly',
         cfg.priority
       );
+      if (cfg.hubPath) bumpHubDate(cfg.hubPath, lastmod);
+      bumpHubDate('/services', lastmod);
+      bumpHubDate('/', lastmod);
     }
   });
 
   const entriesXml = Array.from(urls.values())
-    .map(
-      (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-    <lastmod>${escapeXml(u.lastmod)}</lastmod>
+    .map((u) => {
+      const lastmodLine = u.lastmod ? `\n    <lastmod>${escapeXml(u.lastmod)}</lastmod>` : '';
+      return `  <url>
+    <loc>${escapeXml(u.loc)}</loc>${lastmodLine}
     <changefreq>${escapeXml(u.changefreq)}</changefreq>
     <priority>${escapeXml(u.priority)}</priority>
-  </url>`
-    )
+  </url>`;
+    })
     .join('\n');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -368,7 +422,7 @@ ${entriesXml}
 `;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=900, s-maxage=1800, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.statusCode = 200;
   return res.end(xml);

@@ -192,14 +192,14 @@ export const ServicesGridManagement: React.FC = () => {
     }
   };
 
-  // Restore Default 52 Services
+  // Restore Default 48 Services
   const handleResetToDefault = async () => {
     
     setLoading(true);
     const success = await ServicesGridService.resetToDefaultGrid();
     setLoading(false);
     if (success) {
-      toast.success('সফলভাবে ডিফল্ট ৫২টি সেবায় রিসেট করা হয়েছে');
+      toast.success('সফলভাবে ডিফল্ট ৪৮টি সেবায় রিসেট করা হয়েছে');
     } else {
       toast.error('রিসেট করতে ব্যর্থ হয়েছে');
     }
@@ -217,7 +217,7 @@ export const ServicesGridManagement: React.FC = () => {
         <div className="relative z-10 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="px-3 py-1 bg-white/20 text-white text-xs font-black rounded-full border border-white/30 uppercase tracking-wide flex items-center gap-1.5 w-fit shadow-2xs">
-              <Sparkles size={14} /> এক নজরে ৫২টি নাগরিক সেবা ম্যানেজমেন্ট
+              <Sparkles size={14} /> এক নজরে ৪৮টি নাগরিক সেবা ম্যানেজমেন্ট
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -225,7 +225,7 @@ export const ServicesGridManagement: React.FC = () => {
                 onClick={handleResetToDefault}
                 className="px-3.5 py-2 bg-emerald-950/70 hover:bg-emerald-950 text-emerald-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-emerald-400/30 whitespace-nowrap"
               >
-                <RotateCcw size={14} /> ডিফল্ট ৫২টি সেবায় রিসেট
+                <RotateCcw size={14} /> ডিফল্ট ৪৮টি সেবায় রিসেট
               </button>
               <button
                 type="button"
@@ -238,10 +238,10 @@ export const ServicesGridManagement: React.FC = () => {
           </div>
 
           <h2 className="text-xl sm:text-2xl font-black text-white">
-            হোমপেজ ৫২টি মূল সেবা গ্রিড কাস্টমাইজেশন
+            হোমপেজ ৪৮টি মূল সেবা গ্রিড কাস্টমাইজেশন
           </h2>
           <p className="text-xs sm:text-sm text-emerald-100/90 font-medium max-w-3xl">
-            নাগরিক হোমপেজের "এক নজরে সকল সেবা" গ্রিডের সকল ৫২টি আইকন, শিরোনাম, গন্তব্য লিংক, রঙ, ব্যাজ ও প্রদর্শনক্রম সরাসরি এখান থেকে নিয়ন্ত্রণ করুন।
+            নাগরিক হোমপেজের "এক নজরে সকল সেবা" গ্রিডের সকল ৪৮টি আইকন, শিরোনাম, গন্তব্য লিংক, রঙ, ব্যাজ ও প্রদর্শনক্রম সরাসরি এখান থেকে নিয়ন্ত্রণ করুন।
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-2.5 text-xs font-bold text-emerald-200">

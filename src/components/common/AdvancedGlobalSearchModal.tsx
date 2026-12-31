@@ -525,7 +525,7 @@ export const AdvancedGlobalSearchModal: React.FC<AdvancedGlobalSearchModalProps>
                 <div className="p-4 bg-gradient-to-r from-emerald-900 to-teal-900 rounded-2xl text-white space-y-2 relative overflow-hidden">
                   <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
                   <span className="px-2 py-0.5 bg-emerald-500/30 text-emerald-300 text-[10px] font-black rounded-lg border border-emerald-400/30">
-                    ⚡ ৬০+ পরিষেবা একত্রে
+                    ⚡ ৪৮টি সেবা একত্রে
                   </span>
                   <h4 className="text-sm font-black">আমাদের পুঠিয়ার ডিজিটাল তথ্যকোষ</h4>
                   <p className="text-xs text-emerald-100/80 leading-relaxed">

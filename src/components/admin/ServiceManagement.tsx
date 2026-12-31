@@ -409,7 +409,7 @@ export default function ServiceManagement() {
   };
 
   const tabs = [
-    { id: 'services', label: '৫২টি সেবা ম্যানেজমেন্ট', icon: Sparkles },
+    { id: 'services', label: '৪৮টি সেবা ম্যানেজমেন্ট', icon: Sparkles },
     { id: 'business', label: 'বিজনেস ডিরেক্টরি', icon: Building2 },
     { id: 'health', label: 'স্বাস্থ্য ও রক্তদাতা', icon: HeartPulse },
     { id: 'education', label: 'শিক্ষা প্রতিষ্ঠান', icon: GraduationCap },

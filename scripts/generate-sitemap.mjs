@@ -3,7 +3,7 @@
  * scripts/generate-sitemap.mjs
  *
  * Comprehensive Dynamic Sitemap Generator for "আমাদের পুঠিয়া"
- * Merges canonical static URLs (public/sitemap.xml), all 60+ service directory URLs
+ * Merges canonical static URLs (public/sitemap.xml), registered service directory URLs
  * from servicesConfig.ts + additionalServicesConfig.ts, and paginated live documents
  * from Firestore REST API (news, photo albums, service items, football hub, citizen profiles).
  *
@@ -33,21 +33,21 @@ const MAX_SITEMAP_URLS = 50000;
 const PAGE_SIZE = 300;
 const MAX_PAGES_PER_COLLECTION = 50;
 
-// Service collection -> canonical serviceKey mapping for publicly readable directory collections
+// Service collection -> canonical serviceKey & hub path mapping for publicly readable directory collections
 const DIRECTORY_COLLECTION_TO_KEY = [
-  { collection: 'doctors', serviceKey: 'doctor' },
-  { collection: 'hospitals', serviceKey: 'hospital' },
-  { collection: 'diagnostic_centers', serviceKey: 'diagnostic' },
-  { collection: 'educational_institutions', serviceKey: 'education' },
-  { collection: 'banks', serviceKey: 'bank' },
-  { collection: 'ngos', serviceKey: 'ngo' },
-  { collection: 'emergency_services', serviceKey: 'emergency' },
-  { collection: 'tourism', serviceKey: 'tourist' },
-  { collection: 'jobs', serviceKey: 'job' },
-  { collection: 'businesses', serviceKey: 'business' },
-  { collection: 'volunteers', serviceKey: 'volunteer' },
-  { collection: 'videos', serviceKey: 'video' },
-  { collection: 'vehicle_rentals', serviceKey: 'car-rental' },
+  { collection: 'doctors', serviceKey: 'doctor', hubPath: '/doctors' },
+  { collection: 'hospitals', serviceKey: 'hospital', hubPath: '/hospitals' },
+  { collection: 'diagnostic_centers', serviceKey: 'diagnostic', hubPath: '/diagnostic' },
+  { collection: 'educational_institutions', serviceKey: 'education', hubPath: '/education' },
+  { collection: 'banks', serviceKey: 'bank', hubPath: '/banks' },
+  { collection: 'ngos', serviceKey: 'ngo', hubPath: '/ngo' },
+  { collection: 'emergency_services', serviceKey: 'emergency', hubPath: '' },
+  { collection: 'tourism', serviceKey: 'tourist', hubPath: '/tourism' },
+  { collection: 'jobs', serviceKey: 'job', hubPath: '/jobs' },
+  { collection: 'businesses', serviceKey: 'business', hubPath: '/business' },
+  { collection: 'volunteers', serviceKey: 'volunteer', hubPath: '' },
+  { collection: 'videos', serviceKey: 'video', hubPath: '/video-gallery' },
+  { collection: 'vehicle_rentals', serviceKey: 'car-rental', hubPath: '/vehicle-rental' },
 ];
 
 const IMPORTANT_PLACE_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p11'];
@@ -194,11 +194,50 @@ async function fetchCollectionPaginated(projectId, collectionName, maskFields = 
 }
 
 /**
- * Helper to create a clean <url> XML entry
+ * Extracts a real YYYY-MM-DD lastmod date from a Firestore REST document.
+ * Checks updatedAt, publishedAt, createdAt (timestampValue or stringValue), then updateTime/createTime.
+ * Returns '' if no valid real date is available (never fakes a date).
  */
-function buildUrlBlock(locUrl, changefreq = 'weekly', priority = '0.7') {
+function extractLastMod(doc) {
+  const fields = doc?.fields || {};
+  const candidates = [
+    fields.updatedAt?.timestampValue,
+    fields.updatedAt?.stringValue,
+    fields.publishedAt?.timestampValue,
+    fields.publishedAt?.stringValue,
+    fields.createdAt?.timestampValue,
+    fields.createdAt?.stringValue,
+    doc?.updateTime,
+    doc?.createTime,
+  ];
+  for (const val of candidates) {
+    if (typeof val === 'string' && val.length >= 10) {
+      const datePart = val.slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(datePart) && !Number.isNaN(Date.parse(datePart))) {
+        return datePart;
+      }
+      const parsed = Date.parse(val);
+      if (!Number.isNaN(parsed)) {
+        return new Date(parsed).toISOString().slice(0, 10);
+      }
+    }
+  }
+  return '';
+}
+
+function maxDate(a, b) {
+  if (!a) return b || '';
+  if (!b) return a;
+  return b > a ? b : a;
+}
+
+/**
+ * Helper to create a clean <url> XML entry (omits <lastmod> if unknown)
+ */
+function buildUrlBlock(locUrl, changefreq = 'weekly', priority = '0.7', lastmod = '') {
+  const lastmodLine = lastmod ? `\n    <lastmod>${escapeXml(lastmod)}</lastmod>` : '';
   return `  <url>
-    <loc>${escapeXml(locUrl)}</loc>
+    <loc>${escapeXml(locUrl)}</loc>${lastmodLine}
     <changefreq>${escapeXml(changefreq)}</changefreq>
     <priority>${escapeXml(priority)}</priority>
   </url>`;
@@ -324,11 +363,18 @@ async function main() {
   }
 
   const dynamicEntries = [];
-  const addEntry = (locUrl, changefreq = 'weekly', priority = '0.7') => {
+  const hubLastMod = new Map();
+  const recordHubDate = (hubPath, dateStr) => {
+    if (!hubPath || !dateStr) return;
+    const locUrl = hubPath.startsWith('http') ? hubPath : `${SITE_ORIGIN}${hubPath}`;
+    hubLastMod.set(locUrl, maxDate(hubLastMod.get(locUrl), dateStr));
+  };
+
+  const addEntry = (locUrl, changefreq = 'weekly', priority = '0.7', lastmod = '') => {
     if (!locUrl || seenLocs.has(locUrl)) return false;
     if (staticBlocks.length + dynamicEntries.length >= MAX_SITEMAP_URLS) return false;
     seenLocs.add(locUrl);
-    dynamicEntries.push(buildUrlBlock(locUrl, changefreq, priority));
+    dynamicEntries.push({ locUrl, changefreq, priority, lastmod });
     return true;
   };
 
@@ -369,15 +415,18 @@ async function main() {
 
   // 4a. News articles (status === 'published')
   try {
-    const newsDocs = await fetchCollectionPaginated(projectId, 'news', ['status']);
+    const newsDocs = await fetchCollectionPaginated(projectId, 'news', ['status', 'updatedAt', 'publishedAt', 'createdAt']);
     for (const doc of newsDocs) {
       const docId = (doc.name || '').split('/').pop() || '';
       if (!docId || !ID_REGEX.test(docId)) continue;
       const status = doc.fields?.status?.stringValue;
       if (status !== 'published') continue;
-      if (addEntry(`${SITE_ORIGIN}/news/${encodeURIComponent(docId)}`, 'weekly', '0.7')) {
+      const lastmod = extractLastMod(doc);
+      if (addEntry(`${SITE_ORIGIN}/news/${encodeURIComponent(docId)}`, 'weekly', '0.7', lastmod)) {
         stats.news++;
       }
+      recordHubDate('/news', lastmod);
+      recordHubDate('/', lastmod);
     }
   } catch (err) {
     console.warn(`[generate-sitemap] Warning fetching news: ${err.message}`);
@@ -385,31 +434,43 @@ async function main() {
 
   // 4b. Photo Albums
   try {
-    const albumDocs = await fetchCollectionPaginated(projectId, 'photo_albums', ['status']);
+    const albumDocs = await fetchCollectionPaginated(projectId, 'photo_albums', ['status', 'updatedAt', 'publishedAt', 'createdAt']);
     for (const doc of albumDocs) {
       const docId = (doc.name || '').split('/').pop() || '';
       if (!docId || !ID_REGEX.test(docId)) continue;
       const status = (doc.fields?.status?.stringValue || '').toLowerCase();
       if (status && status !== 'approved' && status !== 'published') continue;
-      if (addEntry(`${SITE_ORIGIN}/photo-gallery/${encodeURIComponent(docId)}`, 'monthly', '0.7')) {
+      const lastmod = extractLastMod(doc);
+      if (addEntry(`${SITE_ORIGIN}/photo-gallery/${encodeURIComponent(docId)}`, 'monthly', '0.7', lastmod)) {
         stats.albums++;
       }
+      recordHubDate('/photo-gallery', lastmod);
+      recordHubDate('/media-gallery', lastmod);
+      recordHubDate('/', lastmod);
     }
   } catch (err) {
     console.warn(`[generate-sitemap] Warning fetching photo_albums: ${err.message}`);
   }
 
   // 4c. Public Service Directory Items (/service/:serviceKey/:id)
-  for (const { collection, serviceKey } of DIRECTORY_COLLECTION_TO_KEY) {
+  for (const { collection, serviceKey, hubPath } of DIRECTORY_COLLECTION_TO_KEY) {
     try {
-      const docs = await fetchCollectionPaginated(projectId, collection, ['status', 'isBlocked', 'isBanned', 'isDeleted']);
+      const docs = await fetchCollectionPaginated(projectId, collection, ['status', 'isBlocked', 'isBanned', 'isDeleted', 'updatedAt', 'publishedAt', 'createdAt']);
       for (const doc of docs) {
         const docId = (doc.name || '').split('/').pop() || '';
         if (!docId || !ID_REGEX.test(docId)) continue;
         if (!isPublicDocument(doc.fields)) continue;
-        if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(serviceKey)}/${encodeURIComponent(docId)}`, 'weekly', '0.6')) {
+        const lastmod = extractLastMod(doc);
+        if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(serviceKey)}/${encodeURIComponent(docId)}`, 'weekly', '0.6', lastmod)) {
           stats.serviceItems++;
         }
+        if (hubPath) {
+          recordHubDate(hubPath, lastmod);
+          if (hubPath === '/video-gallery') recordHubDate('/media-gallery', lastmod);
+        }
+        recordHubDate(`/service/${encodeURIComponent(serviceKey)}`, lastmod);
+        recordHubDate('/services', lastmod);
+        recordHubDate('/', lastmod);
       }
     } catch (err) {
       console.warn(`[generate-sitemap] Warning fetching directory "${collection}": ${err.message}`);
@@ -418,16 +479,20 @@ async function main() {
 
   // 4d. Generic upazila_services collection (resolve serviceKey dynamically)
   try {
-    const upazilaDocs = await fetchCollectionPaginated(projectId, 'upazila_services', ['status', 'serviceKey', 'category', 'isBlocked']);
+    const upazilaDocs = await fetchCollectionPaginated(projectId, 'upazila_services', ['status', 'serviceKey', 'category', 'isBlocked', 'updatedAt', 'publishedAt', 'createdAt']);
     for (const doc of upazilaDocs) {
       const docId = (doc.name || '').split('/').pop() || '';
       if (!docId || !ID_REGEX.test(docId)) continue;
       if (!isPublicDocument(doc.fields)) continue;
       const rawKey = doc.fields?.serviceKey?.stringValue || doc.fields?.category?.stringValue || '';
       if (!rawKey || !validServiceKeys.has(rawKey)) continue;
-      if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(rawKey)}/${encodeURIComponent(docId)}`, 'weekly', '0.6')) {
+      const lastmod = extractLastMod(doc);
+      if (addEntry(`${SITE_ORIGIN}/service/${encodeURIComponent(rawKey)}/${encodeURIComponent(docId)}`, 'weekly', '0.6', lastmod)) {
         stats.serviceItems++;
       }
+      recordHubDate(`/service/${encodeURIComponent(rawKey)}`, lastmod);
+      recordHubDate('/services', lastmod);
+      recordHubDate('/', lastmod);
     }
   } catch (err) {
     console.warn(`[generate-sitemap] Warning fetching upazila_services: ${err.message}`);
@@ -440,15 +505,19 @@ async function main() {
     { collection: 'footballPosters', prefix: '/football/posters', changefreq: 'weekly' },
   ]) {
     try {
-      const docs = await fetchCollectionPaginated(projectId, collection, ['status', 'isPublic']);
+      const docs = await fetchCollectionPaginated(projectId, collection, ['status', 'isPublic', 'updatedAt', 'publishedAt', 'createdAt']);
       for (const doc of docs) {
         const docId = (doc.name || '').split('/').pop() || '';
         if (!docId || !ID_REGEX.test(docId)) continue;
         if (!isPublicDocument(doc.fields)) continue;
         if (doc.fields?.isPublic?.booleanValue === false) continue;
-        if (addEntry(`${SITE_ORIGIN}${prefix}/${encodeURIComponent(docId)}`, changefreq, '0.6')) {
+        const lastmod = extractLastMod(doc);
+        if (addEntry(`${SITE_ORIGIN}${prefix}/${encodeURIComponent(docId)}`, changefreq, '0.6', lastmod)) {
           stats.football++;
         }
+        recordHubDate(prefix, lastmod);
+        recordHubDate('/football', lastmod);
+        recordHubDate('/', lastmod);
       }
     } catch (err) {
       console.warn(`[generate-sitemap] Warning fetching ${collection}: ${err.message}`);
@@ -457,16 +526,18 @@ async function main() {
 
   // 4f. Sub-menu custom pages (/p/:slug)
   try {
-    const subPages = await fetchCollectionPaginated(projectId, 'sub_menu_pages', ['slug', 'status', 'isPublished']);
+    const subPages = await fetchCollectionPaginated(projectId, 'sub_menu_pages', ['slug', 'status', 'isPublished', 'updatedAt', 'publishedAt', 'createdAt']);
     for (const doc of subPages) {
       const docId = (doc.name || '').split('/').pop() || '';
       if (!isPublicDocument(doc.fields)) continue;
       if (doc.fields?.isPublished?.booleanValue === false) continue;
       const slug = (doc.fields?.slug?.stringValue || docId).trim();
       if (!slug || !ID_REGEX.test(slug)) continue;
-      if (addEntry(`${SITE_ORIGIN}/p/${encodeURIComponent(slug)}`, 'monthly', '0.6')) {
+      const lastmod = extractLastMod(doc);
+      if (addEntry(`${SITE_ORIGIN}/p/${encodeURIComponent(slug)}`, 'monthly', '0.6', lastmod)) {
         stats.subPages++;
       }
+      recordHubDate('/', lastmod);
     }
   } catch (err) {
     console.warn(`[generate-sitemap] Warning fetching sub_menu_pages: ${err.message}`);
@@ -479,10 +550,23 @@ async function main() {
     `[generate-sitemap] Dynamic Firestore URLs -> news: ${stats.news}, albums: ${stats.albums}, serviceItems: ${stats.serviceItems}, football: ${stats.football}, subPages: ${stats.subPages}, profiles: 0 (excluded)`
   );
 
-  // 5. Assemble XML
+  // 5. Assemble XML (inject real hub lastmod dates where available; omit unknown dates)
   const formattedStatic = staticBlocks
-    .map((block) =>
-      block
+    .map((block) => {
+      const locMatch = block.match(/<loc>\s*([^<\s]+)\s*<\/loc>/);
+      const loc = locMatch?.[1]?.trim();
+      const realLastMod = loc ? hubLastMod.get(loc) || '' : '';
+      let updatedBlock = block;
+      if (realLastMod && !/<lastmod>/.test(updatedBlock)) {
+        updatedBlock = updatedBlock.replace(
+          /<loc>\s*([^<\s]+)\s*<\/loc>/,
+          `<loc>$1</loc><lastmod>${escapeXml(realLastMod)}</lastmod>`
+        );
+      }
+      // Normalize single-line <url><loc>...</loc>...</url> into clean multi-line XML
+      updatedBlock = updatedBlock
+        .replace(/></g, '>\n<');
+      return updatedBlock
         .split('\n')
         .map((line) => {
           const trimmed = line.trim();
@@ -493,11 +577,13 @@ async function main() {
           return '    ' + trimmed;
         })
         .filter(Boolean)
-        .join('\n')
-    )
+        .join('\n');
+    })
     .join('\n');
 
-  const formattedDynamic = dynamicEntries.join('\n');
+  const formattedDynamic = dynamicEntries
+    .map((entry) => buildUrlBlock(entry.locUrl, entry.changefreq, entry.priority, entry.lastmod || hubLastMod.get(entry.locUrl) || ''))
+    .join('\n');
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

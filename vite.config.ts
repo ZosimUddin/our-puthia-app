@@ -28,8 +28,9 @@ export default defineConfig(() => {
           orientation: 'portrait',
           background_color: '#064e3b',
           theme_color: '#064e3b',
+          lang: 'bn',
           scope: '/',
-          categories: ['government', 'utilities', 'travel', 'medical'],
+          categories: ['utilities', 'travel', 'medical', 'news'],
           icons: [
             {
               src: '/pwa-192x192.png',

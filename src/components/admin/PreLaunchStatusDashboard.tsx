@@ -17,7 +17,7 @@ export const INITIAL_PRELAUNCH_CHECKS: PreLaunchCheckItem[] = [
   {
     id: "CHK-01",
     category: "Functional & Modules",
-    title: "৬০+ ক্যাটাগরি ও সার্ভিস ডিরেক্টরি",
+    title: "৪৮টি ক্যাটাগরি ও সার্ভিস ডিরেক্টরি",
     description: "ডাক্তার, হাসপাতাল, রক্তদাতা, বানেশ্বর হাট, পুঠিয়া রাজবাড়ি, পুলিশ ও ফায়ার সার্ভিস টেস্ট করা হয়েছে।",
     status: "PASSED",
     metrics: "100% Functional"
@@ -96,7 +96,7 @@ export const PreLaunchStatusDashboard: React.FC = () => {
           </span>
           <h2 className="text-2xl sm:text-3xl font-black">আমাদের পুঠিয়া - ফাইনাল কোয়ালিটি ও প্রোডাকশন লঞ্চ</h2>
           <p className="text-xs text-emerald-100/90 font-medium max-w-xl">
-            ৬০+ সেবা ডিরেক্টরি, PWA অ্যাপ অভিজ্ঞতা, AI ভয়েস, সিকিউরিটি, ডিজাস্টার রিকভারি ও অ্যাক্সেসেবিলিটি অডিট সম্পন্ন
+            ৪৮টি সেবা ডিরেক্টরি, PWA অ্যাপ অভিজ্ঞতা, AI ভয়েস, সিকিউরিটি, ডিজাস্টার রিকভারি ও অ্যাক্সেসেবিলিটি অডিট সম্পন্ন
           </p>
         </div>
 

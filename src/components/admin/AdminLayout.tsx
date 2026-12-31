@@ -229,7 +229,7 @@ const AdminLayout: React.FC = () => {
           keywords: ['রক্ত', 'ব্লাড', 'blood', 'ডোনার', 'রক্তদাতা', 'ইনভেন্টরি', 'স্টক']
         },
         { 
-          name: '৫২টি নাগরিক সেবা ক্যাটালগ', 
+          name: '৪৮টি নাগরিক সেবা ক্যাটালগ', 
           href: '/admin/63-services', 
           icon: Sparkles, 
           roles: ['super_admin', 'admin', 'editor'],
@@ -546,7 +546,7 @@ const AdminLayout: React.FC = () => {
     // Admin / Super Admin
     return [
       { name: 'ড্যাশবোর্ড', icon: LayoutDashboard, href: roleConfig.dashboardHref },
-      { name: '৫২টি সেবা', icon: Sparkles, href: '/admin/63-services' },
+      { name: '৪৮টি সেবা', icon: Sparkles, href: '/admin/63-services' },
       { name: 'ব্যবসা', icon: Store, href: '/admin/businesses' },
       { name: 'ইউজার', icon: Users, href: '/admin/users' },
       { name: 'সেটিংস', icon: Settings, href: '/admin/settings' },

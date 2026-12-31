@@ -130,7 +130,7 @@ export default function SiteManagement() {
                 <div className="p-6 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-black text-emerald-900">হোমপেজ লেআউট ও হিরো সেকশন বিল্ডার</h4>
-                    <p className="text-xs text-emerald-700 font-medium">হিরো ব্যানার, ৬৩টি সেবা গ্রিড ও নোটিশ উইজেট কাস্টমাইজ করুন।</p>
+                    <p className="text-xs text-emerald-700 font-medium">হিরো ব্যানার, ৪৮টি সেবা গ্রিড ও নোটিশ উইজেট কাস্টমাইজ করুন।</p>
                   </div>
                   <button onClick={() => window.location.href = '/admin/banners'} className="px-4 py-2 bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer">
                     হিরো ব্যানার ম্যানেজমেন্ট
