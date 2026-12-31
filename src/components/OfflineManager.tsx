@@ -1,5 +1,4 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { WifiOff, Wifi, AlertTriangle, RefreshCw, X, Info, ChevronDown, ChevronUp } from 'lucide-react';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 
@@ -74,15 +73,10 @@ export function OfflineManager({ children }: { children: React.ReactNode }) {
     <OfflineContext.Provider value={contextValue}>
       {/* Top Banner Alert System for Offline Mode */}
       <div className="relative z-[9990]">
-        <AnimatePresence>
-          {!isOnline && (
-            <motion.div
-              initial={{ height: 0, opacity: 0, y: -20 }}
-              animate={{ height: 'auto', opacity: 1, y: 0 }}
-              exit={{ height: 0, opacity: 0, y: -20 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white shadow-lg sticky top-0 left-0 right-0 z-[9999]"
-            >
+        {!isOnline && (
+          <div
+            className="bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white shadow-lg sticky top-0 left-0 right-0 z-[9999]"
+          >
               {!isMinimized ? (
                 <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -138,14 +132,10 @@ export function OfflineManager({ children }: { children: React.ReactNode }) {
                   </div>
 
                   {/* Expandable Details Drawer */}
-                  <AnimatePresence>
-                    {showDetails && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="mt-3 pt-3 border-t border-white/20 text-xs text-amber-50 space-y-2"
-                      >
+                  {showDetails && (
+                    <div
+                      className="mt-3 pt-3 border-t border-white/20 text-xs text-amber-50 space-y-2"
+                    >
                         <p className="font-black text-white flex items-center gap-1.5">
                           <AlertTriangle className="w-4 h-4 text-amber-300" /> অফলাইন মোডে সীমাবদ্ধতাসমূহ:
                         </p>
@@ -163,9 +153,8 @@ export function OfflineManager({ children }: { children: React.ReactNode }) {
                         <p className="text-[10px] text-amber-200/80 italic">
                           💡 টিপস: ইন্টারনেট সংযোগ ফিরে আসলে স্বয়ংক্রিয়ভাবে স্বাভাবিক মোডে ফিরে যাবে।
                         </p>
-                      </motion.div>
+                      </div>
                     )}
-                  </AnimatePresence>
                 </div>
               ) : (
                 /* Minimized Floating Bar */
@@ -182,15 +171,12 @@ export function OfflineManager({ children }: { children: React.ReactNode }) {
                   </button>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
 
           {/* Connection Restored Success Alert */}
           {isOnline && showRestored && (
-            <motion.div
-              initial={{ height: 0, opacity: 0, y: -20 }}
-              animate={{ height: 'auto', opacity: 1, y: 0 }}
-              exit={{ height: 0, opacity: 0, y: -20 }}
+            <div
               className="bg-emerald-600 text-white shadow-md sticky top-0 left-0 right-0 z-[9999]"
             >
               <div className="max-w-7xl mx-auto px-4 py-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
@@ -207,9 +193,8 @@ export function OfflineManager({ children }: { children: React.ReactNode }) {
                   <X className="w-4 h-4 text-emerald-100" />
                 </button>
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
       </div>
 
       {/* Render children so the app remains navigable offline */}

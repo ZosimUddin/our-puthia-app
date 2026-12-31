@@ -9,7 +9,6 @@ import {
   Pin, 
   Info 
 } from "lucide-react";
-import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { subscribeNoticeItems } from "../../services/noticeService";
@@ -121,20 +120,14 @@ export const NoticeTickerBar: React.FC = () => {
         aria-label="জরুরি নোটিশ স্ক্রলার"
       >
         {/* Left Tag with subtle animation */}
-          <motion.div 
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ repeat: Infinity, repeatDelay: 3, duration: 0.35 }}
+          <div 
             className={`flex items-center gap-1.5 md:gap-3 ${theme.badge} px-3.5 py-1.5 md:px-8 md:py-4 rounded-full text-xs md:text-3xl font-black shrink-0 border shadow-2xs`}
           >
-            <motion.div
-              animate={{ rotate: [0, -10, 10, -6, 0] }}
-              transition={{ repeat: Infinity, repeatDelay: 3, duration: 0.5 }}
-              className={theme.iconColor}
-            >
+            <div className={theme.iconColor}>
               {renderBadgeIcon()}
-            </motion.div>
+            </div>
             <span>{badgeLabel}</span>
-          </motion.div>
+          </div>
 
           {/* Continuous Marquee Ticker */}
           <div className="overflow-hidden relative flex-1 flex items-center h-5 md:h-16">

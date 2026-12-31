@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AppSettings } from '../types';
-import { getAppSettings } from '../api';
 
 const defaultSettings: AppSettings = {
   appName: 'আমাদের পুঠিয়া',
@@ -37,13 +36,19 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getAppSettings().then(data => {
-      setSettings(data);
-      setLoading(false);
-    }).catch(err => {
-      console.warn("Error loading settings:", err?.message || err);
-      setLoading(false);
-    });
+    let active = true;
+    import('../api')
+      .then(({ getAppSettings }) => getAppSettings())
+      .then(data => {
+        if (!active) return;
+        setSettings(data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.warn("Error loading settings:", err?.message || err);
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
   return (

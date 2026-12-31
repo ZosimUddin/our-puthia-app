@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "./";
+@source "../index.html";
 
 @theme {
   --font-sans: "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
@@ -292,69 +294,13 @@ a.min-w-0,
   --tw-gradient-to: var(--primary-light) !important;
 }
 
-body, h1, h2, h3, h4, h5, h6, p, span, div, a, button {
-  font-family: 'Hind Siliguri', sans-serif;
-}
-
 body {
-  line-height: 1.55;
   color: var(--text-primary);
   background-color: var(--background);
-  overflow-x: clip !important;
-  width: 100%;
-  max-width: 100vw;
-  touch-action: manipulation;
 }
 
-html {
-  overflow-x: clip !important;
-  width: 100%;
-  max-width: 100vw;
-}
-
-#root {
-  overflow-x: clip !important;
-  width: 100%;
-  max-width: 100vw;
-  position: relative;
-}
-
-/* Card hover and active press standards */
-.ui-card-hover {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
 .ui-card-hover:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
-}
-.ui-card-hover:active {
-  transform: scale(0.98);
-}
-
-.btn-press {
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.btn-press:active {
-  transform: scale(0.95);
-}
-
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  #printable-certificate-area, #printable-certificate-area * {
-    visibility: visible;
-  }
-  #printable-certificate-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 20px;
-    box-shadow: none !important;
-    border: none !important;
-  }
 }
 
 /* Unified Hero Banner Styles */

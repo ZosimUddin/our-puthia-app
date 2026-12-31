@@ -25,7 +25,7 @@ import {
   UploadTask,
   StorageReference
 } from "firebase/storage";
-import { storage } from "../firebase";
+import { storage } from "../firebaseStorage";
 
 export type StorageCategory = 
   | 'profiles' 

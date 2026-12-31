@@ -7,9 +7,6 @@ import {
   getDocFromServer 
 } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
-import { getStorage } from "firebase/storage";
-import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "firebase/messaging";
-import { getAnalytics, isSupported as isAnalyticsSupported } from "firebase/analytics";
 import firebaseConfig from "../firebase-applet-config.json";
 
 // Global guards to prevent transient Firestore WebChannel assertion errors (ca9 / b815) from crashing the UI
@@ -89,10 +86,15 @@ export const db = customDatabaseId
 
 export const auth = getAuth(app);
 auth.languageCode = "bn";
-export const storage = getStorage(app);
+
+export const getLazyStorage = async () => {
+  const { storage } = await import("./firebaseStorage");
+  return storage;
+};
 
 export const initMessaging = async () => {
   try {
+    const { getMessaging, isSupported: isMessagingSupported } = await import("firebase/messaging");
     const supported = await isMessagingSupported();
     if (supported) {
       return getMessaging(app);
@@ -114,6 +116,7 @@ export const initAnalytics = async () => {
       console.log("Firebase Analytics initialization skipped in preview/sandbox environment.");
       return null;
     }
+    const { getAnalytics, isSupported: isAnalyticsSupported } = await import("firebase/analytics");
     const supported = await isAnalyticsSupported();
     if (supported) {
       return getAnalytics(app);
@@ -123,9 +126,6 @@ export const initAnalytics = async () => {
   }
   return null;
 };
-
-// Initialize Analytics directly if supported
-initAnalytics();
 
 export const requestNotificationPermission = async () => {
   try {
@@ -152,6 +152,7 @@ export const requestNotificationPermission = async () => {
               console.warn('[firebase] SW ready wait skipped:', swErr);
             }
           }
+          const { getToken } = await import("firebase/messaging");
           const token = await getToken(messaging, {
             vapidKey: vapidKey,
             serviceWorkerRegistration: swReg

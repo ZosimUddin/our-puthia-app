@@ -1,6 +1,5 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
 
 /* ==========================================================================
    1. CORE PROGRESSIVE SHIMMER SKELETON PRIMITIVE
@@ -27,17 +26,7 @@ export const Shimmer: React.FC<ShimmerProps> = ({
       className={`relative overflow-hidden bg-slate-200/85 dark:bg-slate-800/85 ${rounded} ${className}`}
     >
       {/* Hardware-accelerated smooth progressive shimmer wave */}
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/55 dark:via-slate-700/50 to-transparent pointer-events-none"
-        initial={{ x: '-100%' }}
-        animate={{ x: '100%' }}
-        transition={{
-          repeat: Infinity,
-          duration: 1.5,
-          ease: 'easeInOut',
-          delay: delayMs / 1000
-        }}
-      />
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/55 dark:via-slate-700/50 to-transparent pointer-events-none animate-pulse" />
     </div>
   );
 };
@@ -51,11 +40,7 @@ export const ReelsSkeleton: React.FC = () => {
       <div className="relative w-full max-w-[420px] h-screen sm:h-[92vh] sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col justify-between overflow-hidden">
         {/* Shimmering Full-bleed Background Video container */}
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-800/70 to-slate-950">
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent"
-            animate={{ y: ['-100%', '100%'] }}
-            transition={{ repeat: Infinity, duration: 2.2, ease: 'linear' }}
-          />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent animate-pulse" />
         </div>
 
         {/* Top Header Overlay Bar */}

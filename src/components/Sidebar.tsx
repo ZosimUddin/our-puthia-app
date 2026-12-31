@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
@@ -7,7 +6,8 @@ import { useSettings } from '../contexts/SettingsContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { SiteContentService } from '../services/siteContentService';
 import { CitizenDrawerMenuItem } from '../types';
-import RoleBottomSheet from './home/RoleBottomSheet';
+
+const RoleBottomSheet = React.lazy(() => import('./home/RoleBottomSheet'));
 import { 
   Home, Landmark, User, Wallet, GraduationCap, Sprout, HeartPulse, 
   Bus, Train, Car, Bike, Map as MapIcon, Plane, Fuel, Briefcase, HandHelping, ShieldAlert, Users, Calendar, HelpCircle, 
@@ -363,7 +363,7 @@ export function Sidebar({
               const subtitle = item.subtitle || DEFAULT_SUBTITLES[item.id] || 'সবার জন্য এক জায়গায় সব তথ্য';
 
               return (
-                <motion.div 
+                <div 
                   key={item.id} 
                   className={`rounded-xl transition-all duration-200 border ${
                     isCurrentActive 
@@ -405,7 +405,7 @@ export function Sidebar({
                       isCurrentActive ? 'text-[#0B7A3B]' : 'text-slate-300 group-hover:text-[#0B7A3B]'
                     }`} />
                   </button>
-                </motion.div>
+                </div>
               );
             })}
 
@@ -516,18 +516,19 @@ export function Sidebar({
       </div>
 
       {/* Role Bottom Sheet for Super Admin */}
-      <RoleBottomSheet
-        isOpen={isRoleBottomSheetOpen}
-        onClose={() => setIsRoleBottomSheetOpen(false)}
-      />
+      {isRoleBottomSheetOpen && (
+        <Suspense fallback={null}>
+          <RoleBottomSheet
+            isOpen={isRoleBottomSheetOpen}
+            onClose={() => setIsRoleBottomSheetOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Logout Confirmation Modal */}
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
+          <div
             className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl text-center space-y-4 border border-slate-100"
           >
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center mx-auto border border-rose-100">
@@ -557,7 +558,7 @@ export function Sidebar({
                 {isLoggingOut ? "লগআউট হচ্ছে..." : "হ্যাঁ, লগআউট"}
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
     </>

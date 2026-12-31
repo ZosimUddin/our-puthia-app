@@ -8,7 +8,6 @@ import {
   Building, Map, Sun, Trees, Milestone, Navigation, Route, Bike, Fuel, Laptop,
   BookMarked, Library, Cpu, Monitor, QrCode, Wifi, Wrench, FileCheck, Sprout, Star, Search
 } from "lucide-react";
-import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import SectionHeader from "./SectionHeader";
 import { ServicesGridService, HomepageGridServiceItem, DEFAULT_64_SERVICES_GRID, isExcludedHomepageService } from "../../services/servicesGridService";
@@ -143,15 +142,11 @@ const ServicesGrid: React.FC<ServicesGridProps> = ({ onServiceClick, hideHeader 
 
       <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5 sm:gap-4 py-2">
         {services.map((item) => (
-          <motion.button
+          <button
             key={item.id}
             onClick={() => handleItemClick(item.path)}
             aria-label={item.label}
-            initial={false}
-            whileHover={{ y: -2, scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            transition={{ duration: 0.15, ease: "easeInOut" }}
-            className="flex flex-col items-center justify-center py-3 px-1 sm:py-3.5 sm:px-2 bg-white rounded-[22px] sm:rounded-[20px] border border-slate-100/90 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md transition-all duration-200 cursor-pointer group text-center select-none min-h-[96px] sm:min-h-[108px] relative"
+            className="flex flex-col items-center justify-center py-3 px-1 sm:py-3.5 sm:px-2 bg-white rounded-[22px] sm:rounded-[20px] border border-slate-100/90 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-md hover:-translate-y-0.5 hover:scale-[1.02] active:scale-[0.96] transition-all duration-150 ease-in-out cursor-pointer group text-center select-none min-h-[96px] sm:min-h-[108px] relative"
           >
             {item.badge && (
               <span className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-black rounded-full leading-none shadow-2xs z-10 ${
@@ -173,7 +168,7 @@ const ServicesGrid: React.FC<ServicesGridProps> = ({ onServiceClick, hideHeader 
             <span className="text-[11.5px] sm:text-xs font-black text-slate-800 group-hover:text-emerald-700 leading-tight text-center line-clamp-2 px-0.5 tracking-tight">
               {item.label}
             </span>
-          </motion.button>
+          </button>
         ))}
       </div>
     </section>

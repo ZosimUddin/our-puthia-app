@@ -1,6 +1,5 @@
 import React from "react";
 import { ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
 
 interface SectionHeaderProps {
   title: string;
@@ -59,16 +58,14 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
       </div>
       
       {onButtonClick && finalButtonText !== "" && (
-        <motion.button 
+        <button 
           onClick={onButtonClick}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.95 }}
-          className="flex items-center justify-center gap-1.5 text-xs sm:text-sm md:text-3xl font-extrabold text-emerald-700 bg-white px-3 py-1.5 sm:px-3.5 sm:py-2 md:px-10 md:py-5 rounded-xl md:rounded-2xl hover:bg-emerald-50/80 transition-all border border-emerald-200/80 whitespace-nowrap shadow-2xs hover:shadow-xs shrink-0 active:scale-95 group cursor-pointer"
+          className="flex items-center justify-center gap-1.5 text-xs sm:text-sm md:text-3xl font-extrabold text-emerald-700 bg-white px-3 py-1.5 sm:px-3.5 sm:py-2 md:px-10 md:py-5 rounded-xl md:rounded-2xl hover:bg-emerald-50/80 hover:scale-[1.02] transition-all border border-emerald-200/80 whitespace-nowrap shadow-2xs hover:shadow-xs shrink-0 active:scale-95 group cursor-pointer"
         >
           <span>{finalButtonText}</span>
           <ArrowRight size={28} className="stroke-[2.5] group-hover:translate-x-0.5 transition-transform shrink-0 hidden md:block" />
           <ArrowRight size={14} className="stroke-[2.5] group-hover:translate-x-0.5 transition-transform shrink-0 md:hidden" />
-        </motion.button>
+        </button>
       )}
     </div>
   );

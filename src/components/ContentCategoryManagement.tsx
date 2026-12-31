@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, Plus, Edit2, Trash2, Save, X, Image as ImageIcon } from 'lucide-react';
-import { db, storage } from '../firebase';
+import { db } from '../firebase';
+import { storage } from '../firebaseStorage';
 import { collection, query, getDocs, addDoc, updateDoc, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 

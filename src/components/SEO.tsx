@@ -1,6 +1,5 @@
 import React, { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { useIsPresent } from "motion/react";
 import {
   SEOProps,
   SeoScope,
@@ -33,7 +32,7 @@ export const SEO: React.FC<SEOProps> = ({
 }) => {
   const seoRegistry = useSeoRegistry();
   const location = useLocation();
-  const isPresent = useIsPresent();
+  const isPresent = true;
   const instanceId = useId();
   const mountedPathnameRef = useRef<string | null>(null);
 

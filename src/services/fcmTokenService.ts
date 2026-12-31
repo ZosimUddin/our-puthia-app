@@ -1,5 +1,4 @@
 import { doc, updateDoc, setDoc, deleteDoc, deleteField } from 'firebase/firestore';
-import { getToken } from 'firebase/messaging';
 import { db, auth, initMessaging } from '../firebase';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -74,6 +73,7 @@ export const requestAndSaveFcmToken = async (uid?: string): Promise<string | nul
       }
     }
 
+    const { getToken } = await import('firebase/messaging');
     const token = await getToken(messaging, {
       vapidKey: vapidKey,
       serviceWorkerRegistration: swRegistration

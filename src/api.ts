@@ -14,9 +14,12 @@ import {
   serverTimestamp,
   onSnapshot
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, auth, storage, handleFirestoreError, OperationType } from './firebase';
-import { getFallbackData } from './data/directoryFallbackData';
+import { db, auth, handleFirestoreError, OperationType } from './firebase';
+
+const loadFallbackData = async (collectionName: string) => {
+  const { getFallbackData } = await import('./data/directoryFallbackData');
+  return getFallbackData(collectionName);
+};
 import { 
   LostFoundNotice, 
   SocialEvent, 
@@ -2194,6 +2197,10 @@ export const uploadFileToStorage = async (file: File, path: string): Promise<str
   try {
     // Attempt Firebase Storage with a 3.5 second timeout
     const storagePromise = (async () => {
+      const [{ ref, uploadBytes, getDownloadURL }, { storage }] = await Promise.all([
+        import('firebase/storage'),
+        import('./firebaseStorage'),
+      ]);
       const storageRef = ref(storage, path);
       const snapshot = await uploadBytes(storageRef, file);
       return await getDownloadURL(snapshot.ref);
@@ -2901,13 +2908,13 @@ export const getGenericCollection = async (collectionName: string): Promise<any[
         }
       });
       if (list.length === 0) {
-        const fb = getFallbackData(collectionName);
+        const fb = await loadFallbackData(collectionName);
         return fb.map(item => ({ ...item, _collectionName: collectionName }));
       }
       return list;
     } catch (e) {
       console.error(`Error fetching collection ${collectionName} for global search:`, e);
-      const fb = getFallbackData(collectionName);
+      const fb = await loadFallbackData(collectionName);
       return fb.map(item => ({ ...item, _collectionName: collectionName }));
     }
   }, 5 * 60 * 1000); // 5 minutes TTL

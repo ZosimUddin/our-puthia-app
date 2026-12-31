@@ -61,13 +61,13 @@ export const PwaInstallPrompt: React.FC = () => {
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
-    // Display banner after small delay if not previously dismissed
+    // Display banner after comfortable delay if not previously dismissed
     const timer = setTimeout(() => {
       const currentlyDismissed = localStorage.getItem('pwa_banner_dismissed') === 'true';
       if (!isStandalone && !currentlyDismissed) {
         setIsVisible(true);
       }
-    }, 1200);
+    }, 6000);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);

@@ -1,5 +1,11 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
-import { UniversalReportModal, ReportTarget } from "../components/common/UniversalReportModal";
+import React, { createContext, useContext, useState, ReactNode, Suspense, lazy } from "react";
+import type { ReportTarget } from "../components/common/UniversalReportModal";
+
+const UniversalReportModal = lazy(() =>
+  import("../components/common/UniversalReportModal").then((m) => ({
+    default: m.UniversalReportModal,
+  }))
+);
 
 interface UniversalReportContextType {
   openReportModal: (target: ReportTarget) => void;
@@ -34,11 +40,15 @@ export const UniversalReportProvider: React.FC<{ children: ReactNode }> = ({ chi
       }}
     >
       {children}
-      <UniversalReportModal
-        isOpen={isOpen}
-        onClose={closeReportModal}
-        target={target}
-      />
+      {isOpen && (
+        <Suspense fallback={null}>
+          <UniversalReportModal
+            isOpen={isOpen}
+            onClose={closeReportModal}
+            target={target}
+          />
+        </Suspense>
+      )}
     </UniversalReportContext.Provider>
   );
 };

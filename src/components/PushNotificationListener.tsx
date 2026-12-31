@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
-import { onMessage } from "firebase/messaging";
 import { db, initMessaging } from "../firebase";
 import { motion, AnimatePresence } from "motion/react";
 import { Bell, X, ShieldAlert, Zap, HeartHandshake, Eye, Volume2, VolumeX, PhoneCall } from "lucide-react";
@@ -186,9 +185,12 @@ export const PushNotificationListener: React.FC = () => {
 
     // Also hook Firebase Cloud Messaging foreground message listener
     let unsubscribeMessaging: (() => void) | undefined;
-    initMessaging().then((messaging) => {
-      if (messaging) {
+    let isCancelled = false;
+    initMessaging().then(async (messaging) => {
+      if (messaging && !isCancelled) {
         try {
+          const { onMessage } = await import("firebase/messaging");
+          if (isCancelled) return;
           unsubscribeMessaging = onMessage(messaging, (payload) => {
             const data = payload.data || {};
             
@@ -263,6 +265,7 @@ export const PushNotificationListener: React.FC = () => {
     });
 
     return () => {
+      isCancelled = true;
       if (typeof unsubscribe === "function") {
         try {
           unsubscribe();

@@ -37,14 +37,34 @@ export const NotificationPermissionModal: React.FC = () => {
       // localStorage error fallback
     }
 
-    // 4. Show modal after short delay (1.5 seconds) for pristine UX
-    const timer = setTimeout(() => {
-      if (Notification.permission === 'default') {
-        setIsOpen(true);
-      }
-    }, 1500);
+    // 4. Defer modal until after first user interaction and a comfortable delay so it never blocks initial load
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let triggered = false;
+    const interactionEvents = ['scroll', 'click', 'touchstart', 'keydown'] as const;
 
-    return () => clearTimeout(timer);
+    const cleanupListeners = () => {
+      interactionEvents.forEach((evt) => window.removeEventListener(evt, onFirstInteraction));
+    };
+
+    const onFirstInteraction = () => {
+      if (triggered) return;
+      triggered = true;
+      cleanupListeners();
+      timer = setTimeout(() => {
+        if (Notification.permission === 'default') {
+          setIsOpen(true);
+        }
+      }, 8000);
+    };
+
+    interactionEvents.forEach((evt) =>
+      window.addEventListener(evt, onFirstInteraction, { once: true, passive: true })
+    );
+
+    return () => {
+      cleanupListeners();
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const handleEnable = async () => {

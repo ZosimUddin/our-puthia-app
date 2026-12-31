@@ -12,7 +12,8 @@ import {
   uploadBytesResumable,
   UploadTask,
 } from 'firebase/storage';
-import { auth, db, handleFirestoreError, OperationType, storage } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { storage } from '../firebaseStorage';
 import { Photo, PhotoAlbum } from '../pages/modules/PhotoGallery/types';
 import { logAuditActivity } from './auditLogger';
 import { compressImage, validateMediaFile } from './firebaseStorageService';

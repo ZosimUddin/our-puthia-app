@@ -118,12 +118,57 @@ export default defineConfig(() => {
       target: 'es2020',
       sourcemap: false,
       chunkSizeWarningLimit: 1200,
+      modulePreload: {
+        resolveDependencies: (_filename, deps) => {
+          return deps.filter((dep) => {
+            return !(
+              dep.includes('vendor-charts') ||
+              dep.includes('vendor-maps') ||
+              dep.includes('vendor-lottie') ||
+              dep.includes('vendor-pdf') ||
+              dep.includes('vendor-firebase-storage') ||
+              dep.includes('vendor-firebase-messaging') ||
+              dep.includes('vendor-firebase-analytics') ||
+              dep.includes('directoryFallbackData') ||
+              dep.includes('jspdf') ||
+              dep.includes('html2canvas') ||
+              dep.includes('pdf-lib') ||
+              dep.includes('pdfjs-dist')
+            );
+          });
+        },
+      },
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              if (id.includes('firebase')) {
-                return 'vendor-firebase';
+              if (
+                id.includes('/react/') ||
+                id.includes('/react-dom/') ||
+                id.includes('/scheduler/') ||
+                id.includes('/react-is/') ||
+                id.includes('/react-router/') ||
+                id.includes('/react-router-dom/')
+              ) {
+                return 'vendor-react';
+              }
+              if (id.includes('firebase/storage') || id.includes('@firebase/storage')) {
+                return 'vendor-firebase-storage';
+              }
+              if (id.includes('firebase/messaging') || id.includes('@firebase/messaging')) {
+                return 'vendor-firebase-messaging';
+              }
+              if (id.includes('firebase/analytics') || id.includes('@firebase/analytics')) {
+                return 'vendor-firebase-analytics';
+              }
+              if (id.includes('firebase/firestore') || id.includes('@firebase/firestore')) {
+                return 'vendor-firebase-firestore';
+              }
+              if (id.includes('firebase/auth') || id.includes('@firebase/auth')) {
+                return 'vendor-firebase-auth';
+              }
+              if (id.includes('firebase/app') || id.includes('@firebase/app') || id.includes('@firebase/util') || id.includes('@firebase/component') || id.includes('@firebase/logger')) {
+                return 'vendor-firebase-app';
               }
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
@@ -137,7 +182,10 @@ export default defineConfig(() => {
               if (id.includes('leaflet') || id.includes('react-leaflet')) {
                 return 'vendor-maps';
               }
-              if (id.includes('recharts')) {
+              if (id.includes('swiper')) {
+                return 'vendor-swiper';
+              }
+              if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-vendor')) {
                 return 'vendor-charts';
               }
             }

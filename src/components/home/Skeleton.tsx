@@ -1,5 +1,4 @@
 import React from "react";
-import { motion } from "motion/react";
 export {
   ProgressiveModuleSkeleton,
   ReelsSkeleton,
@@ -27,17 +26,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({ className, delayMs = 0 }) =>
       style={{ animationDelay: `${delayMs}ms` }}
       className={`relative overflow-hidden bg-slate-200/80 dark:bg-slate-800/80 rounded-[16px] ${className}`}
     >
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 dark:via-slate-700/50 to-transparent"
-        initial={{ x: "-100%" }}
-        animate={{ x: "100%" }}
-        transition={{
-          duration: 1.5,
-          repeat: Infinity,
-          ease: "easeInOut",
-          delay: delayMs / 1000
-        }}
-      />
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 dark:via-slate-700/50 to-transparent animate-pulse" />
     </div>
   );
 };

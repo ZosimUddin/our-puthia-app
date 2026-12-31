@@ -1,17 +1,9 @@
 import React, { useState, useEffect, Suspense } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import Header from "./Header";
 import SEO from "../SEO";
-import { Sidebar } from "../Sidebar";
-import { Droplet, Search, Store, Sparkles } from "lucide-react";
 import HeroBannerSlider from "./HeroBannerSlider";
-import WelcomeBanner from "./WelcomeBanner";
 import NoticeTickerBar from "./NoticeTickerBar";
-import QuickActionsStatsCard from "./QuickActionsStatsCard";
-import InfoBannerSlider from "./InfoBannerSlider";
-import PuthiaSingleLineWeatherBar from "./PuthiaSingleLineWeatherBar";
-import { LiveUpdatesSection } from "./LiveUpdatesSection";
 import BottomNavigation from "./BottomNavigation";
 
 import HomepageAdSection from "./HomepageAdSection";
@@ -22,7 +14,6 @@ import {
 } from "./Skeleton";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSearchParams } from "react-router-dom";
-import { getGenericCollection } from "../../api";
 import { smartSearchMatch } from "../../utils/searchUtils";
 import PullToRefresh from "./PullToRefresh";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
@@ -57,6 +48,7 @@ const TrainingSection = lazySection(() => import("./TrainingSection"));
 const AdvertisementSection = lazySection(() => import("./AdvertisementSection"));
 const Footer = lazySection(() => import("./Footer"));
 const SearchResults = lazySection(() => import("./SearchResults"));
+const Sidebar = lazySection(() => import("../Sidebar"));
 
 const Home: React.FC = () => {
   const { user } = useAuth();
@@ -142,6 +134,7 @@ const Home: React.FC = () => {
       ];
 
       // Fetch all collections concurrently
+      const { getGenericCollection } = await import("../../api");
       const fetchPromises = collectionsToSearch.map(async (col) => {
         try {
           const docs = await getGenericCollection(col.name);
@@ -246,14 +239,17 @@ const Home: React.FC = () => {
         onSearch={handleSearch}
       />
       
-      <Sidebar 
-        isOpen={isSidebarOpen} 
-        onClose={() => setIsSidebarOpen(false)} 
-        onNavigate={handleNavigate}
-      />
+      {isSidebarOpen && (
+        <Suspense fallback={null}>
+          <Sidebar 
+            isOpen={isSidebarOpen} 
+            onClose={() => setIsSidebarOpen(false)} 
+            onNavigate={handleNavigate}
+          />
+        </Suspense>
+      )}
 
-      <AnimatePresence>
-        {isSearchActive && (
+      {isSearchActive && (
           <Suspense fallback={
             <div className="fixed inset-0 bg-white/90 backdrop-blur-md z-50 flex items-center justify-center">
               <div className="flex flex-col items-center gap-3">
@@ -309,7 +305,6 @@ const Home: React.FC = () => {
             />
           </Suspense>
         )}
-      </AnimatePresence>
 
       {/* SEO & Meta tags optimization */}
       <SEO 
@@ -320,12 +315,7 @@ const Home: React.FC = () => {
 
       <PullToRefresh onRefresh={handleRefresh}>
         <main id="main-content">
-          <motion.div 
-            initial={false}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25 }}
-            className="md:flex md:flex-col md:gap-16 pb-20 md:pb-8"
-          >
+          <div className="md:flex md:flex-col md:gap-16 pb-20 md:pb-8">
             {/* Top blood alert ticker banner removed per user request */}
             
             <NoticeTickerBar />
@@ -352,7 +342,7 @@ const Home: React.FC = () => {
             <Suspense fallback={null}>
               <Footer />
             </Suspense>
-          </motion.div>
+          </div>
         </main>
       </PullToRefresh>
 

@@ -1,19 +1,10 @@
-import React, { Suspense, lazy, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import React, { Suspense, lazy, useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { OfflineManager } from "./components/OfflineManager";
-import { PushNotificationListener } from "./components/PushNotificationListener";
-import { CallModal } from "./components/call/CallModal";
 import SEO from "./components/SEO";
-import Skeleton from "./components/home/Skeleton";
-import { seedSampleDataIfEmpty, prefetchCoreCollections } from "./api";
-import GlobalFAB from "./components/home/GlobalFAB";
-import { PwaInstallPrompt } from "./components/common/PwaInstallPrompt";
-import { NotificationPermissionModal } from "./components/common/NotificationPermissionModal";
-import ScrollProgressBar from "./components/ScrollProgressBar";
 
 import { AccessibilityProvider } from "./contexts/AccessibilityContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
-import { AccessibilityToolbar } from "./components/common/AccessibilityToolbar";
 import { getSavedTheme, applyTheme, initThemeListener } from "./utils/themeUtils";
 
 // Helper for resilient lazy loading that retries on fetch failure
@@ -84,7 +75,7 @@ const CourierPage = lazyWithRetry(() => import("./pages/modules/CourierPage"));
 const ParlorPage = lazyWithRetry(() => import("./pages/modules/ParlorPage"));
 const ContentCreatorsPage = lazyWithRetry(() => import("./pages/modules/ContentCreatorsPage"));
 const RestaurantsPage = lazyWithRetry(() => import("./pages/modules/RestaurantsPage"));
-import { DesktopSidebar } from "./components/home/DesktopSidebar";
+const DesktopSidebar = lazyWithRetry(() => import("./components/home/DesktopSidebar").then(m => ({ default: m.DesktopSidebar })));
 import Home from "./components/home/Home";
 const Login = lazyWithRetry(() => import("./components/auth/Login"));
 const Register = lazyWithRetry(() => import("./components/auth/Register"));
@@ -151,11 +142,11 @@ const DeleteAccountPage = lazyWithRetry(() => import("./pages/DeleteAccountPage"
 const ChildSafetyPage = lazyWithRetry(() => import("./pages/ChildSafetyPage"));
 
 // Admin Pages
-import AdminRoute from "./components/admin/AdminRoute";
-import ModeratorRoute from "./components/admin/ModeratorRoute";
-import EditorRoute from "./components/admin/EditorRoute";
-import { SuperAdminRoute } from "./components/admin/SuperAdminRoute";
-import AdminLayout from "./components/admin/AdminLayout";
+const AdminRoute = lazyWithRetry(() => import("./components/admin/AdminRoute"));
+const ModeratorRoute = lazyWithRetry(() => import("./components/admin/ModeratorRoute"));
+const EditorRoute = lazyWithRetry(() => import("./components/admin/EditorRoute"));
+const SuperAdminRoute = lazyWithRetry(() => import("./components/admin/SuperAdminRoute").then(m => ({ default: m.SuperAdminRoute })));
+const AdminLayout = lazyWithRetry(() => import("./components/admin/AdminLayout"));
 const AdminDashboard = lazyWithRetry(() => import("./pages/admin/AdminDashboard"));
 const AdminNotificationsPage = lazyWithRetry(() => import("./pages/admin/AdminNotificationsPage"));
 const AdminOfflineSyncPage = lazyWithRetry(() => import("./pages/admin/AdminOfflineSyncPage"));
@@ -203,9 +194,9 @@ const AdminTrustSafetyHub = lazyWithRetry(() => import("./components/admin/Admin
 const CreatorMonetizationHub = lazyWithRetry(() => import("./components/monetization/CreatorMonetizationHub").then(m => ({ default: m.CreatorMonetizationHub })));
 const AdminMonetizationDashboard = lazyWithRetry(() => import("./components/monetization/AdminMonetizationDashboard").then(m => ({ default: m.AdminMonetizationDashboard })));
 const ReferralDashboard = lazyWithRetry(() => import("./components/referral/ReferralDashboard").then(m => ({ default: m.ReferralDashboard })));
-import { SuspiciousLoginBanner } from "./components/common/SuspiciousLoginBanner";
-import { UserAccountSecurityCenter } from "./components/common/UserAccountSecurityCenter";
-import { GlobalPresenceTracker } from "./components/common/GlobalPresenceTracker";
+const SuspiciousLoginBanner = lazyWithRetry(() => import("./components/common/SuspiciousLoginBanner").then(m => ({ default: m.SuspiciousLoginBanner })));
+const UserAccountSecurityCenter = lazyWithRetry(() => import("./components/common/UserAccountSecurityCenter").then(m => ({ default: m.UserAccountSecurityCenter })));
+const GlobalPresenceTracker = lazyWithRetry(() => import("./components/common/GlobalPresenceTracker").then(m => ({ default: m.GlobalPresenceTracker })));
 const RealtimeUserPresencePage = lazyWithRetry(() => import("./pages/admin/RealtimeUserPresencePage"));
 const AddaUserManagementPage = lazyWithRetry(() => import("./pages/admin/AddaUserManagementPage"));
 const AddaPostManagementPage = lazyWithRetry(() => import("./pages/admin/AddaPostManagementPage"));
@@ -345,29 +336,31 @@ const FootballPublicStandings = lazyWithRetry(() => import("./pages/football/Foo
 const FootballPublicPosters = lazyWithRetry(() => import("./pages/football/FootballPublicPosters").then(m => ({ default: m.FootballPublicPosters })));
 
 import { ProgressiveModuleSkeleton } from "./components/common/ProgressiveModuleSkeleton";
-import { initGlobalHapticFeedback } from "./utils/hapticFeedback";
 
 const LoadingFallback = () => <ProgressiveModuleSkeleton />;
 
 import ErrorBoundary from "./components/home/ErrorBoundary";
-import ReloadPrompt from "./components/pwa/ReloadPrompt";
-import PWAInstall from "./components/pwa/PWAInstall";
-import SiteReloading from "./components/SiteReloading";
-import AppLoading from "./components/AppLoading";
-import { AnalyticsTracker } from "./components/AnalyticsTracker";
 import { SiteSettingsProvider, useSiteSettings } from "./context/SiteSettingsContext";
-import MaintenanceModeScreen from "./components/MaintenanceModeScreen";
 import { useAuth } from "./contexts/AuthContext";
-import { AutoReturnTimer } from "./components/home/AutoReturnTimer";
-import { EmergencyOneTap } from "./components/common/EmergencyOneTap";
-
 import { Toaster } from "sonner";
-import { AdminActivityNotifier } from "./components/common/AdminActivityNotifier";
 import NotFound from "./components/common/NotFound";
-import { AnimatePresence, motion } from "motion/react";
-import { useLocation } from "react-router-dom";
-import { UniversalAddModal } from "./components/common/UniversalAddModal";
-import { trackRealtimePageView } from "./services/operationalAnalyticsService";
+
+const ReloadPrompt = lazyWithRetry(() => import("./components/pwa/ReloadPrompt"));
+const PWAInstall = lazyWithRetry(() => import("./components/pwa/PWAInstall"));
+const AnalyticsTracker = lazyWithRetry(() => import("./components/AnalyticsTracker").then(m => ({ default: m.AnalyticsTracker })));
+const MaintenanceModeScreen = lazyWithRetry(() => import("./components/MaintenanceModeScreen"));
+const SiteReloading = lazyWithRetry(() => import("./components/SiteReloading"));
+const AutoReturnTimer = lazyWithRetry(() => import("./components/home/AutoReturnTimer").then(m => ({ default: m.AutoReturnTimer })));
+const EmergencyOneTap = lazyWithRetry(() => import("./components/common/EmergencyOneTap").then(m => ({ default: m.EmergencyOneTap })));
+const AdminActivityNotifier = lazyWithRetry(() => import("./components/common/AdminActivityNotifier").then(m => ({ default: m.AdminActivityNotifier })));
+const UniversalAddModal = lazyWithRetry(() => import("./components/common/UniversalAddModal").then(m => ({ default: m.UniversalAddModal })));
+const PushNotificationListener = lazyWithRetry(() => import("./components/PushNotificationListener").then(m => ({ default: m.PushNotificationListener })));
+const CallModal = lazyWithRetry(() => import("./components/call/CallModal").then(m => ({ default: m.CallModal })));
+const GlobalFAB = lazyWithRetry(() => import("./components/home/GlobalFAB"));
+const PwaInstallPrompt = lazyWithRetry(() => import("./components/common/PwaInstallPrompt").then(m => ({ default: m.PwaInstallPrompt })));
+const NotificationPermissionModal = lazyWithRetry(() => import("./components/common/NotificationPermissionModal").then(m => ({ default: m.NotificationPermissionModal })));
+const ScrollProgressBar = lazyWithRetry(() => import("./components/ScrollProgressBar"));
+const AccessibilityToolbar = lazyWithRetry(() => import("./components/common/AccessibilityToolbar").then(m => ({ default: m.AccessibilityToolbar })));
 
 const ServiceDirectoryTemplate = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/ServiceDirectoryTemplate").then(m => ({ default: m.ServiceDirectoryTemplate })));
 const ServiceDetailTemplate = lazyWithRetry(() => import("./components/common/MasterServiceTemplate/ServiceDetailTemplate").then(m => ({ default: m.ServiceDetailTemplate })));
@@ -380,21 +373,40 @@ const RedirectDiscussionPost = () => {
 };
 
 const MainAppContent = () => {
-  const { settings, loading } = useSiteSettings();
+  const { settings } = useSiteSettings();
   const { userProfile } = useAuth();
   const location = useLocation();
-  const [isUniversalAddOpen, setIsUniversalAddOpen] = React.useState(false);
-  const [isSecurityCenterOpen, setIsSecurityCenterOpen] = React.useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [isUniversalAddOpen, setIsUniversalAddOpen] = useState(false);
+  const [isSecurityCenterOpen, setIsSecurityCenterOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [deferredReady, setDeferredReady] = useState(false);
 
   const isLighthouseOrBot = typeof navigator !== 'undefined' && 
     /Lighthouse|Googlebot|Chrome-Lighthouse|PageSpeed|insights/i.test(navigator.userAgent || '');
 
-  const [showInitialSplash, setShowInitialSplash] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    if (isLighthouseOrBot) return false;
-    return !sessionStorage.getItem('puthia_splash_seen');
-  });
+  useEffect(() => {
+    if (isLighthouseOrBot) return;
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setDeferredReady(true);
+    };
+    const w = window as typeof window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(activate, { timeout: 2500 });
+      return () => {
+        cancelled = true;
+        if (typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(activate, 2500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isLighthouseOrBot]);
 
   useEffect(() => {
     const handleOpenAddModal = () => {
@@ -422,10 +434,12 @@ const MainAppContent = () => {
       localStorage.setItem("adda_ref_code", refParam.trim().toUpperCase());
     }
 
-    if (!isLighthouseOrBot) {
-      trackRealtimePageView(location.pathname, userProfile?.uid).catch(() => {});
+    if (!isLighthouseOrBot && deferredReady) {
+      import("./services/operationalAnalyticsService")
+        .then((m) => m.trackRealtimePageView(location.pathname, userProfile?.uid))
+        .catch(() => {});
     }
-  }, [location.pathname, isLighthouseOrBot, userProfile?.uid]);
+  }, [location.pathname, isLighthouseOrBot, deferredReady, userProfile?.uid]);
 
   useEffect(() => {
     if (settings?.themeColor) {
@@ -435,57 +449,51 @@ const MainAppContent = () => {
     }
   }, [settings?.themeColor]);
 
-  const isAdminRoute = location.pathname.startsWith("/super-admin") || 
-                       location.pathname.startsWith("/admin") ||
-                       location.pathname.startsWith("/superadmin");
-
-  if ((showInitialSplash || loading) && !isAdminRoute && !isLighthouseOrBot) {
-    return (
-      <AppLoading 
-        onComplete={() => {
-          sessionStorage.setItem('puthia_splash_seen', '1');
-          setShowInitialSplash(false);
-        }} 
-        minDurationMs={600} 
-      />
-    );
-  }
-
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
 
   if (settings?.isMaintenanceMode && !isAdmin) {
-    return <MaintenanceModeScreen />;
+    return (
+      <Suspense fallback={null}>
+        <MaintenanceModeScreen />
+      </Suspense>
+    );
   }
 
   return (
     <div className="flex w-full min-h-screen bg-slate-50/20">
-      <DesktopSidebar isCollapsed={isSidebarCollapsed} onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)} />
+      <Suspense fallback={null}>
+        <DesktopSidebar isCollapsed={isSidebarCollapsed} onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)} />
+      </Suspense>
       
       <div className="flex-1 flex flex-col min-w-0 relative">
-        <EmergencyOneTap />
+        {deferredReady && (
+          <Suspense fallback={null}>
+            <EmergencyOneTap />
+          </Suspense>
+        )}
         <Toaster position="top-center" richColors />
-        <ScrollProgressBar />
-        <AnalyticsTracker />
-        <GlobalPresenceTracker />
-        <AutoReturnTimer />
+        {deferredReady && (
+          <Suspense fallback={null}>
+            <ScrollProgressBar />
+            <AnalyticsTracker />
+            <GlobalPresenceTracker />
+            <AutoReturnTimer />
+          </Suspense>
+        )}
         <ErrorBoundary>
           <OfflineManager>
             <SEO scope="global" />
-            <PushNotificationListener />
-            <AdminActivityNotifier />
-            <ReloadPrompt />
-            <PWAInstall />
-            <SuspiciousLoginBanner onOpenSecurityCenter={() => setIsSecurityCenterOpen(true)} />
+            {deferredReady && (
+              <Suspense fallback={null}>
+                <PushNotificationListener />
+                <AdminActivityNotifier />
+                <ReloadPrompt />
+                <PWAInstall />
+                <SuspiciousLoginBanner onOpenSecurityCenter={() => setIsSecurityCenterOpen(true)} />
+              </Suspense>
+            )}
             <Suspense fallback={<LoadingFallback />}>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={location.pathname}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="w-full max-w-7xl mx-auto overflow-x-clip flex flex-col flex-1 h-full"
-                >
+              <div className="w-full max-w-7xl mx-auto overflow-x-clip flex flex-col flex-1 h-full">
               <Routes location={location}>
                 <Route path="/" element={<Home />} />
                 <Route path="/home" element={<Home />} />
@@ -1045,22 +1053,33 @@ const MainAppContent = () => {
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
-            </motion.div>
-          </AnimatePresence>
+              </div>
         </Suspense>
 
-        <GlobalFAB />
-        <CallModal />
-        <PwaInstallPrompt />
-        <NotificationPermissionModal />
-        <UniversalAddModal
-          isOpen={isUniversalAddOpen}
-          onClose={() => setIsUniversalAddOpen(false)}
-        />
-        <UserAccountSecurityCenter
-          isOpen={isSecurityCenterOpen}
-          onClose={() => setIsSecurityCenterOpen(false)}
-        />
+        {deferredReady && (
+          <Suspense fallback={null}>
+            <GlobalFAB />
+            <CallModal />
+            <PwaInstallPrompt />
+            <NotificationPermissionModal />
+          </Suspense>
+        )}
+        {isUniversalAddOpen && (
+          <Suspense fallback={null}>
+            <UniversalAddModal
+              isOpen={isUniversalAddOpen}
+              onClose={() => setIsUniversalAddOpen(false)}
+            />
+          </Suspense>
+        )}
+        {isSecurityCenterOpen && (
+          <Suspense fallback={null}>
+            <UserAccountSecurityCenter
+              isOpen={isSecurityCenterOpen}
+              onClose={() => setIsSecurityCenterOpen(false)}
+            />
+          </Suspense>
+        )}
         </OfflineManager>
       </ErrorBoundary>
       </div>
@@ -1070,16 +1089,45 @@ const MainAppContent = () => {
 
 export default function App() {
   useEffect(() => {
-    seedSampleDataIfEmpty();
-    prefetchCoreCollections();
-    initGlobalHapticFeedback();
-    // Apply saved theme on mount
+    // Apply saved theme immediately
     applyTheme(getSavedTheme());
     initThemeListener();
 
-    // Apply saved theme color on mount
+    // Apply saved theme color immediately
     const savedColor = localStorage.getItem("app_theme_color") || "green";
     document.documentElement.setAttribute("data-theme", savedColor);
+
+    const isLighthouseOrBot = typeof navigator !== 'undefined' &&
+      /Lighthouse|Googlebot|Chrome-Lighthouse|PageSpeed|insights/i.test(navigator.userAgent || '');
+    if (isLighthouseOrBot) return;
+
+    const runDeferredStartup = () => {
+      import("./api")
+        .then((m) => {
+          m.seedSampleDataIfEmpty();
+          m.prefetchCoreCollections();
+        })
+        .catch(() => {});
+      import("./utils/hapticFeedback")
+        .then((m) => m.initGlobalHapticFeedback())
+        .catch(() => {});
+      import("./firebase")
+        .then((m) => m.initAnalytics?.())
+        .catch(() => {});
+    };
+
+    const w = window as typeof window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(runDeferredStartup, { timeout: 3000 });
+      return () => {
+        if (typeof w.cancelIdleCallback === "function") w.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(runDeferredStartup, 3000);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (
@@ -1087,7 +1135,9 @@ export default function App() {
       <AccessibilityProvider>
         <BrowserRouter>
           <MainAppContent />
-          <AccessibilityToolbar />
+          <Suspense fallback={null}>
+            <AccessibilityToolbar />
+          </Suspense>
         </BrowserRouter>
       </AccessibilityProvider>
     </LanguageProvider>

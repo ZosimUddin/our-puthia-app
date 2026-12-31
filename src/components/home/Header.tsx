@@ -33,22 +33,21 @@ import {
   Gift,
   Camera,
 } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { Sidebar } from "../Sidebar";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotifications } from "../../contexts/NotificationContext";
 import defaultAppLogo from "../../assets/images/puthia_official_icon_logo.jpg";
-import fullOfficialLogo from "../../assets/images/puthia_official_full_logo.jpg";
 import { db } from "../../firebase";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { NotificationPanel } from "../user/NotificationPanel";
 import { useFavorites } from "../FavoriteContext";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
-import { AuthModal } from "../AuthModal";
-import RoleBottomSheet from "./RoleBottomSheet";
-import ProfileMenuBottomSheet from "./ProfileMenuBottomSheet";
-import AdvancedGlobalSearchModal from "../common/AdvancedGlobalSearchModal";
+
+const Sidebar = React.lazy(() => import("../Sidebar"));
+const NotificationPanel = React.lazy(() => import("../user/NotificationPanel").then(m => ({ default: m.NotificationPanel })));
+const AuthModal = React.lazy(() => import("../AuthModal").then(m => ({ default: m.AuthModal })));
+const RoleBottomSheet = React.lazy(() => import("./RoleBottomSheet"));
+const ProfileMenuBottomSheet = React.lazy(() => import("./ProfileMenuBottomSheet"));
+const AdvancedGlobalSearchModal = React.lazy(() => import("../common/AdvancedGlobalSearchModal"));
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -415,6 +414,7 @@ const Header: React.FC<HeaderProps> = ({
                       alt="আমাদের পুঠিয়া অফিশিয়াল লোগো" 
                       width="56"
                       height="56"
+                      decoding="async"
                       className="w-full h-full object-contain rounded-full"
                       referrerPolicy="no-referrer"
                     />
@@ -534,7 +534,11 @@ const Header: React.FC<HeaderProps> = ({
                     </span>
                   )}
                 </button>
-                <NotificationPanel isOpen={isNotifPanelOpen} onClose={() => setIsNotifPanelOpen(false)} />
+                {isNotifPanelOpen && (
+                  <Suspense fallback={null}>
+                    <NotificationPanel isOpen={isNotifPanelOpen} onClose={() => setIsNotifPanelOpen(false)} />
+                  </Suspense>
+                )}
               </div>
             )}
 
@@ -552,14 +556,10 @@ const Header: React.FC<HeaderProps> = ({
       </header>
 
       {/* Mobile Search Overlay */}
-      <AnimatePresence>
-        {isSearchOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] bg-white p-4 flex flex-col gap-4"
-          >
+      {isSearchOpen && (
+        <div
+          className="fixed inset-0 z-[60] bg-white p-4 flex flex-col gap-4 animate-fade-in"
+        >
             <div className="flex items-center gap-4">
               <button
                 type="button"
@@ -607,25 +607,19 @@ const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
 
       {/* Help Center Modal */}
-      <AnimatePresence>
-        {isHelpOpen && (
+      {isHelpOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+          onClick={() => setIsHelpOpen(false)}
+        >
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
-            onClick={() => setIsHelpOpen(false)}
+            className="bg-white w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] shadow-md p-6 relative overflow-hidden border border-gray-100 text-left"
+            onClick={(e) => e.stopPropagation()}
           >
-            <motion.div
-              initial={{ y: "100%", opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: "100%", opacity: 0 }}
-              transition={{ type: "spring", damping: 25, stiffness: 350 }}
-              className="bg-white w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] shadow-md p-6 relative overflow-hidden border border-gray-100 text-left"
-              onClick={(e) => e.stopPropagation()}
-            >
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <h3 className="font-extrabold text-slate-800 text-base flex items-center gap-2">
                   <HelpCircle size={20} className="text-emerald-600 animate-pulse" />
@@ -715,95 +709,102 @@ const Header: React.FC<HeaderProps> = ({
               >
                 বন্ধ করুন
               </button>
-            </motion.div>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+      )}
 
-      <Sidebar 
-        isOpen={onMenuClick ? false : internalSidebarOpen} 
-        onClose={() => setInternalSidebarOpen(false)} 
-        onNavigate={(path) => {
-          setInternalSidebarOpen(false);
-          if (path === 'home') {
-            navigate('/');
-          } else if (path.startsWith('/')) {
-            navigate(path);
-          } else {
-            navigate(`/${path}`);
-          }
-        }}
-      />
+      {!onMenuClick && internalSidebarOpen && (
+        <Suspense fallback={null}>
+          <Sidebar 
+            isOpen={internalSidebarOpen} 
+            onClose={() => setInternalSidebarOpen(false)} 
+            onNavigate={(path) => {
+              setInternalSidebarOpen(false);
+              if (path === 'home') {
+                navigate('/');
+              } else if (path.startsWith('/')) {
+                navigate(path);
+              } else {
+                navigate(`/${path}`);
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
-      <Suspense fallback={null}>
-        <RoleBottomSheet 
-          isOpen={isRoleBottomSheetOpen} 
-          onClose={() => setIsRoleBottomSheetOpen(false)} 
-        />
-      </Suspense>
+      {isRoleBottomSheetOpen && (
+        <Suspense fallback={null}>
+          <RoleBottomSheet 
+            isOpen={isRoleBottomSheetOpen} 
+            onClose={() => setIsRoleBottomSheetOpen(false)} 
+          />
+        </Suspense>
+      )}
 
-      <Suspense fallback={null}>
-        <ProfileMenuBottomSheet 
-          isOpen={isProfileOpen} 
-          onClose={() => setIsProfileOpen(false)} 
-        />
-      </Suspense>
+      {isProfileOpen && (
+        <Suspense fallback={null}>
+          <ProfileMenuBottomSheet 
+            isOpen={isProfileOpen} 
+            onClose={() => setIsProfileOpen(false)} 
+          />
+        </Suspense>
+      )}
 
-      <AuthModal 
-        isOpen={isAuthModalOpen} 
-        onClose={() => setIsAuthModalOpen(false)} 
-      />
+      {isAuthModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal 
+            isOpen={isAuthModalOpen} 
+            onClose={() => setIsAuthModalOpen(false)} 
+          />
+        </Suspense>
+      )}
 
-      <AdvancedGlobalSearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-      />
+      {isSearchOpen && (
+        <Suspense fallback={null}>
+          <AdvancedGlobalSearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Logout Confirmation Modal */}
-      <AnimatePresence>
-        {showLogoutConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            className="bg-white rounded-3xl p-6 shadow-md border border-gray-100 max-w-[320px] w-full text-center"
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              className="bg-white rounded-3xl p-6 shadow-md border border-gray-100 max-w-[320px] w-full text-center"
-            >
-              <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
-                <LogOut size={24} className="animate-pulse" />
-              </div>
-              <h3 className="text-base font-black text-slate-800 mb-2">
-                লগআউট নিশ্চিতকরণ
-              </h3>
-              <p className="text-sm font-bold text-slate-600 mb-6">
-                লগআউট করতে চান?
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-3 bg-gray-50 hover:bg-gray-100 text-gray-500 font-extrabold text-xs rounded-xl border border-gray-100 transition-all cursor-pointer"
-                >
-                  না
-                </button>
-                <button
-                  onClick={() => {
-                    setShowLogoutConfirm(false);
-                    handleLogout();
-                  }}
-                  className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-red-600/20 transition-all cursor-pointer"
-                >
-                  হ্যাঁ
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
+              <LogOut size={24} className="animate-pulse" />
+            </div>
+            <h3 className="text-base font-black text-slate-800 mb-2">
+              লগআউট নিশ্চিতকরণ
+            </h3>
+            <p className="text-sm font-bold text-slate-600 mb-6">
+              লগআউট করতে চান?
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowLogoutConfirm(false)}
+                className="flex-1 py-3 bg-gray-50 hover:bg-gray-100 text-gray-500 font-extrabold text-xs rounded-xl border border-gray-100 transition-all cursor-pointer"
+              >
+                না
+              </button>
+              <button
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  handleLogout();
+                }}
+                className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-red-600/20 transition-all cursor-pointer"
+              >
+                হ্যাঁ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

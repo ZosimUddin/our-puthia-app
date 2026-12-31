@@ -4,7 +4,7 @@ import { FileText, Save, Image as ImageIcon, Upload, Trash2, Globe } from 'lucid
 import { getAllSubMenuPages, updateSubMenuPage } from '../../api';
 import { SubMenuPageData } from '../../types';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '../../firebase';
+import { storage } from '../../firebaseStorage';
 
 const PageManagement: React.FC = () => {
   const [pages, setPages] = useState<SubMenuPageData[]>([]);
