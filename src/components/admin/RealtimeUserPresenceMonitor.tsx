@@ -34,7 +34,20 @@ import {
   BarChart3,
   Timer,
   X,
-  Filter
+  Filter,
+  Users,
+  UserPlus,
+  CalendarDays,
+  CalendarCheck,
+  CalendarClock,
+  CalendarRange,
+  Trophy,
+  BadgeCheck,
+  Zap,
+  Globe2,
+  Layers,
+  Award,
+  TrendingDown
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -64,6 +77,17 @@ import {
   RecentSearchEntry
 } from '../../services/presenceService';
 import { logAuditActivity } from '../../services/auditLogger';
+import {
+  subscribeToSiteTotals,
+  subscribeToAccountStats,
+  fetchWordpressTrafficReport,
+  syncPeakOnlineToFirestore,
+  recalculateWordpressStats,
+  SiteTotalsSnapshot,
+  AccountStatsSnapshot,
+  WordpressTrafficReport,
+  formatDhakaDateFull
+} from '../../services/realtimeVisitorStatsService';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -113,6 +137,40 @@ const EMPTY_STATS: PresenceSummaryStats = {
 
 const PIE_COLORS = ['#0B7A3B', '#0ea5e9', '#f59e0b', '#8b5cf6', '#f43f5e', '#14b8a6'];
 
+const EMPTY_SITE_TOTALS: SiteTotalsSnapshot = {
+  totalPageViews: 0,
+  totalVisitors: 0,
+  totalUniqueBrowsers: 0,
+  peakOnlineEver: 0,
+  peakOnlineEverDate: '',
+  bestDayDate: '',
+  bestDayViews: 0,
+  bestDayVisitors: 0,
+  devices: { mobile: 0, desktop: 0, tablet: 0 },
+  lastUpdated: '',
+  todayViews: 0,
+  todayVisitors: 0,
+  todayNewVisitors: 0,
+  todayReturningVisitors: 0,
+  todayPeakOnline: 0,
+  todayHours: new Array(24).fill(0),
+  yesterdayViews: 0,
+  yesterdayVisitors: 0
+};
+
+const EMPTY_ACCOUNT_STATS: AccountStatsSnapshot = {
+  totalAccounts: 0,
+  newToday: 0,
+  newYesterday: 0,
+  newLast7Days: 0,
+  newLast30Days: 0,
+  newThisMonth: 0,
+  recentSignups: [],
+  roleCounts: [],
+  unionCounts: [],
+  dailySignupsMap: {}
+};
+
 function playSoftJoinChime() {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -150,7 +208,16 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
-  const [activeTab, setActiveTab] = useState<'sessions' | 'activity' | 'charts'>('sessions');
+  const [activeTab, setActiveTab] = useState<'sessions' | 'totals' | 'activity' | 'charts'>('sessions');
+
+  // WordPress-style all-time, daily & account real-time state
+  const [siteTotals, setSiteTotals] = useState<SiteTotalsSnapshot>(EMPTY_SITE_TOTALS);
+  const [accountStats, setAccountStats] = useState<AccountStatsSnapshot>(EMPTY_ACCOUNT_STATS);
+  const [wpReport, setWpReport] = useState<WordpressTrafficReport | null>(null);
+  const [loadingWpReport, setLoadingWpReport] = useState(false);
+  const [chartRange, setChartRange] = useState<7 | 30>(7);
+  const [recalculating, setRecalculating] = useState(false);
+  const dailySignupsRef = useRef<Record<string, number>>({});
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -205,6 +272,69 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
     return () => clearInterval(expiryTimer);
   }, [rawPresences, isPaused]);
 
+  const loadWpReport = async (signupsMap?: Record<string, number>) => {
+    setLoadingWpReport(true);
+    try {
+      const report = await fetchWordpressTrafficReport(signupsMap || dailySignupsRef.current);
+      setWpReport(report);
+    } catch {
+      console.warn('Could not load WordPress traffic report');
+    } finally {
+      setLoadingWpReport(false);
+    }
+  };
+
+  // Real-time WordPress-style site totals (all-time, today, yesterday)
+  useEffect(() => {
+    const unsubTotals = subscribeToSiteTotals((snap) => {
+      if (isPausedRef.current) return;
+      setSiteTotals(snap);
+    });
+    const unsubAccounts = subscribeToAccountStats((accSnap) => {
+      if (isPausedRef.current) return;
+      dailySignupsRef.current = accSnap.dailySignupsMap;
+      setAccountStats(accSnap);
+    });
+    loadWpReport();
+    return () => {
+      unsubTotals();
+      unsubAccounts();
+    };
+  }, []);
+
+  // Refresh merged daily chart whenever daily signup buckets become available
+  useEffect(() => {
+    if (!wpReport) return;
+    const signups = accountStats.dailySignupsMap;
+    if (Object.keys(signups).length === 0) return;
+    setWpReport((prev) => {
+      if (!prev) return prev;
+      let changed = false;
+      const nextHistory = prev.dailyHistory.map((d) => {
+        const count = signups[d.date] || 0;
+        if (count !== d.newAccounts) {
+          changed = true;
+          return { ...d, newAccounts: count };
+        }
+        return d;
+      });
+      return changed ? { ...prev, dailyHistory: nextHistory } : prev;
+    });
+  }, [accountStats.dailySignupsMap]);
+
+  // Persist real shared peak online record to Firestore only when strictly higher
+  useEffect(() => {
+    if (isPaused || stats.totalOnline <= 0) return;
+    const todayMax = Math.max(siteTotals.todayPeakOnline, stats.peakOnlineToday);
+    if (stats.totalOnline > todayMax || stats.totalOnline > siteTotals.peakOnlineEver) {
+      syncPeakOnlineToFirestore(
+        stats.totalOnline,
+        siteTotals.todayPeakOnline,
+        siteTotals.peakOnlineEver
+      ).catch(() => {});
+    }
+  }, [stats.totalOnline, stats.peakOnlineToday, siteTotals.todayPeakOnline, siteTotals.peakOnlineEver, isPaused]);
+
   const loadRecentActivity = async () => {
     setLoadingActivity(true);
     try {
@@ -221,6 +351,8 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
   useEffect(() => {
     if (activeTab === 'activity') {
       loadRecentActivity();
+    } else if (activeTab === 'totals' && !wpReport && !loadingWpReport) {
+      loadWpReport();
     }
   }, [activeTab]);
 
@@ -445,6 +577,97 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
     }
   };
 
+  const handleRecalculateStats = async () => {
+    setRecalculating(true);
+    try {
+      const res = await recalculateWordpressStats();
+      await loadWpReport();
+      toast.success(
+        `সিঙ্ক সম্পন্ন: মোট ${toBengaliNumber(res.totalPageViews)} ভিউ ও ${toBengaliNumber(res.totalVisitors)} ভিজিটর!`
+      );
+    } catch {
+      toast.error('পরিসংখ্যান রিক্যালকুলেট করতে সমস্যা হয়েছে');
+    } finally {
+      setRecalculating(false);
+    }
+  };
+
+  // WordPress-style honest real-time computed metrics
+  const effectiveTotalViews = Math.max(
+    siteTotals.totalPageViews,
+    wpReport?.exactPageViewsCount || 0,
+    wpReport?.last30DaysViews || 0
+  );
+  const effectiveTotalVisitors = Math.max(
+    siteTotals.totalVisitors,
+    wpReport?.last30DaysVisitors || 0,
+    siteTotals.todayVisitors
+  );
+  const effectiveAvgViewsPerVisitor =
+    effectiveTotalVisitors > 0
+      ? (effectiveTotalViews / effectiveTotalVisitors).toFixed(1)
+      : '0.0';
+  const effectiveTodayPeak = Math.max(siteTotals.todayPeakOnline, stats.peakOnlineToday, stats.totalOnline);
+  const effectiveEverPeak = Math.max(siteTotals.peakOnlineEver, effectiveTodayPeak);
+
+  const effectiveBestDayViews = Math.max(siteTotals.bestDayViews, wpReport?.bestDay.views || 0);
+  const effectiveBestDayDate =
+    (wpReport?.bestDay.views || 0) >= siteTotals.bestDayViews && wpReport?.bestDay.date
+      ? wpReport.bestDay.label
+      : siteTotals.bestDayDate
+      ? formatDhakaDateFull(siteTotals.bestDayDate)
+      : 'এখনো রেকর্ড হয়নি';
+  const effectiveBestDayVisitors =
+    (wpReport?.bestDay.views || 0) >= siteTotals.bestDayViews
+      ? wpReport?.bestDay.visitors || 0
+      : siteTotals.bestDayVisitors;
+
+  const todayHistoryRow = wpReport?.dailyHistory[wpReport.dailyHistory.length - 1];
+  const yesterdayHistoryRow =
+    wpReport && wpReport.dailyHistory.length >= 2
+      ? wpReport.dailyHistory[wpReport.dailyHistory.length - 2]
+      : undefined;
+
+  const liveTodayViews = Math.max(siteTotals.todayViews, todayHistoryRow?.pageViews || 0);
+  const liveTodayVisitors = Math.max(siteTotals.todayVisitors, todayHistoryRow?.uniqueVisitors || 0);
+  const liveYesterdayViews = Math.max(siteTotals.yesterdayViews, yesterdayHistoryRow?.pageViews || 0);
+  const liveYesterdayVisitors = Math.max(siteTotals.yesterdayVisitors, yesterdayHistoryRow?.uniqueVisitors || 0);
+
+  const dailyGrowthPct =
+    liveYesterdayViews > 0
+      ? Math.round(((liveTodayViews - liveYesterdayViews) / liveYesterdayViews) * 100)
+      : null;
+
+  const chartSeriesData = useMemo(() => {
+    if (!wpReport) return [];
+    const list = chartRange === 7 ? wpReport.dailyHistory.slice(-7) : wpReport.dailyHistory;
+    return list.map((d) => ({
+      ...d,
+      label: d.label
+    }));
+  }, [wpReport, chartRange]);
+
+  const hourlyBarData = useMemo(() => {
+    if (wpReport && wpReport.hourlyTotals.some((h) => h.views > 0)) {
+      return wpReport.hourlyTotals;
+    }
+    return siteTotals.todayHours.map((views, h) => ({
+      hour: `${toBengaliNumber(String(h).padStart(2, '0'))}:০০`,
+      views
+    }));
+  }, [wpReport, siteTotals.todayHours]);
+
+  const formatJoinDateTime = (iso: string) => {
+    if (!iso) return 'তারিখ অজানা';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'তারিখ অজানা';
+    return d.toLocaleDateString('bn-BD', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }) + ' • ' + d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+  };
+
   const handleExportCsv = () => {
     const headers = [
       'Session ID',
@@ -664,6 +887,16 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
             </button>
 
             <button
+              onClick={handleRecalculateStats}
+              disabled={recalculating}
+              className="px-3.5 py-2.5 bg-emerald-950/60 hover:bg-emerald-950 text-white font-bold text-xs rounded-2xl border border-emerald-400/30 transition-all flex items-center gap-1.5 cursor-pointer"
+              title="রিয়েল Firestore ডেটা থেকে টোটাল ভিজিটর ও ভিউ রিক্যালকুলেট করুন"
+            >
+              <RefreshCw className={`w-4 h-4 text-emerald-300 ${recalculating ? 'animate-spin' : ''}`} />
+              {recalculating ? 'সিঙ্ক হচ্ছে...' : 'সিঙ্ক'}
+            </button>
+
+            <button
               onClick={handlePrune}
               disabled={pruning}
               className="px-3.5 py-2.5 bg-emerald-950/60 hover:bg-emerald-950 text-white font-bold text-xs rounded-2xl border border-emerald-400/30 transition-all flex items-center gap-1.5 cursor-pointer"
@@ -676,117 +909,449 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Eight Crisp Live KPI Cards */}
+      {/* 2A. WordPress-Style Iconic Hero Total Cards */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-2">
+            <Layers className="w-4 h-4 text-[#0B7A3B]" />
+            সর্বমোট ভিজিটর ও একাউন্ট সারাংশ (রিয়েল-টাইম)
+          </h2>
+          <span className="text-[10px] sm:text-[11px] font-bold text-[#0B7A3B] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            WordPress স্টাইল স্ট্যাটস
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          {/* Online Now */}
+          <div className="bg-white p-4 rounded-2xl border-2 border-emerald-300/80 shadow-xs hover:shadow-md transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] sm:text-xs font-black text-[#0B7A3B]">মোট অনলাইন</span>
+              <span className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center relative">
+                <span className="animate-ping absolute inline-flex h-3 w-3 rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0B7A3B]" />
+              </span>
+            </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {toBengaliNumber(stats.totalOnline)} <span className="text-base font-extrabold text-slate-600">জন</span>
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1.5">
+              সক্রিয় {toBengaliNumber(stats.onlineCount)} • আইডল {toBengaliNumber(stats.idleCount)} • ব্যাক. {toBengaliNumber(stats.awayCount)}
+            </p>
+          </div>
+
+          {/* All-time Total Visitors */}
+          <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:shadow-md hover:border-emerald-200 transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] sm:text-xs font-black text-slate-700">সর্বমোট ভিজিটর</span>
+              <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {toBengaliNumber(effectiveTotalVisitors)}
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1.5">
+              ইউনিক ব্রাউজার: {toBengaliNumber(Math.max(siteTotals.totalUniqueBrowsers, effectiveTotalVisitors > 0 ? 1 : 0))}
+            </p>
+          </div>
+
+          {/* All-time Total Page Views */}
+          <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:shadow-md hover:border-emerald-200 transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] sm:text-xs font-black text-slate-700">সর্বমোট পেজ ভিউ</span>
+              <div className="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0">
+                <Eye className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {toBengaliNumber(effectiveTotalViews)}
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1.5">
+              গড় ভিউ/ভিজিটর: {toBengaliNumber(effectiveAvgViewsPerVisitor)}
+            </p>
+          </div>
+
+          {/* Total Registered Accounts */}
+          <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:shadow-md hover:border-emerald-200 transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] sm:text-xs font-black text-slate-700">মোট একাউন্ট</span>
+              <div className="w-8 h-8 rounded-full bg-emerald-50 text-[#0B7A3B] flex items-center justify-center shrink-0">
+                <UserPlus className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {toBengaliNumber(accountStats.totalAccounts)} <span className="text-base font-extrabold text-slate-600">টি</span>
+            </div>
+            <p className="text-[10px] sm:text-[11px] text-[#0B7A3B] font-bold mt-1.5">
+              আজ নতুন: +{toBengaliNumber(accountStats.newToday)} টি একাউন্ট
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 2B. Time-Window Breakdown (Today / Yesterday / 7d / 30d / New Accounts / Records) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-emerald-200 shadow-2xs">
+        {/* Today */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-[#0B7A3B]">মোট অনলাইন</span>
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0B7A3B]" />
-            </span>
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">আজকের ভিজিটর</span>
+            <div className="w-8 h-8 rounded-full bg-emerald-50 text-[#0B7A3B] flex items-center justify-center shrink-0">
+              <CalendarCheck className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
-            {toBengaliNumber(stats.totalOnline)} জন
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
+            {toBengaliNumber(liveTodayVisitors)} <span className="text-xs font-bold text-slate-400">/ {toBengaliNumber(liveTodayViews)} ভিউ</span>
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">
-            সক্রিয় {toBengaliNumber(stats.onlineCount)} • আইডল {toBengaliNumber(stats.idleCount)} • ব্যাক. {toBengaliNumber(stats.awayCount)}
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1 flex items-center gap-1">
+            {dailyGrowthPct !== null ? (
+              <span className={`inline-flex items-center gap-0.5 font-black ${dailyGrowthPct >= 0 ? 'text-[#0B7A3B]' : 'text-rose-600'}`}>
+                {dailyGrowthPct >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                {dailyGrowthPct >= 0 ? '+' : ''}{toBengaliNumber(dailyGrowthPct)}% গতকালের তুলনায়
+              </span>
+            ) : (
+              <span>নতুন {toBengaliNumber(siteTotals.todayNewVisitors)} • ফিরে আসা {toBengaliNumber(siteTotals.todayReturningVisitors)}</span>
+            )}
           </p>
         </div>
 
+        {/* Yesterday */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">গতকালের ভিজিটর</span>
+            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+              <CalendarClock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
+            {toBengaliNumber(liveYesterdayVisitors)} <span className="text-xs font-bold text-slate-400">/ {toBengaliNumber(liveYesterdayViews)} ভিউ</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            নতুন একাউন্ট: {toBengaliNumber(accountStats.newYesterday)} টি
+          </p>
+        </div>
+
+        {/* Last 7 Days */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">গত ৭ দিন</span>
+            <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <CalendarRange className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
+            {toBengaliNumber(wpReport?.last7DaysVisitors || liveTodayVisitors)} <span className="text-xs font-bold text-slate-400">/ {toBengaliNumber(wpReport?.last7DaysViews || liveTodayViews)} ভিউ</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">সাপ্তাহিক মোট ট্রাফিক</p>
+        </div>
+
+        {/* Last 30 Days */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">গত ৩০ দিন</span>
+            <div className="w-8 h-8 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+              <CalendarDays className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
+            {toBengaliNumber(wpReport?.last30DaysVisitors || liveTodayVisitors)} <span className="text-xs font-bold text-slate-400">/ {toBengaliNumber(wpReport?.last30DaysViews || liveTodayViews)} ভিউ</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            চলতি মাস: {toBengaliNumber(wpReport?.thisMonthViews || liveTodayViews)} ভিউ
+          </p>
+        </div>
+
+        {/* New Accounts Today */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">আজকের নতুন একাউন্ট</span>
+            <div className="w-8 h-8 rounded-full bg-lime-50 text-lime-700 flex items-center justify-center shrink-0">
+              <UserPlus className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+            {toBengaliNumber(accountStats.newToday)} <span className="text-base font-extrabold text-slate-500">টি</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            গতকাল: {toBengaliNumber(accountStats.newYesterday)} টি
+          </p>
+        </div>
+
+        {/* New Accounts 7d / 30d */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">নতুন একাউন্ট (৭/৩০ দিন)</span>
+            <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <Award className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+            {toBengaliNumber(accountStats.newLast7Days)} <span className="text-base font-bold text-slate-400">/ {toBengaliNumber(accountStats.newLast30Days)}</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            চলতি মাসে: {toBengaliNumber(accountStats.newThisMonth)} টি
+          </p>
+        </div>
+
+        {/* Best Ever Day */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">সর্বোচ্চ দিনের রেকর্ড</span>
+            <div className="w-8 h-8 rounded-full bg-yellow-50 text-yellow-600 flex items-center justify-center shrink-0">
+              <Trophy className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
+            {toBengaliNumber(effectiveBestDayViews)} <span className="text-xs font-bold text-slate-400">ভিউ</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1 truncate" title={effectiveBestDayDate}>
+            {effectiveBestDayDate} ({toBengaliNumber(effectiveBestDayVisitors)} ভিজিটর)
+          </p>
+        </div>
+
+        {/* Peak Online Ever & Today */}
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">সর্বোচ্চ কনকারেন্ট</span>
+            <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <Zap className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+            {toBengaliNumber(effectiveEverPeak)} <span className="text-base font-extrabold text-slate-500">জন</span>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            আজকের সর্বোচ্চ: {toBengaliNumber(effectiveTodayPeak)} জন
+          </p>
+        </div>
+      </div>
+
+      {/* 2C. Live Session Iconic Breakdown (preserving all original KPI cards) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">নিবন্ধিত নাগরিক</span>
-            <div className="w-7 h-7 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">নিবন্ধিত নাগরিক</span>
+            <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
               <UserCheck className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
             {toBengaliNumber(stats.registeredUsers)} জন
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">লগইনকৃত একাউন্ট</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">লগইনকৃত অনলাইন</p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">গেস্ট ভিজিটর</span>
-            <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">গেস্ট ভিজিটর</span>
+            <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
               <Globe className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
             {toBengaliNumber(stats.guestVisitors)} জন
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">লগইন ছাড়াই ভিজিট</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">লগইন ছাড়াই ভিজিট</p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">নতুন / ফিরে আসা</span>
-            <div className="w-7 h-7 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">নতুন / ফিরে আসা</span>
+            <div className="w-8 h-8 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
             {toBengaliNumber(stats.newVisitors)} / {toBengaliNumber(stats.returningVisitors)}
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">নতুন বনাম নিয়মিত ভিজিটর</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">লাইভ নতুন বনাম নিয়মিত</p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">স্টাফ ও অ্যাডমিন</span>
-            <div className="w-7 h-7 rounded-xl bg-emerald-50 text-[#0B7A3B] flex items-center justify-center">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">স্টাফ ও অ্যাডমিন</span>
+            <div className="w-8 h-8 rounded-full bg-emerald-50 text-[#0B7A3B] flex items-center justify-center">
               <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
             {toBengaliNumber(stats.adminsOnline)} জন
           </div>
-          <p className="text-[11px] text-[#0B7A3B] font-bold mt-1">অ্যাডমিন/এডিটর/মডারেটর</p>
+          <p className="text-[10px] sm:text-[11px] text-[#0B7A3B] font-bold mt-1">অ্যাডমিন/এডিটর/মডারেটর</p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">মোবাইল ইউজার</span>
-            <div className="w-7 h-7 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">মোবাইল ইউজার</span>
+            <div className="w-8 h-8 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center">
               <Smartphone className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
             {toBengaliNumber(stats.mobileCount)} জন
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
             {stats.totalOnline > 0 ? toBengaliNumber(Math.round((stats.mobileCount / stats.totalOnline) * 100)) : '০'}% মোবাইল ট্রাফিক
           </p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">গড় অবস্থান সময়</span>
-            <div className="w-7 h-7 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">গড় অবস্থান সময়</span>
+            <div className="w-8 h-8 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center">
               <Timer className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
+          <div className="text-lg sm:text-2xl font-black text-slate-900 leading-tight">
             {formatDuration(stats.avgDurationSeconds)}
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">
-            মোট সেশন ভিউ: {toBengaliNumber(stats.totalSessionPageViews)}
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            সেশন ভিউ: {toBengaliNumber(stats.totalSessionPageViews)}
           </p>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-black text-slate-700">আজকের সর্বোচ্চ</span>
-            <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">ডেস্কটপ / ট্যাব</span>
+            <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Laptop className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900">
-            {toBengaliNumber(stats.peakOnlineToday)} জন
+          <div className="text-xl sm:text-2xl font-black text-slate-900">
+            {toBengaliNumber(stats.desktopCount)} / {toBengaliNumber(stats.tabletCount)}
           </div>
-          <p className="text-[11px] text-slate-500 font-bold mt-1">সর্বোচ্চ কনকারেন্ট রেকর্ড</p>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">লাইভ ডেস্কটপ ও ট্যাবলেট</p>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] sm:text-xs font-black text-slate-700">শীর্ষ ট্রাফিক সোর্স</span>
+            <div className="w-8 h-8 rounded-full bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center">
+              <Globe2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-lg sm:text-xl font-black text-slate-900 truncate">
+            {wpReport?.topReferrers[0]?.name || stats.referrers[0]?.name || 'Direct'}
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-500 font-bold mt-1">
+            {toBengaliNumber(wpReport?.topReferrers[0]?.count || stats.referrers[0]?.count || 0)} টি ভিজিট
+          </p>
+        </div>
+      </div>
+
+      {/* 2D. WordPress-Style Daily Visitors, Page Views & New Accounts Chart + 24h Peak Hours */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-white rounded-3xl p-5 sm:p-6 border border-emerald-100 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-[#0B7A3B]" />
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-slate-900">
+                  দৈনিক ভিজিটর, পেজ ভিউ ও নতুন একাউন্ট ট্রেন্ড
+                </h3>
+                <p className="text-[11px] text-slate-400 font-bold">
+                  বাংলাদেশ সময় (Asia/Dhaka) অনুযায়ী রিয়েল-টাইম ডেটা
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button
+                onClick={() => setChartRange(7)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                  chartRange === 7 ? 'bg-[#0B7A3B] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ৭ দিন
+              </button>
+              <button
+                onClick={() => setChartRange(30)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                  chartRange === 30 ? 'bg-[#0B7A3B] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ৩০ দিন
+              </button>
+            </div>
+          </div>
+
+          {loadingWpReport && chartSeriesData.length === 0 ? (
+            <div className="h-60 flex items-center justify-center text-xs font-bold text-slate-400">
+              দৈনিক পরিসংখ্যান লোড হচ্ছে...
+            </div>
+          ) : chartSeriesData.length === 0 ? (
+            <div className="h-60 flex items-center justify-center text-xs font-bold text-slate-400">
+              এখনো দৈনিক ট্রাফিক ডাটা তৈরি হয়নি
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartSeriesData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 10, fontWeight: 700 }}
+                    interval={chartRange === 30 ? 3 : 0}
+                  />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fontWeight: 700 }} />
+                  <Tooltip />
+                  <Bar dataKey="pageViews" fill="#0B7A3B" radius={[4, 4, 0, 0]} name="পেজ ভিউ" />
+                  <Bar dataKey="uniqueVisitors" fill="#0ea5e9" radius={[4, 4, 0, 0]} name="ভিজিটর" />
+                  <Bar dataKey="newAccounts" fill="#f59e0b" radius={[4, 4, 0, 0]} name="নতুন একাউন্ট" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold pt-1">
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#0B7A3B]" /> পেজ ভিউ
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <span className="w-2.5 h-2.5 rounded-sm bg-sky-500" /> ইউনিক ভিজিটর
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <span className="w-2.5 h-2.5 rounded-sm bg-amber-500" /> নতুন একাউন্ট
+            </span>
+          </div>
+        </div>
+
+        {/* 24-Hour Peak Traffic Chart */}
+        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-emerald-100 shadow-2xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-[#0B7A3B]" />
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-slate-900">
+                  ঘণ্টাভিত্তিক ট্রাফিক (২৪ ঘণ্টা)
+                </h3>
+                <p className="text-[11px] text-slate-400 font-bold">দিনের কোন সময়ে বেশি ভিজিটর আসে</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={hourlyBarData} margin={{ top: 8, right: 6, left: -24, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="hourlyViewsGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="hour" tick={{ fontSize: 9, fontWeight: 700 }} interval={5} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fontWeight: 700 }} />
+                <Tooltip />
+                <Area
+                  type="monotone"
+                  dataKey="views"
+                  stroke="#0ea5e9"
+                  strokeWidth={2}
+                  fill="url(#hourlyViewsGrad)"
+                  name="পেজ ভিউ"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
@@ -954,6 +1519,7 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {[
           { id: 'sessions', label: `সক্রিয় ভিজিটর (${toBengaliNumber(filteredPresences.length)})`, icon: Eye },
+          { id: 'totals', label: `টোটাল ও নতুন একাউন্ট (${toBengaliNumber(accountStats.totalAccounts)})`, icon: UserPlus },
           { id: 'activity', label: `লাইভ ইভেন্ট ও সার্চ (${toBengaliNumber(liveFeed.length)})`, icon: Route },
           { id: 'charts', label: 'ভিজিটর বিশ্লেষণ ও উৎস', icon: BarChart3 }
         ].map((tab) => (
@@ -971,6 +1537,213 @@ export const RealtimeUserPresenceMonitor: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* TAB: TOTALS, TOP PAGES & LIVE RECENT SIGNUPS */}
+      {activeTab === 'totals' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Live Recent New Accounts */}
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-emerald-100 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-emerald-50 text-[#0B7A3B] flex items-center justify-center">
+                  <UserPlus className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">সর্বশেষ নতুন একাউন্টসমূহ (লাইভ)</h3>
+                  <p className="text-[11px] text-slate-400 font-bold">
+                    আজ +{toBengaliNumber(accountStats.newToday)} • ৭ দিনে +{toBengaliNumber(accountStats.newLast7Days)} • মোট {toBengaliNumber(accountStats.totalAccounts)}
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10px] font-black bg-emerald-50 text-[#0B7A3B] px-2.5 py-1 rounded-full border border-emerald-200">
+                রিয়েল-টাইম
+              </span>
+            </div>
+
+            {accountStats.recentSignups.length === 0 ? (
+              <p className="py-10 text-center text-xs font-bold text-slate-400">
+                এখনো কোনো নিবন্ধিত একাউন্ট পাওয়া যায়নি।
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-[28rem] overflow-y-auto pr-1">
+                {accountStats.recentSignups.map((acc) => (
+                  <div key={acc.id} className="py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {acc.photoURL ? (
+                        <img
+                          src={acc.photoURL}
+                          alt={acc.name}
+                          className="w-10 h-10 rounded-full object-cover border border-emerald-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-emerald-100 text-[#0B7A3B] font-black flex items-center justify-center text-sm shrink-0">
+                          {acc.name.charAt(0)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-black text-slate-900 flex items-center gap-1 truncate">
+                          <span className="truncate">{acc.name}</span>
+                          {acc.verified && <BadgeCheck className="w-3.5 h-3.5 text-[#0B7A3B] shrink-0" />}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-bold truncate">
+                          {acc.union} • {acc.role === 'super_admin' ? 'সুপার অ্যাডমিন' : acc.role === 'admin' ? 'অ্যাডমিন' : acc.role === 'moderator' ? 'মডারেটর' : acc.role === 'editor' ? 'এডিটর' : 'নাগরিক'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <Link
+                        to={`/profile/${acc.id}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 text-[10px] font-black text-[#0B7A3B] hover:underline"
+                      >
+                        প্রোফাইল <ArrowUpRight className="w-3 h-3" />
+                      </Link>
+                      <div className="text-[10px] text-slate-400 font-bold mt-0.5">
+                        {formatJoinDateTime(acc.createdAt)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* All-Time / Recent Top Pages from Firestore */}
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-emerald-100 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                  <Flame className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">সর্বাধিক দেখা পাতাসমূহ (All-Time)</h3>
+                  <p className="text-[11px] text-slate-400 font-bold">
+                    মোট {toBengaliNumber(effectiveTotalViews)} টি পেজ ভিউ রেকর্ড থেকে সংগৃহীত
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => loadWpReport()}
+                disabled={loadingWpReport}
+                className="text-[11px] font-black text-[#0B7A3B] hover:underline cursor-pointer inline-flex items-center gap-1"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingWpReport ? 'animate-spin' : ''}`} /> রিফ্রেশ
+              </button>
+            </div>
+
+            {!wpReport || wpReport.topPages.length === 0 ? (
+              <p className="py-10 text-center text-xs font-bold text-slate-400">
+                এখনো পর্যাপ্ত পেজ ভিউ রেকর্ড জমা হয়নি।
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
+                {wpReport.topPages.map((pg, idx) => {
+                  const maxViews = wpReport.topPages[0]?.count || 1;
+                  const pct = Math.round((pg.count / maxViews) * 100);
+                  return (
+                    <div key={pg.path || pg.name} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-5 h-5 rounded-full bg-emerald-100 text-[#0B7A3B] text-[10px] font-black flex items-center justify-center shrink-0">
+                            {toBengaliNumber(idx + 1)}
+                          </span>
+                          <Link
+                            to={pg.path || '/'}
+                            target="_blank"
+                            className="font-mono font-bold text-slate-800 hover:text-[#0B7A3B] truncate"
+                          >
+                            {pg.name}
+                          </Link>
+                        </div>
+                        <span className="font-black text-[#0B7A3B] shrink-0">
+                          {toBengaliNumber(pg.count)} ভিউ
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-emerald-50 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0B7A3B] transition-all duration-500"
+                          style={{ width: `${Math.max(4, pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Top Referrers All-Time */}
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-emerald-100 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <div className="w-8 h-8 rounded-full bg-fuchsia-50 text-fuchsia-600 flex items-center justify-center">
+                <Compass className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-black text-slate-900">ট্রাফিক সোর্স / রেফারার (ঐতিহাসিক)</h3>
+            </div>
+            {!wpReport || wpReport.topReferrers.length === 0 ? (
+              <p className="py-8 text-center text-xs font-bold text-slate-400">কোনো রেফারার ডাটা নেই।</p>
+            ) : (
+              <div className="space-y-2.5">
+                {wpReport.topReferrers.map((ref) => {
+                  const totalRef = wpReport.topReferrers.reduce((s, r) => s + r.count, 0) || 1;
+                  const pct = Math.round((ref.count / totalRef) * 100);
+                  return (
+                    <div key={ref.name} className="space-y-1">
+                      <div className="flex justify-between text-xs font-bold">
+                        <span className="text-slate-800">{ref.name}</span>
+                        <span className="text-[#0B7A3B]">
+                          {toBengaliNumber(ref.count)} ({toBengaliNumber(pct)}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-fuchsia-500" style={{ width: `${Math.max(4, pct)}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Union & Role Account Distribution */}
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-emerald-100 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <MapPin className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-black text-slate-900">ইউনিয়ন ও রোলভিত্তিক একাউন্ট বিভাজন</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black text-slate-500 uppercase">ইউনিয়নভিত্তিক</h4>
+                {accountStats.unionCounts.length === 0 ? (
+                  <p className="text-xs text-slate-400 font-bold">তথ্য নেই</p>
+                ) : (
+                  accountStats.unionCounts.map((u) => (
+                    <div key={u.name} className="flex items-center justify-between text-xs p-2 rounded-xl bg-emerald-50/50 border border-emerald-100">
+                      <span className="font-bold text-slate-800 truncate">{u.name}</span>
+                      <span className="font-black text-[#0B7A3B] shrink-0">{toBengaliNumber(u.value)}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black text-slate-500 uppercase">রোলভিত্তিক</h4>
+                {accountStats.roleCounts.length === 0 ? (
+                  <p className="text-xs text-slate-400 font-bold">তথ্য নেই</p>
+                ) : (
+                  accountStats.roleCounts.map((r) => (
+                    <div key={r.name} className="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-200/70">
+                      <span className="font-bold text-slate-800 truncate">{r.name}</span>
+                      <span className="font-black text-slate-700 shrink-0">{toBengaliNumber(r.value)}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: LIVE SESSIONS (Dual Desktop Table + Mobile Cards) */}
       {activeTab === 'sessions' && (

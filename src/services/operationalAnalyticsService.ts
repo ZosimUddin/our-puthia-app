@@ -73,21 +73,69 @@ export const DEFAULT_OPERATIONAL_ANALYTICS: OperationalAnalyticsData = {
 
 const ANALYTICS_DOC_REF = doc(db, 'platform_analytics', 'live_metrics');
 
-const parseTimestampMs = (raw: any): number => {
+export const parseTimestampMs = (raw: any): number => {
   if (!raw) return 0;
   if (typeof raw === 'number') return raw;
   if (typeof raw === 'string') {
     const parsed = Date.parse(raw);
     return Number.isNaN(parsed) ? 0 : parsed;
   }
+  if (typeof raw.toMillis === 'function') return raw.toMillis();
   if (typeof raw.seconds === 'number') return raw.seconds * 1000;
   return 0;
 };
 
-const getDayKey = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+/**
+ * Returns YYYY-MM-DD in Asia/Dhaka (UTC+6) timezone so "Today" and "Yesterday"
+ * always align with Bangladesh local time.
+ */
+export const getDhakaDateKey = (dateOrMs: Date | number = new Date()): string => {
+  const ms = dateOrMs instanceof Date ? dateOrMs.getTime() : dateOrMs;
+  const dhaka = new Date(ms + 6 * 60 * 60 * 1000);
+  const y = dhaka.getUTCFullYear();
+  const m = String(dhaka.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dhaka.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
+
+export const getDhakaHour = (dateOrMs: Date | number = new Date()): number => {
+  const ms = dateOrMs instanceof Date ? dateOrMs.getTime() : dateOrMs;
+  const dhaka = new Date(ms + 6 * 60 * 60 * 1000);
+  return dhaka.getUTCHours();
+};
+
+export const classifyTrafficReferrer = (rawRef?: string): string => {
+  if (!rawRef) return 'Direct';
+  try {
+    const url = new URL(rawRef);
+    const host = url.hostname.toLowerCase();
+    if (typeof window !== 'undefined' && host === window.location.hostname.toLowerCase()) {
+      return 'Internal';
+    }
+    if (host.includes('ourputhia')) return 'Internal';
+    if (host.includes('google.')) return 'Google';
+    if (host.includes('facebook.') || host.includes('fb.com') || host.includes('m.facebook')) return 'Facebook';
+    if (host.includes('youtube.') || host.includes('youtu.be')) return 'YouTube';
+    if (host.includes('whatsapp.')) return 'WhatsApp';
+    if (host.includes('t.me') || host.includes('telegram.')) return 'Telegram';
+    if (host.includes('instagram.')) return 'Instagram';
+    if (host.includes('twitter.') || host.includes('x.com') || host.includes('t.co')) return 'Twitter';
+    if (host.includes('bing.')) return 'Bing';
+    return host.replace(/^www\./, '').replace(/[^a-zA-Z0-9-]/g, '_').slice(0, 28) || 'Other';
+  } catch {
+    return 'Direct';
+  }
+};
+
+const detectSimpleDeviceType = (): 'mobile' | 'desktop' | 'tablet' => {
+  if (typeof navigator === 'undefined') return 'desktop';
+  const ua = navigator.userAgent || '';
+  if (/iPad|Tablet|PlayBook|Silk|(android(?!.*mobile))/i.test(ua)) return 'tablet';
+  if (/Mobile|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return 'mobile';
+  return 'desktop';
+};
+
+const getDayKey = (ms: number): string => getDhakaDateKey(ms);
 
 const classifyServicePath = (path: string): { label: string; color: string } => {
   const p = (path || '').toLowerCase();
@@ -326,23 +374,104 @@ export async function trackRealtimePageView(path: string, userId?: string): Prom
     }
 
     const today = new Date();
-    const pvRef = doc(collection(db, 'page_views'));
-    await setDoc(pvRef, {
-      id: pvRef.id,
-      path: cleanPath,
-      userId: userId || 'anonymous',
-      timestamp: today.toISOString(),
-      device: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : 'browser'
-    });
+    const nowIso = today.toISOString();
+    const dateKey = getDhakaDateKey(today);
+    const hourKey = `h${getDhakaHour(today)}`;
+    const deviceType = detectSimpleDeviceType();
+    const refSource = classifyTrafficReferrer(typeof document !== 'undefined' ? document.referrer : '');
+    const safeRefKey = refSource.replace(/[^a-zA-Z0-9_]/g, '_') || 'Direct';
 
-    await setDoc(
-      ANALYTICS_DOC_REF,
-      {
-        monthlyVisitors: increment(1),
-        lastUpdated: today.toISOString(),
-      },
-      { merge: true }
-    );
+    // Determine daily unique visitor & all-time unique browser strictly from localStorage
+    let isUniqueToday = true;
+    let isNewAllTime = false;
+    let isFirstRefInSession = true;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const dailyUvKey = `puthia_uv_${dateKey}`;
+        if (localStorage.getItem(dailyUvKey)) {
+          isUniqueToday = false;
+        } else {
+          localStorage.setItem(dailyUvKey, '1');
+        }
+
+        const allTimeUvKey = 'puthia_uv_alltime';
+        if (!localStorage.getItem(allTimeUvKey)) {
+          isNewAllTime = true;
+          localStorage.setItem(allTimeUvKey, dateKey);
+        }
+      }
+      if (typeof sessionStorage !== 'undefined') {
+        if (sessionStorage.getItem('puthia_ref_counted')) {
+          isFirstRefInSession = false;
+        } else {
+          sessionStorage.setItem('puthia_ref_counted', '1');
+        }
+      }
+    } catch {
+      // ignore storage errors in restricted browsing modes
+    }
+
+    const pvRef = doc(collection(db, 'page_views'));
+    const writes: Promise<any>[] = [
+      setDoc(pvRef, {
+        id: pvRef.id,
+        path: cleanPath,
+        userId: userId || 'anonymous',
+        timestamp: nowIso,
+        dateKey,
+        deviceType,
+        referrer: safeRefKey !== 'Internal' ? safeRefKey : 'Direct',
+        device: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 120) : 'browser'
+      }),
+      setDoc(
+        ANALYTICS_DOC_REF,
+        {
+          monthlyVisitors: increment(1),
+          lastUpdated: nowIso,
+        },
+        { merge: true }
+      ),
+      setDoc(
+        doc(db, 'platform_analytics', 'site_totals'),
+        {
+          totalPageViews: increment(1),
+          ...(isUniqueToday ? { totalVisitors: increment(1) } : {}),
+          ...(isNewAllTime ? { totalUniqueBrowsers: increment(1) } : {}),
+          devices: {
+            [deviceType]: increment(1),
+          },
+          lastUpdated: nowIso,
+        },
+        { merge: true }
+      ),
+      setDoc(
+        doc(db, 'platform_analytics', `daily_${dateKey}`),
+        {
+          date: dateKey,
+          pageViews: increment(1),
+          ...(isUniqueToday ? { uniqueVisitors: increment(1) } : {}),
+          ...(isUniqueToday && isNewAllTime ? { newVisitors: increment(1) } : {}),
+          ...(isUniqueToday && !isNewAllTime ? { returningVisitors: increment(1) } : {}),
+          devices: {
+            [deviceType]: increment(1),
+          },
+          ...(isFirstRefInSession && safeRefKey !== 'Internal'
+            ? {
+                referrers: {
+                  [safeRefKey]: increment(1),
+                },
+              }
+            : {}),
+          hours: {
+            [hourKey]: increment(1),
+          },
+          lastUpdated: nowIso,
+        },
+        { merge: true }
+      ),
+    ];
+
+    await Promise.allSettled(writes);
   } catch (error) {
     console.debug('trackRealtimePageView error:', error);
   }
