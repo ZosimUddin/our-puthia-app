@@ -474,19 +474,36 @@ function buildSemanticPage(opts: {
     ? `<img src="${escapeHtmlAttr(opts.imageUrl)}" alt="${escapeHtmlAttr(opts.h1)}" style="width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin-bottom:18px;" />`
     : '';
 
-  return `<article style="max-width:760px;margin:0 auto;padding:24px 16px;color:#0f172a;">
-      ${breadcrumbHtml}
-      ${opts.badge ? `<p style="font-size:12px;font-weight:700;color:#065f46;margin:0 0 8px;">${escapeHtmlText(opts.badge)}</p>` : ''}
-      <h1 style="font-size:28px;line-height:1.35;color:#064e3b;margin:0 0 12px;">${escapeHtmlText(opts.h1)}</h1>
-      ${opts.metaLine ? `<p style="font-size:13px;color:#64748b;margin:0 0 16px;">${escapeHtmlText(opts.metaLine)}</p>` : ''}
-      ${imgHtml}
-      <p style="font-size:16px;line-height:1.85;color:#1e293b;margin:0 0 20px;">${escapeHtmlText(opts.bodyText || opts.description)}</p>
-      ${
-        opts.backHref && opts.backText
-          ? `<p><a href="${escapeHtmlAttr(opts.backHref)}" style="color:#047857;font-weight:700;text-decoration:underline;">← ${escapeHtmlText(opts.backText)}</a></p>`
-          : ''
-      }
-    </article>`;
+  return `<div style="min-height:100vh;background:#f8fafc;font-family:'Hind Siliguri',system-ui,-apple-system,sans-serif;color:#0f172a;">
+      <header style="position:sticky;top:0;z-index:10;background:#ffffff;border-bottom:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+        <div style="max-width:1280px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;">
+          <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+            <img src="/pwa-192x192.png" alt="আমাদের পুঠিয়া" width="40" height="40" style="width:40px;height:40px;border-radius:999px;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.08);" />
+            <span style="display:flex;flex-direction:column;line-height:1.1;">
+              <span style="font-size:19px;font-weight:900;letter-spacing:-0.01em;">
+                <span style="color:#006a4e;">আমাদের</span> <span style="color:#d32f2f;">পুঠিয়া</span>
+              </span>
+              <span style="font-size:10px;font-weight:700;color:rgba(0,106,78,0.85);">— তথ্য ও সেবা এখন হাতের মুঠোয় —</span>
+            </span>
+          </a>
+        </div>
+      </header>
+      <article style="max-width:820px;margin:0 auto;padding:18px 16px 32px;">
+        ${breadcrumbHtml}
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:24px;padding:22px 20px;box-shadow:0 4px 20px rgba(15,23,42,0.04);">
+          ${opts.badge ? `<p style="display:inline-block;font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #d1fae5;border-radius:999px;padding:4px 12px;margin:0 0 12px;">${escapeHtmlText(opts.badge)}</p>` : ''}
+          <h1 style="font-size:24px;line-height:1.35;font-weight:800;color:#064e3b;margin:0 0 12px;">${escapeHtmlText(opts.h1)}</h1>
+          ${opts.metaLine ? `<p style="font-size:13px;color:#64748b;margin:0 0 14px;">${escapeHtmlText(opts.metaLine)}</p>` : ''}
+          ${imgHtml}
+          <p style="font-size:15px;line-height:1.85;color:#1e293b;margin:0 0 20px;">${escapeHtmlText(opts.bodyText || opts.description)}</p>
+          ${
+            opts.backHref && opts.backText
+              ? `<p style="margin:0;"><a href="${escapeHtmlAttr(opts.backHref)}" style="display:inline-flex;align-items:center;padding:10px 16px;background:#ecfdf5;border:1px solid #d1fae5;border-radius:14px;color:#065f46;font-size:13px;font-weight:700;text-decoration:none;">← ${escapeHtmlText(opts.backText)}</a></p>`
+              : ''
+          }
+        </div>
+      </article>
+    </div>`;
 }
 
 function buildNotFoundResponse(

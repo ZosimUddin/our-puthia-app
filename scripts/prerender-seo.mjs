@@ -174,44 +174,63 @@ function buildSeoHeadBlock({
 function buildSemanticRootHtml({ h1, description, badge, breadcrumbs = [], links = [], articleMeta, articleBody }) {
   const safeH1 = escapeHtmlText(h1);
   const safeDesc = escapeHtmlText(description);
-  const safeBadge = badge ? `<p style="font-size:12px;font-weight:700;color:#065f46;margin:0 0 8px;">${escapeHtmlText(badge)}</p>` : '';
+  const safeBadge = badge
+    ? `<p style="display:inline-block;font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #d1fae5;border-radius:999px;padding:4px 12px;margin:0 0 12px;">${escapeHtmlText(badge)}</p>`
+    : '';
 
   const breadcrumbHtml =
     breadcrumbs.length > 0
-      ? `<nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-bottom:12px;">${breadcrumbs
+      ? `<nav aria-label="Breadcrumb" style="font-size:12px;color:#64748b;margin-bottom:12px;">${breadcrumbs
           .map((item, idx) =>
             idx === breadcrumbs.length - 1
-              ? `<span>${escapeHtmlText(item.name)}</span>`
-              : `<a href="${escapeHtmlAttr(item.href)}" style="color:#047857;text-decoration:none;">${escapeHtmlText(item.name)}</a> &rsaquo; `
+              ? `<span style="color:#0f172a;font-weight:600;">${escapeHtmlText(item.name)}</span>`
+              : `<a href="${escapeHtmlAttr(item.href)}" style="color:#047857;text-decoration:none;font-weight:600;">${escapeHtmlText(item.name)}</a> &rsaquo; `
           )
           .join('')}</nav>`
       : '';
 
   const metaHtml = articleMeta
-    ? `<p style="font-size:13px;color:#64748b;margin:0 0 16px;">${escapeHtmlText(articleMeta)}</p>`
+    ? `<p style="font-size:13px;color:#64748b;margin:0 0 14px;">${escapeHtmlText(articleMeta)}</p>`
     : '';
 
   const bodyHtml = articleBody
-    ? `<p style="font-size:16px;line-height:1.8;color:#1e293b;margin:0 0 20px;">${escapeHtmlText(articleBody)}</p>`
+    ? `<p style="font-size:15px;line-height:1.8;color:#1e293b;margin:0 0 18px;">${escapeHtmlText(articleBody)}</p>`
     : '';
 
   const navLinks = links.length > 0 ? links : CORE_NAV_LINKS;
-  const linksHtml = `<nav aria-label="প্রধান বিভাগসমূহ" style="margin-top:24px;padding-top:16px;border-top:1px solid #e2e8f0;"><ul style="list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px;">${navLinks
+  const linksHtml = `<nav aria-label="প্রধান বিভাগসমূহ" style="margin-top:20px;"><ul style="list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;">${navLinks
     .map(
       (l) =>
-        `<li><a href="${escapeHtmlAttr(l.href)}" style="color:#047857;font-size:14px;text-decoration:underline;">${escapeHtmlText(l.label)}</a></li>`
+        `<li><a href="${escapeHtmlAttr(l.href)}" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:10px 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#065f46;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(15,23,42,0.04);">${escapeHtmlText(l.label)}</a></li>`
     )
     .join('')}</ul></nav>`;
 
-  return `<main style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'Hind Siliguri',sans-serif;color:#0f172a;">
-      ${breadcrumbHtml}
-      ${safeBadge}
-      <h1 style="font-size:28px;line-height:1.35;margin:0 0 12px;color:#064e3b;">${safeH1}</h1>
-      <p style="font-size:16px;line-height:1.75;color:#334155;margin:0 0 16px;">${safeDesc}</p>
-      ${metaHtml}
-      ${bodyHtml}
-      ${linksHtml}
-    </main>`;
+  return `<div style="min-height:100vh;background:#f8fafc;font-family:'Hind Siliguri',system-ui,-apple-system,sans-serif;color:#0f172a;">
+      <header style="position:sticky;top:0;z-index:10;background:#ffffff;border-bottom:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+        <div style="max-width:1280px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;justify-content:space-between;">
+          <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+            <img src="/pwa-192x192.png" alt="আমাদের পুঠিয়া" width="40" height="40" style="width:40px;height:40px;border-radius:999px;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.08);" />
+            <span style="display:flex;flex-direction:column;line-height:1.1;">
+              <span style="font-size:19px;font-weight:900;letter-spacing:-0.01em;">
+                <span style="color:#006a4e;">আমাদের</span> <span style="color:#d32f2f;">পুঠিয়া</span>
+              </span>
+              <span style="font-size:10px;font-weight:700;color:rgba(0,106,78,0.85);">— তথ্য ও সেবা এখন হাতের মুঠোয় —</span>
+            </span>
+          </a>
+        </div>
+      </header>
+      <main style="max-width:1040px;margin:0 auto;padding:18px 16px 32px;">
+        ${breadcrumbHtml}
+        <section style="background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);border:1px solid #d1fae5;border-radius:24px;padding:22px 20px;box-shadow:0 4px 20px rgba(6,78,59,0.05);">
+          ${safeBadge}
+          <h1 style="font-size:24px;line-height:1.35;font-weight:800;margin:0 0 10px;color:#064e3b;">${safeH1}</h1>
+          <p style="font-size:14.5px;line-height:1.7;color:#334155;margin:0;">${safeDesc}</p>
+          ${metaHtml}
+          ${bodyHtml}
+        </section>
+        ${linksHtml}
+      </main>
+    </div>`;
 }
 
 function injectIntoTemplate(cleanTemplate, headBlock, rootInnerHtml) {
