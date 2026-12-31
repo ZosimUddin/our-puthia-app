@@ -2336,6 +2336,22 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["type", "url", "isActive"]
+    },
+    "CitizenFeedback": {
+      "title": "Citizen Feedback",
+      "description": "Public citizen testimonials and platform ratings displayed on About page (strictly no PII such as email or phone)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "number" },
+        "feedback": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["userId", "userName", "rating", "feedback", "createdAt"]
     }
   },
   "firestore": {
@@ -2891,6 +2907,10 @@
     "/users/{userId}/fcm_tokens/{tokenId}": {
       "schema": { "$ref": "#/entities/UserFcmToken" },
       "description": "Private per-user FCM device notification tokens isolated from the user profile document"
+    },
+    "/citizen_feedbacks/{feedbackId}": {
+      "schema": { "$ref": "#/entities/CitizenFeedback" },
+      "description": "Public citizen testimonials and ratings displayed on the About Us page without PII"
     }
   }
 }

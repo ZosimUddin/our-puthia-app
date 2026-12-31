@@ -426,9 +426,9 @@ export default function ProfileSettingsDetail() {
     try {
       await addDoc(collection(db, "citizen_feedbacks"), {
         userId: user.uid,
-        userName: userProfile.name,
-        rating: feedbackRating,
-        feedback: feedbackText.trim(),
+        userName: String(userProfile?.name || "সম্মানিত নাগরিক").trim().slice(0, 120),
+        rating: Math.min(5, Math.max(1, Number(feedbackRating) || 5)),
+        feedback: feedbackText.trim().slice(0, 2000),
         createdAt: new Date().toISOString()
       });
       alert("আপনার মূল্যবান মতামতের জন্য ধন্যবাদ!");

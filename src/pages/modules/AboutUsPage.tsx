@@ -203,15 +203,21 @@ const AboutUsPage: React.FC = () => {
       toast.error("দয়া করে নাম ও মতামত সঠিকভাবে পূরণ করুন");
       return;
     }
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      toast.error("মতামত জমা দিতে অনুগ্রহ করে প্রথমে লগইন করুন।");
+      return;
+    }
     setSending(true);
     try {
-      const currentUser = auth.currentUser;
+      const safeName = contactName.trim().slice(0, 120);
+      const safeFeedback = contactMessage.trim().slice(0, 2000);
       const feedbackPayload = {
-        userId: currentUser?.uid || "anonymous",
-        userName: contactName.trim(),
-        userEmail: contactEmail.trim() || "not-provided",
-        rating: feedbackRating,
-        feedback: contactMessage.trim(),
+        userId: currentUser.uid,
+        userName: safeName,
+        name: safeName,
+        rating: Math.min(5, Math.max(1, Number(feedbackRating) || 5)),
+        feedback: safeFeedback,
         createdAt: new Date().toISOString()
       };
 
@@ -654,7 +660,8 @@ const AboutUsPage: React.FC = () => {
               </div>
             ) : (
               [...dbFeedbacks, ...DEFAULT_TESTIMONIALS].slice(0, 6).map((item, idx) => {
-                const initial = item.name ? item.name[0] : "C";
+                const displayName = item.name || item.userName || "সম্মানিত নাগরিক";
+                const initial = displayName ? displayName[0] : "C";
                 return (
                   <div key={idx} className="bg-white p-6 rounded-[24px] border border-slate-150 shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative group">
                     <span className="absolute top-4 right-6 text-emerald-100/40 text-4xl font-black pointer-events-none group-hover:scale-110 transition-transform">“</span>
@@ -680,7 +687,7 @@ const AboutUsPage: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <h4 className="text-xs font-black text-slate-800 truncate">
-                          {item.name}
+                          {displayName}
                         </h4>
                         <span className="text-[10px] font-bold text-slate-400 block truncate">
                           {item.role || "সম্মানিত নাগরিক"}

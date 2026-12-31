@@ -825,6 +825,33 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
+    function isValidCitizenFeedback(data) {
+      return data.keys().hasAll(['userId', 'userName', 'rating', 'feedback', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'userName', 'name', 'role', 'rating', 'feedback', 'createdAt']) &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 120)) &&
+        (!('role' in data) || (data.role is string && data.role.size() <= 100)) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.feedback is string && data.feedback.size() >= 1 && data.feedback.size() <= 2000 &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        (!('id' in data) || isValidId(data.id));
+    }
+
+    match /citizen_feedbacks/{id} {
+      allow get: if isValidId(id);
+      allow list: if true;
+      allow create: if isSignedIn() && isNotBlocked() && isValidId(id) &&
+        (!('id' in incoming()) || incoming().id == id) &&
+        isValidCitizenFeedback(incoming());
+      allow update: if isStaff() || (
+        isSignedIn() && isNotBlocked() && isValidId(id) && isDocOwner() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'feedback', 'userName', 'name', 'role']) &&
+        isValidCitizenFeedback(incoming())
+      );
+      allow delete: if isStaff() || (isSignedIn() && isDocOwner() && isValidId(id));
+    }
+
     match /corrections/{id} {
       allow read: if isStaff() || (isSignedIn() && resource != null && resource.data.get('userId', '') == request.auth.uid);
       allow create: if isSignedIn() && (
