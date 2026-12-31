@@ -83,7 +83,7 @@ export const FriendsPage: React.FC = () => {
   // 1. Subscribe to all registered users in Firestore
   useEffect(() => {
     try {
-      const usersRef = collection(db, 'users');
+      const usersRef = collection(db, 'publicProfiles');
       const q = query(usersRef, limit(100));
       const unsubscribe = onSnapshot(q, (snapshot) => {
         const uList: any[] = [];

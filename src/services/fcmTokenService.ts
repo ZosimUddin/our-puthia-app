@@ -1,4 +1,4 @@
-import { doc, updateDoc, setDoc, deleteDoc, arrayUnion, arrayRemove, getDoc } from 'firebase/firestore';
+import { doc, updateDoc, setDoc, deleteDoc, deleteField } from 'firebase/firestore';
 import { getToken } from 'firebase/messaging';
 import { db, auth, initMessaging } from '../firebase';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -30,19 +30,14 @@ const sanitizeTokenId = (token: string): string => {
 };
 
 /**
- * Request FCM Token from Firebase Messaging and store it in Firestore for the current user
+ * Request FCM Token from Firebase Messaging and store it in the private
+ * subcollection users/{uid}/fcm_tokens/{tokenId} (never on the public profile
+ * or readable fields). Also clears legacy fcmTokens/lastFcmToken fields.
  */
 export const requestAndSaveFcmToken = async (uid?: string): Promise<string | null> => {
   try {
-    let userId = uid || auth.currentUser?.uid;
-    if (!userId) {
-      let guestId = localStorage.getItem('puthia_guest_device_id');
-      if (!guestId) {
-        guestId = 'guest_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now();
-        localStorage.setItem('puthia_guest_device_id', guestId);
-      }
-      userId = guestId;
-    }
+    const authenticatedUid = auth.currentUser?.uid;
+    const userId = uid && uid === authenticatedUid ? uid : authenticatedUid;
 
     if (typeof window === 'undefined' || !('Notification' in window)) {
       console.log('[fcmTokenService] Notification API not supported in this environment.');
@@ -89,30 +84,18 @@ export const requestAndSaveFcmToken = async (uid?: string): Promise<string | nul
       return null;
     }
 
-    // Save locally
+    // Save locally for this device
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
 
-    // Save to Firestore user document & subcollection
+    // Only persist to Firestore for authenticated users inside their private subcollection
+    if (!userId) {
+      return token;
+    }
+
     const deviceMeta = getDeviceMetadata();
     const sanitizedId = sanitizeTokenId(token);
 
-    // 1. Update user main doc array (fcmTokens)
-    try {
-      await updateDoc(doc(db, 'users', userId), {
-        fcmTokens: arrayUnion(token),
-        lastFcmToken: token,
-        fcmTokenUpdatedAt: Date.now()
-      });
-    } catch (err) {
-      // If doc doesn't exist or merge needed
-      await setDoc(doc(db, 'users', userId), {
-        fcmTokens: [token],
-        lastFcmToken: token,
-        fcmTokenUpdatedAt: Date.now()
-      }, { merge: true });
-    }
-
-    // 2. Save detailed token record in subcollection users/{uid}/fcm_tokens/{tokenId}
+    // 1. Save detailed token record ONLY in private subcollection users/{uid}/fcm_tokens/{tokenId}
     try {
       await setDoc(doc(db, 'users', userId, 'fcm_tokens', sanitizedId), {
         token,
@@ -125,7 +108,18 @@ export const requestAndSaveFcmToken = async (uid?: string): Promise<string | nul
       console.warn('[fcmTokenService] Could not save fcm_tokens subcollection:', e);
     }
 
-    console.log('[fcmTokenService] FCM registration token registered successfully for Android/Web push notifications.');
+    // 2. Purge any legacy fcmTokens / lastFcmToken fields from users/{uid}
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        fcmTokens: deleteField(),
+        lastFcmToken: deleteField(),
+        fcmTokenUpdatedAt: deleteField()
+      });
+    } catch {
+      // Ignore if fields do not exist
+    }
+
+    console.log('[fcmTokenService] FCM registration token stored in private subcollection.');
     return token;
   } catch (error) {
     console.error('[fcmTokenService] Error registering FCM token:', error);
@@ -138,7 +132,8 @@ export const requestAndSaveFcmToken = async (uid?: string): Promise<string | nul
  */
 export const removeFcmToken = async (uid?: string): Promise<boolean> => {
   try {
-    const userId = uid || auth.currentUser?.uid;
+    const authenticatedUid = auth.currentUser?.uid;
+    const userId = uid && uid === authenticatedUid ? uid : authenticatedUid;
     const currentToken = localStorage.getItem(TOKEN_STORAGE_KEY);
 
     if (currentToken) {
@@ -149,16 +144,18 @@ export const removeFcmToken = async (uid?: string): Promise<boolean> => {
 
     const sanitizedId = sanitizeTokenId(currentToken);
 
-    // 1. Remove from user main doc array
-    try {
-      await updateDoc(doc(db, 'users', userId), {
-        fcmTokens: arrayRemove(currentToken)
-      });
-    } catch (e) {}
-
-    // 2. Delete subcollection doc
+    // 1. Delete private subcollection doc
     try {
       await deleteDoc(doc(db, 'users', userId, 'fcm_tokens', sanitizedId));
+    } catch (e) {}
+
+    // 2. Ensure legacy fields are removed from users/{uid}
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        fcmTokens: deleteField(),
+        lastFcmToken: deleteField(),
+        fcmTokenUpdatedAt: deleteField()
+      });
     } catch (e) {}
 
     console.log('[fcmTokenService] FCM token removed on logout.');

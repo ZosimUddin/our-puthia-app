@@ -137,7 +137,7 @@ export const PostReactionsModal: React.FC<PostReactionsModalProps> = ({
           await Promise.allSettled(
             uidsToFetch.map(async (uid) => {
               try {
-                const userDocSnap = await getDoc(doc(db, 'users', uid));
+                const userDocSnap = await getDoc(doc(db, 'publicProfiles', uid));
                 if (userDocSnap.exists()) {
                   const uData = userDocSnap.data();
                   const existing = itemsMap.get(uid);

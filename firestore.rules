@@ -87,35 +87,187 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function canOwnerModifyListing() {
+      return isDocOwner() &&
+        incoming().get('status', existing().get('status', 'pending')) == existing().get('status', 'pending') &&
+        incoming().get('isVerified', existing().get('isVerified', false)) == existing().get('isVerified', false) &&
+        incoming().get('verified', existing().get('verified', false)) == existing().get('verified', false) &&
+        incoming().get('verificationStatus', existing().get('verificationStatus', 'pending')) == existing().get('verificationStatus', 'pending');
+    }
+
+    function isSafePublicProfile(uid, data) {
+      return data.keys().hasOnly([
+        'uid', 'name', 'displayName', 'username', 'nickname',
+        'photoURL', 'photoUrl', 'avatarUrl', 'coverURL', 'coverUrl',
+        'bio', 'statusNote', 'union', 'upazila',
+        'occupation', 'profession', 'education',
+        'badges', 'stars', 'points', 'roleLabel',
+        'isVerified', 'verified', 'accountVerifiedAwarded', 'profileCompleteAwarded', 'authorBadge',
+        'isBloodDonor', 'bloodGroup', 'isOnline', 'lastSeen',
+        'followersCount', 'followingCount', 'friendsCount', 'postCount', 'profileViews',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.get('uid', uid) == uid &&
+      (!('name' in data) || (data.name is string && data.name.size() <= 100)) &&
+      (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+      (!('username' in data) || (data.username is string && data.username.size() <= 60)) &&
+      (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 60)) &&
+      (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1500)) &&
+      (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1500)) &&
+      (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1500)) &&
+      (!('coverURL' in data) || (data.coverURL is string && data.coverURL.size() <= 1500)) &&
+      (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 1500)) &&
+      (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+      (!('statusNote' in data) || (data.statusNote is string && data.statusNote.size() <= 200)) &&
+      (!('union' in data) || (data.union is string && data.union.size() <= 80)) &&
+      (!('upazila' in data) || (data.upazila is string && data.upazila.size() <= 80)) &&
+      (!('occupation' in data) || (data.occupation is string && data.occupation.size() <= 100)) &&
+      (!('profession' in data) || (data.profession is string && data.profession.size() <= 100)) &&
+      (!('education' in data) || (data.education is string && data.education.size() <= 150)) &&
+      (!('bloodGroup' in data) || (data.bloodGroup is string && data.bloodGroup.size() <= 10)) &&
+      (!('roleLabel' in data) || (data.roleLabel is string && data.roleLabel.size() <= 40)) &&
+      (!('badges' in data) || (data.badges is list && data.badges.size() <= 20)) &&
+      (!('isOnline' in data) || data.isOnline is bool) &&
+      (!('isBloodDonor' in data) || data.isBloodDonor is bool) &&
+      (!('isVerified' in data) || data.isVerified is bool) &&
+      (!('verified' in data) || data.verified is bool) &&
+      (!('authorBadge' in data) || data.authorBadge is bool) &&
+      (!('lastSeen' in data) || data.lastSeen is number) &&
+      (!('stars' in data) || data.stars is number) &&
+      (!('points' in data) || data.points is number);
+    }
+
+    function isSafePublicBloodDonor(data) {
+      return data.keys().hasOnly([
+        'id', 'userId', 'name', 'bloodGroup', 'area', 'union',
+        'lastDonation', 'isAvailable', 'donationsCount', 'totalDonations',
+        'verificationStatus', 'verified', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      (!('name' in data) || (data.name is string && data.name.size() <= 100)) &&
+      (!('bloodGroup' in data) || (data.bloodGroup is string && data.bloodGroup.size() <= 10)) &&
+      (!('area' in data) || (data.area is string && data.area.size() <= 100)) &&
+      (!('union' in data) || (data.union is string && data.union.size() <= 80)) &&
+      (!('lastDonation' in data) || (data.lastDonation is string && data.lastDonation.size() <= 80)) &&
+      (!('isAvailable' in data) || data.isAvailable is bool) &&
+      (!('donationsCount' in data) || data.donationsCount is number) &&
+      (!('totalDonations' in data) || data.totalDonations is number) &&
+      (!('verificationStatus' in data) || (data.verificationStatus is string && data.verificationStatus.size() <= 30)) &&
+      (!('verified' in data) || data.verified is bool) &&
+      (!('status' in data) || (data.status is string && data.status.size() <= 30));
+    }
+
     // ==========================================
     // 1. USERS, PROFILES & PERMISSIONS
     // ==========================================
     match /users/{userId} {
-      allow read: if true;
-      // HARDENED CREATE: Non-staff users cannot assign elevated role, isBlocked=true, or permissions on profile creation
-      allow create: if isSignedIn() && request.auth.uid == userId && (
+      // Strictly private: owner or verified staff only. No public get or list.
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow list: if isStaff();
+      // HARDENED CREATE: Non-staff users cannot self-assign elevated roles, verification, block flags, permissions, or inline FCM tokens
+      allow create: if isValidId(userId) && isSignedIn() && request.auth.uid == userId && (
         isStaff() || (
           (!('role' in incoming()) || incoming().role == 'user') &&
           (!('isBlocked' in incoming()) || incoming().isBlocked == false) &&
-          (!('permissions' in incoming()) || incoming().permissions == [] || incoming().permissions.size() == 0)
+          (!('isBanned' in incoming()) || incoming().isBanned == false) &&
+          (!('isAdmin' in incoming()) || incoming().isAdmin == false) &&
+          (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false) &&
+          (!('isStaff' in incoming()) || incoming().isStaff == false) &&
+          (!('isVerified' in incoming()) || incoming().isVerified == false) &&
+          (!('verified' in incoming()) || incoming().verified == false) &&
+          (!('status' in incoming()) || incoming().status == 'active') &&
+          (!('permissions' in incoming()) || incoming().permissions == [] || incoming().permissions.size() == 0) &&
+          !('fcmTokens' in incoming()) &&
+          !('lastFcmToken' in incoming()) &&
+          !('fcmTokenUpdatedAt' in incoming()) &&
+          (!('emailVerifyStatus' in incoming()) || incoming().emailVerifyStatus != 'verified' || request.auth.token.get('email_verified', false) == true)
         )
       );
-      // HARDENED UPDATE: Standard users cannot alter their role, isBlocked, or permissions
-      allow update: if isStaff() || (
-        isSignedIn() && request.auth.uid == userId &&
-        (!('role' in incoming()) || incoming().role == existing().get('role', 'user')) &&
-        (!('isBlocked' in incoming()) || incoming().isBlocked == existing().get('isBlocked', false)) &&
-        (!('permissions' in incoming()) || incoming().permissions == existing().get('permissions', []))
+      // HARDENED UPDATE: Standard users cannot alter privileged fields or add inline FCM tokens (deletion via deleteField() is allowed for migration cleanup)
+      allow update: if isValidId(userId) && (
+        isStaff() || (
+          isSignedIn() && request.auth.uid == userId &&
+          (!('role' in incoming()) || incoming().role == existing().get('role', 'user')) &&
+          (!('isBlocked' in incoming()) || incoming().isBlocked == existing().get('isBlocked', false)) &&
+          (!('isBanned' in incoming()) || incoming().isBanned == existing().get('isBanned', false)) &&
+          (!('isAdmin' in incoming()) || incoming().isAdmin == existing().get('isAdmin', false)) &&
+          (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == existing().get('isSuperAdmin', false)) &&
+          (!('isStaff' in incoming()) || incoming().isStaff == existing().get('isStaff', false)) &&
+          (!('isVerified' in incoming()) || incoming().isVerified == existing().get('isVerified', false)) &&
+          (!('verified' in incoming()) || incoming().verified == existing().get('verified', false)) &&
+          (!('status' in incoming()) || incoming().status == existing().get('status', 'active')) &&
+          (!('permissions' in incoming()) || incoming().permissions == existing().get('permissions', [])) &&
+          !('fcmTokens' in incoming().diff(existing()).affectedKeys() && 'fcmTokens' in incoming()) &&
+          !('lastFcmToken' in incoming().diff(existing()).affectedKeys() && 'lastFcmToken' in incoming()) &&
+          !('fcmTokenUpdatedAt' in incoming().diff(existing()).affectedKeys() && 'fcmTokenUpdatedAt' in incoming()) &&
+          (!('emailVerifyStatus' in incoming()) || incoming().emailVerifyStatus == existing().get('emailVerifyStatus', 'unverified') || incoming().emailVerifyStatus != 'verified' || request.auth.token.get('email_verified', false) == true)
+        )
       );
-      allow delete: if isAdmin();
+      allow delete: if isValidId(userId) && isAdmin();
 
       match /favorites/{favoriteId} {
         allow read, write: if isSignedIn() && request.auth.uid == userId;
       }
+
+      // Isolated private FCM device tokens subcollection (owner or admin only)
+      match /fcm_tokens/{tokenId} {
+        allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow create, update: if isSignedIn() && (request.auth.uid == userId || isAdmin()) &&
+          incoming().get('token', '') is string &&
+          incoming().get('token', '').size() > 0 &&
+          incoming().get('token', '').size() <= 512;
+        allow delete: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      }
+
+      // Private user vault / metadata subcollection
+      match /private/{docId} {
+        allow read, write: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    // Sanitized public-only citizen profiles (ZERO phone, email, address, village, tokens, or privileged flags)
+    match /publicProfiles/{uid} {
+      allow read: if true;
+      allow create: if isValidId(uid) && isSafePublicProfile(uid, incoming()) && (
+        isStaff() || (
+          isSignedIn() && request.auth.uid == uid &&
+          (!('isVerified' in incoming()) || incoming().isVerified == false || (existsUser() && (getUserData().get('isVerified', false) == true || getUserData().get('verified', false) == true || getUserData().get('verificationStatus', '') == 'verified'))) &&
+          (!('verified' in incoming()) || incoming().verified == false || (existsUser() && (getUserData().get('verified', false) == true || getUserData().get('isVerified', false) == true || getUserData().get('verificationStatus', '') == 'verified'))) &&
+          (!('authorBadge' in incoming()) || incoming().authorBadge == false || (existsUser() && getUserData().get('authorBadge', false) == true)) &&
+          (!('roleLabel' in incoming()) || incoming().roleLabel in ['নাগরিক', 'রক্তদাতা', 'ডাক্তার', 'মার্চেন্ট'])
+        )
+      );
+      allow update: if isValidId(uid) && isSafePublicProfile(uid, incoming()) && (
+        isStaff() || (
+          isSignedIn() && request.auth.uid == uid &&
+          (!('isVerified' in incoming()) || incoming().isVerified == existing().get('isVerified', false) || (existsUser() && (getUserData().get('isVerified', false) == true || getUserData().get('verified', false) == true || getUserData().get('verificationStatus', '') == 'verified'))) &&
+          (!('verified' in incoming()) || incoming().verified == existing().get('verified', false) || (existsUser() && (getUserData().get('verified', false) == true || getUserData().get('isVerified', false) == true || getUserData().get('verificationStatus', '') == 'verified'))) &&
+          (!('authorBadge' in incoming()) || incoming().authorBadge == existing().get('authorBadge', false) || (existsUser() && getUserData().get('authorBadge', false) == true)) &&
+          (!('roleLabel' in incoming()) || incoming().roleLabel in ['নাগরিক', 'রক্তদাতা', 'ডাক্তার', 'মার্চেন্ট'] || incoming().roleLabel == existing().get('roleLabel', 'নাগরিক'))
+        )
+      );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Sanitized public-only blood donor directory (NO phone, address, email, or nidOrId)
+    match /public_blood_donors/{docId} {
+      allow read: if true;
+      allow create: if isValidId(docId) && isSafePublicBloodDonor(incoming()) && (
+        isStaff() || (
+          isSignedIn() &&
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('status', 'pending') == 'pending' &&
+          incoming().get('verified', false) == false &&
+          incoming().get('verificationStatus', 'pending') != 'verified'
+        )
+      );
+      allow update: if isValidId(docId) && isSafePublicBloodDonor(incoming()) && (
+        isStaff() || (isSignedIn() && canOwnerModifyListing())
+      );
+      allow delete: if isValidId(docId) && (isStaff() || isDocOwner());
     }
 
     match /user_profiles/{profileId} {
-      allow read: if true;
+      allow read: if isSignedIn() && (request.auth.uid == profileId || isStaff());
       allow create, update: if isSignedIn() && (request.auth.uid == profileId || incoming().get('userId', '') == request.auth.uid || isStaff());
       allow delete: if isStaff();
     }
@@ -758,13 +910,13 @@ service cloud.firestore {
 
     match /mail/{id} {
       allow read: if isStaff();
-      allow create: if true;
+      allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
 
     match /welcome_emails_sent/{id} {
       allow read: if isStaff();
-      allow create: if true;
+      allow create: if isSignedIn();
       allow update, delete: if isStaff();
     }
 
@@ -808,8 +960,9 @@ service cloud.firestore {
 
     match /transport/{transportId} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isStaff() || isDocOwner();
+      allow create: if isSignedIn() && (isStaff() || incoming().get('userId', request.auth.uid) == request.auth.uid);
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /tourism/{spotId} {
@@ -820,19 +973,22 @@ service cloud.firestore {
     match /jobs/{jobId} {
       allow read: if true;
       allow create: if isSignedIn() && incoming().get('publisherId', '') == request.auth.uid;
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /businesses/{businessId} {
       allow read: if true;
       allow create: if isSignedIn() && incoming().get('ownerId', '') == request.auth.uid;
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /service_providers/{providerId} {
       allow read: if true;
       allow create: if isSignedIn() && incoming().get('userId', '') == request.auth.uid;
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /local_providers/{providerId} {
@@ -844,7 +1000,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /internet_services/{serviceId} {
@@ -856,7 +1013,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /digital_centers/{centerId} {
@@ -868,7 +1026,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /temples/{docId} {
@@ -880,7 +1039,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /important_places/{docId} {
@@ -892,7 +1052,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /unions/{docId} {
@@ -904,7 +1065,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /govt_offices/{docId} {
@@ -916,7 +1078,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /livestock_fisheries/{docId} {
@@ -928,7 +1091,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /agricultures/{docId} {
@@ -940,7 +1104,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /community_clinics/{docId} {
@@ -952,7 +1117,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /vaccination_centers/{docId} {
@@ -964,7 +1130,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /petrol_pumps/{docId} {
@@ -976,7 +1143,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /libraries/{docId} {
@@ -988,7 +1156,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /eidgahs/{docId} {
@@ -1000,7 +1169,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /social_institutions/{docId} {
@@ -1012,7 +1182,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /emergencies/{docId} {
@@ -1024,7 +1195,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /bus_stands/{docId} {
@@ -1036,7 +1208,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /train_schedules/{docId} {
@@ -1048,7 +1221,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /mobile_banking_agents/{docId} {
@@ -1060,7 +1234,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /insurances/{docId} {
@@ -1072,7 +1247,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /trainings/{docId} {
@@ -1084,7 +1260,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /computer_trainings/{docId} {
@@ -1096,7 +1273,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /it_centers/{docId} {
@@ -1108,7 +1286,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /news_portals/{docId} {
@@ -1120,19 +1299,23 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /blood_donors/{docId} {
-      allow read: if true;
+      // Private donor contact data (phone, address): signed-in users only. Public visitors read sanitized public_blood_donors.
+      allow read: if isSignedIn();
       allow create: if isSignedIn() && (
         isStaff() || (
           incoming().get('userId', '') == request.auth.uid &&
           incoming().get('status', 'pending') == 'pending' &&
-          incoming().get('isVerified', false) == false
+          incoming().get('isVerified', false) == false &&
+          incoming().get('verified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /lost_found_items/{docId} {
@@ -1144,7 +1327,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /land_sales/{docId} {
@@ -1156,7 +1340,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /education_posts/{docId} {
@@ -1168,7 +1353,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /freelancers/{docId} {
@@ -1180,7 +1366,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /cng_autos/{docId} {
@@ -1192,7 +1379,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /bike_riders/{docId} {
@@ -1204,7 +1392,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /orphanages/{docId} {
@@ -1216,7 +1405,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /graveyards/{docId} {
@@ -1228,7 +1418,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /zakat_funds/{docId} {
@@ -1240,7 +1431,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /cultural_events/{docId} {
@@ -1252,7 +1444,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /melas/{docId} {
@@ -1264,7 +1457,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /upazila_services/{serviceId} {
@@ -1275,13 +1469,15 @@ service cloud.firestore {
     match /upazila_services_submissions/{submissionId} {
       allow read: if isStaff() || isDocOwner();
       allow create: if isSignedIn();
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /upazila_services_edits/{editId} {
       allow read: if isStaff() || isDocOwner();
       allow create: if isSignedIn();
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /upazila_services_reports/{reportId} {
@@ -1308,19 +1504,22 @@ service cloud.firestore {
     match /vehicle_rentals/{id} {
       allow read: if true;
       allow create: if isSignedIn();
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /vehicle_bookings/{id} {
       allow read: if isStaff() || (isSignedIn() && (resource == null || resource.data.get('userId', '') == request.auth.uid));
       allow create: if isSignedIn() && incoming().get('userId', '') == request.auth.uid;
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /vehicle_reviews/{id} {
       allow read: if true;
       allow create: if isSignedIn() && incoming().get('userId', '') == request.auth.uid;
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     // ==========================================
@@ -1416,20 +1615,22 @@ service cloud.firestore {
 
     match /platform_analytics/{id} {
       allow read: if true;
-      allow create, update: if true;
+      allow create, update: if (id == 'site_totals' || id.matches('^daily_\\d{4}-\\d{2}-\\d{2}$')) && incoming().keys().size() <= 40;
       allow delete: if isSuperAdmin();
     }
 
     match /citizen_reviews/{id} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isStaff() || isDocOwner();
+      allow create: if isSignedIn() && (isStaff() || incoming().get('userId', request.auth.uid) == request.auth.uid);
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     match /reviews/{id} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isStaff() || isDocOwner();
+      allow create: if isSignedIn() && (isStaff() || incoming().get('userId', request.auth.uid) == request.auth.uid);
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     // ==========================================
@@ -1550,14 +1751,19 @@ service cloud.firestore {
     }
 
     match /user_follows/{docId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() && (
+        isStaff() ||
+        resource == null ||
+        existing().get('followerId', '') == request.auth.uid ||
+        existing().get('followingId', '') == request.auth.uid
+      );
       allow create: if isSignedIn() && incoming().get('followerId', '') == request.auth.uid;
       allow update, delete: if isStaff() || (isSignedIn() && existing().get('followerId', '') == request.auth.uid);
     }
 
     match /call_reports/{docId} {
       allow read, update, delete: if isStaff();
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && (isStaff() || incoming().get('reporterId', request.auth.uid) == request.auth.uid);
     }
 
     match /admin_notification_broadcasts/{docId} {
@@ -1573,7 +1779,8 @@ service cloud.firestore {
           incoming().get('isVerified', false) == false
         )
       );
-      allow update, delete: if isStaff() || isDocOwner();
+      allow update: if isStaff() || canOwnerModifyListing();
+      allow delete: if isStaff() || isDocOwner();
     }
 
     // ==========================================

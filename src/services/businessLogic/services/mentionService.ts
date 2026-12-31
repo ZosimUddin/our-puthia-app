@@ -25,7 +25,7 @@ export class MentionBusinessService {
 
     for (const name of names.slice(0, 10)) { // limit to max 10 mentions per item
       try {
-        const usersRef = collection(db, 'users');
+        const usersRef = collection(db, 'publicProfiles');
         const q = query(usersRef, where('name', '==', name), limit(1));
         const snap = await getDocs(q);
 

@@ -160,7 +160,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
     try {
       const list: any[] = [];
       for (const uid of followers) {
-        const snap = await getDoc(doc(db, "users", uid));
+        const snap = await getDoc(doc(db, "publicProfiles", uid));
         if (snap.exists()) {
           list.push({ uid: snap.id, ...snap.data() });
         }
@@ -184,7 +184,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
       // Fetch friends
       const fList: any[] = [];
       for (const uid of friendsUids) {
-        const snap = await getDoc(doc(db, "users", uid));
+        const snap = await getDoc(doc(db, "publicProfiles", uid));
         if (snap.exists()) {
           fList.push({ uid: snap.id, ...snap.data() });
         }
@@ -194,7 +194,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
       // Fetch requests
       const rList: any[] = [];
       for (const uid of requestsUids) {
-        const snap = await getDoc(doc(db, "users", uid));
+        const snap = await getDoc(doc(db, "publicProfiles", uid));
         if (snap.exists()) {
           rList.push({ uid: snap.id, ...snap.data() });
         }
@@ -202,7 +202,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
       setRequestsList(rList);
 
       // Fetch suggestions from users collection
-      const usersSnap = await getDocs(query(collection(db, "users"), limit(20)));
+      const usersSnap = await getDocs(query(collection(db, "publicProfiles"), limit(20)));
       const suggestions: any[] = [];
       usersSnap.forEach((d) => {
         if (d.id !== user?.uid && !friendsUids.includes(d.id)) {
@@ -224,7 +224,7 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
     try {
       await acceptFriendRequest(user.uid, senderUid);
       setRequestsList(prev => prev.filter(r => r.uid !== senderUid));
-      const acceptedUserSnap = await getDoc(doc(db, "users", senderUid));
+      const acceptedUserSnap = await getDoc(doc(db, "publicProfiles", senderUid));
       if (acceptedUserSnap.exists()) {
         setFriendsList(prev => [...prev, { uid: senderUid, ...acceptedUserSnap.data() }]);
       }

@@ -360,7 +360,7 @@ export const addaSearchService = {
 
     // Parallel fetch from core collections
     const [usersSnap, postsSnap, reelsSnap, businessesSnap, eventsSnap] = await Promise.all([
-      getDocs(query(collection(db, "users"), limit(40))).catch(() => ({ docs: [] } as any)),
+      getDocs(query(collection(db, "publicProfiles"), limit(40))).catch(() => ({ docs: [] } as any)),
       getDocs(query(collection(db, "discussions"), limit(50))).catch(() => ({ docs: [] } as any)),
       getDocs(query(collection(db, "reels"), limit(40))).catch(() => ({ docs: [] } as any)),
       getDocs(query(collection(db, "businesses"), limit(40))).catch(() => ({ docs: [] } as any)),
@@ -596,7 +596,7 @@ export const addaSearchService = {
       marketplaceSnap,
       gallerySnap
     ] = await Promise.all([
-      getDocs(query(collection(db, "users"), limit(80))).catch(() => ({ docs: [] } as any)),
+      getDocs(query(collection(db, "publicProfiles"), limit(80))).catch(() => ({ docs: [] } as any)),
       getDocs(query(collection(db, "discussions"), limit(120))).catch(() => ({ docs: [] } as any)),
       getDocs(query(collection(db, "reels"), limit(60))).catch(() => ({ docs: [] } as any)),
       getDocs(query(collection(db, "businesses"), limit(60))).catch(() => ({ docs: [] } as any)),

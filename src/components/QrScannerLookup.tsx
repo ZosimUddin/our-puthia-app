@@ -48,9 +48,8 @@ export const QrScannerLookup: React.FC<QrScannerLookupProps> = ({ onGoBack, onPr
         return;
       }
 
-      // 2. Query Firestore by UID starting matches or partial search
-      // To perform a robust query, let's search users where name or phone or uid exists
-      const usersRef = collection(db, "users");
+      // 2. Query sanitized publicProfiles collection by UID or display name (never expose/search phone numbers)
+      const usersRef = collection(db, "publicProfiles");
       const q = query(usersRef, limit(15));
       const querySnapshot = await getDocs(q);
       
@@ -60,9 +59,8 @@ export const QrScannerLookup: React.FC<QrScannerLookupProps> = ({ onGoBack, onPr
         const shortId = docSnap.id.substring(0, 6).toUpperCase();
         const isUidMatch = docSnap.id.toLowerCase() === targetUid.toLowerCase() || shortId === cleanId;
         const isNameMatch = d.name && d.name.toLowerCase().includes(targetUid.toLowerCase());
-        const isPhoneMatch = d.phone && d.phone.includes(targetUid);
 
-        if (isUidMatch || isNameMatch || isPhoneMatch) {
+        if (isUidMatch || isNameMatch) {
           found.push({
             uid: docSnap.id,
             ...d

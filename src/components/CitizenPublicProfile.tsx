@@ -49,11 +49,17 @@ export const CitizenPublicProfile: React.FC<CitizenPublicProfileProps> = ({ citi
       setLoading(true);
       setError("");
       try {
-        const docRef = doc(db, "users", citizenUid);
+        const docRef = doc(db, "publicProfiles", citizenUid);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
-          setProfile(docSnap.data() as UserProfile);
+          const data = docSnap.data();
+          setProfile({
+            uid: docSnap.id,
+            ...data,
+            name: data.name || data.displayName || "সম্মানিত নাগরিক",
+            phone: "",
+          } as UserProfile);
         } else {
           setError("দুঃখিত, এই নাগরিক প্রোফাইলটি খুঁজে পাওয়া যায়নি। আইডিটি সঠিক কিনা পরীক্ষা করুন।");
         }

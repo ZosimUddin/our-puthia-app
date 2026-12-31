@@ -57,6 +57,7 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../../firebase";
 import { useAuth } from "../../contexts/AuthContext";
+import { syncPublicBloodDonor, deletePublicBloodDonor } from "../../services/publicProfileService";
 import BottomNavigation from "../../components/home/BottomNavigation";
 import { AuthModal } from "../../components/AuthModal";
 import { SEO } from "../../components/SEO";
@@ -680,9 +681,10 @@ export default function BloodDonationPage() {
     return () => unsubReq();
   }, []);
 
-  // 2. Sync Donors from Firestore
+  // 2. Sync Donors from Firestore (authenticated reads full blood_donors; public reads sanitized public_blood_donors without phone/address)
   useEffect(() => {
-    const qDonors = collection(db, "blood_donors");
+    const targetCollection = user ? "blood_donors" : "public_blood_donors";
+    const qDonors = collection(db, targetCollection);
     const unsubDonors = onSnapshot(
       qDonors,
       (snapshot) => {
@@ -694,7 +696,7 @@ export default function BloodDonationPage() {
               id: docSnap.id,
               name: data.name || "রক্তদাতা",
               bloodGroup: data.bloodGroup || "O+",
-              phone: data.phone || "01700000000",
+              phone: user ? (data.phone || "") : "",
               area: data.area || data.union || "পুঠিয়া",
               union: data.union,
               lastDonation: data.lastDonation || "রক্তদানে প্রস্তুত",
@@ -705,16 +707,16 @@ export default function BloodDonationPage() {
           });
           setDonors(list);
         } else {
-          setDonors(INITIAL_DONORS);
+          setDonors(INITIAL_DONORS.map((d) => (user ? d : { ...d, phone: "" })));
         }
       },
       (err) => {
-        console.warn("Firestore blood_donors listener error:", err);
+        console.warn("Firestore blood donors listener error:", err);
       }
     );
 
     return () => unsubDonors();
-  }, []);
+  }, [user]);
 
   // Filter requests
   const filteredRequests = requests.filter((req) => {
@@ -957,11 +959,19 @@ export default function BloodDonationPage() {
 
   // Handlers
   const handleCall = (phone: string) => {
+    if (!phone) {
+      showToast("রক্তদাতার নম্বর দেখতে অনুগ্রহ করে লগইন করুন।");
+      return;
+    }
     const cleanPhone = phone.replace(/[^\d+]/g, "");
     window.location.href = `tel:${cleanPhone}`;
   };
 
   const handleWhatsApp = (phone: string, text: string) => {
+    if (!phone) {
+      showToast("যোগাযোগ করতে অনুগ্রহ করে লগইন করুন।");
+      return;
+    }
     let clean = phone.replace(/[^\d]/g, "");
     if (clean.startsWith("0")) {
       clean = "88" + clean;
@@ -1013,6 +1023,7 @@ export default function BloodDonationPage() {
 
       const docId = user?.uid ? user.uid : `donor_${Date.now()}`;
       await setDoc(doc(db, "blood_donors", docId), donorData, { merge: true });
+      await syncPublicBloodDonor(docId, donorData);
 
       // Add to local state immediately for instant feedback
       setDonors((prev) => [
@@ -1036,6 +1047,7 @@ export default function BloodDonationPage() {
     try {
       if (user?.uid) {
         await deleteDoc(doc(db, "blood_donors", user.uid));
+        await deletePublicBloodDonor(user.uid);
         setDonors((prev) => prev.filter((d) => d.userId !== user.uid && d.id !== user.uid));
       }
       setShowDonorModal(false);

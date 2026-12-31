@@ -49,6 +49,65 @@
         "role"
       ]
     },
+    "PublicProfile": {
+      "title": "Sanitized Public Citizen Profile",
+      "description": "Publicly readable subset of user profile containing zero PII or tokens",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "username": { "type": "string", "maxLength": 60 },
+        "nickname": { "type": "string", "maxLength": 60 },
+        "photoURL": { "type": "string", "maxLength": 1500 },
+        "coverURL": { "type": "string", "maxLength": 1500 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "union": { "type": "string", "maxLength": 80 },
+        "upazila": { "type": "string", "maxLength": 80 },
+        "occupation": { "type": "string", "maxLength": 100 },
+        "badges": { "type": "array", "maxItems": 20 },
+        "stars": { "type": "number" },
+        "points": { "type": "number" },
+        "roleLabel": { "type": "string", "maxLength": 40 },
+        "isVerified": { "type": "boolean" },
+        "isBloodDonor": { "type": "boolean" },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "isOnline": { "type": "boolean" },
+        "lastSeen": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name"]
+    },
+    "PublicBloodDonor": {
+      "title": "Sanitized Public Blood Donor",
+      "description": "Publicly readable blood donor directory entry without phone, address, email, or NID",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "area": { "type": "string", "maxLength": 100 },
+        "union": { "type": "string", "maxLength": 80 },
+        "lastDonation": { "type": "string", "maxLength": 80 },
+        "isAvailable": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "maxLength": 30 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "bloodGroup", "isAvailable"]
+    },
+    "UserFcmToken": {
+      "title": "Private User FCM Token",
+      "description": "Private push notification device token readable only by the owner or admin",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "maxLength": 512 },
+        "platform": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token"]
+    },
     "PageView": {
       "title": "Page View Event",
       "description": "Visitor page view tracking for operational analytics",
@@ -2820,6 +2879,18 @@
     "/gallery_items/{itemId}": {
       "schema": { "$ref": "#/entities/GalleryItem" },
       "description": "Individual photo and video items surfaced in homepage gallery sections"
+    },
+    "/publicProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Sanitized public citizen profiles excluding phone, email, address, tokens, and privileged flags"
+    },
+    "/public_blood_donors/{docId}": {
+      "schema": { "$ref": "#/entities/PublicBloodDonor" },
+      "description": "Sanitized public blood donor directory excluding phone, address, email, and NID"
+    },
+    "/users/{userId}/fcm_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/UserFcmToken" },
+      "description": "Private per-user FCM device notification tokens isolated from the user profile document"
     }
   }
 }

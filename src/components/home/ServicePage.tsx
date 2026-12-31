@@ -43,6 +43,7 @@ import {
   collection, query, orderBy, onSnapshot, addDoc, doc, deleteDoc, serverTimestamp 
 } from "firebase/firestore";
 import { getAdCampaigns, incrementAdImpression, incrementAdClick } from "../../api";
+import { syncPublicBloodDonor } from "../../services/publicProfileService";
 
 const ServicePageAd: React.FC = () => {
   const [ad, setAd] = useState<any | null>(null);
@@ -431,22 +432,25 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
     };
   }, [type]);
 
-  // Listen to Blood Donors from Firestore
+  // Listen to Blood Donors from Firestore (authenticated reads full blood_donors; public reads sanitized public_blood_donors)
   useEffect(() => {
     if (type !== "blood-donor") return;
 
     setDonorsLoading(true);
-    const q = query(collection(db, "blood_donors"), orderBy("createdAt", "desc"));
+    const colName = user ? "blood_donors" : "public_blood_donors";
+    const q = query(collection(db, colName));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const list: any[] = [];
       snapshot.forEach((docSnap) => {
-        list.push({ id: docSnap.id, ...docSnap.data() });
+        const d = docSnap.data();
+        list.push({ id: docSnap.id, ...d, phone: user ? (d.phone || "") : "" });
       });
-      setBloodDonors(list.length > 0 ? [...list, ...INITIAL_FALLBACK_DONORS] : INITIAL_FALLBACK_DONORS);
+      const fallback = INITIAL_FALLBACK_DONORS.map((d: any) => (user ? d : { ...d, phone: "" }));
+      setBloodDonors(list.length > 0 ? [...list, ...fallback] : fallback);
       setDonorsLoading(false);
     }, (error) => {
       console.error("Error loading blood donors:", error);
-      setBloodDonors(INITIAL_FALLBACK_DONORS);
+      setBloodDonors(INITIAL_FALLBACK_DONORS.map((d: any) => (user ? d : { ...d, phone: "" })));
       setDonorsLoading(false);
     });
 
@@ -455,7 +459,7 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
         try { unsubscribe(); } catch (_) {}
       }
     };
-  }, [type]);
+  }, [type, user]);
 
   // Listen to Bus Schedules from Firestore
   useEffect(() => {
@@ -582,16 +586,27 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
 
     setIsRegisteringDonor(true);
     try {
-      await addDoc(collection(db, "blood_donors"), {
+      const donorRef = await addDoc(collection(db, "blood_donors"), {
         name: regName,
         phone: regPhone,
         bloodGroup: regGroup,
         union: regUnion,
         village: regVillage,
         lastDonated: regLastDonated || "১ম বার রক্তদান",
-        status: "available",
+        status: "pending",
+        isVerified: false,
         userId: user.uid,
         createdAt: new Date().toISOString()
+      });
+      await syncPublicBloodDonor(donorRef.id, {
+        name: regName,
+        bloodGroup: regGroup,
+        area: regVillage || regUnion,
+        union: regUnion,
+        lastDonation: regLastDonated || "১ম বার রক্তদান",
+        isAvailable: true,
+        status: "pending",
+        userId: user.uid,
       });
 
       // Clear Form
@@ -882,21 +897,34 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-0.5">
-                        <a
-                          href={`tel:${donor.phone}`}
-                          className="bg-[#006a4e] hover:bg-emerald-800 text-white text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer decoration-none shadow-xs"
-                        >
-                          <Phone size={13} fill="currentColor" />
-                          <span>কল করুন</span>
-                        </a>
-                        <a
-                          href={`https://api.whatsapp.com/send?phone=${donor.phone.replace(/[^0-9]/g, "")}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-200 decoration-none"
-                        >
-                          💬 হোয়াটসঅ্যাপ
-                        </a>
+                        {donor.phone ? (
+                          <>
+                            <a
+                              href={`tel:${donor.phone}`}
+                              className="bg-[#006a4e] hover:bg-emerald-800 text-white text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer decoration-none shadow-xs"
+                            >
+                              <Phone size={13} fill="currentColor" />
+                              <span>কল করুন</span>
+                            </a>
+                            <a
+                              href={`https://api.whatsapp.com/send?phone=${donor.phone.replace(/[^0-9]/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-200 decoration-none"
+                            >
+                              💬 হোয়াটসঅ্যাপ
+                            </a>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setIsAuthModalOpen(true)}
+                            className="col-span-2 bg-[#006a4e] hover:bg-emerald-800 text-white text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+                          >
+                            <Phone size={13} fill="currentColor" />
+                            <span>নম্বর দেখতে লগইন করুন</span>
+                          </button>
+                        )}
                       </div>
                     </motion.div>
                   ))}
@@ -1967,21 +1995,34 @@ const ServicePage: React.FC<ServicePageProps> = ({ title, type, initialCategory 
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
-                              <a
-                                href={`tel:${donor.phone}`}
-                                className="bg-red-600 hover:bg-red-700 text-white text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer decoration-none shadow-sm shadow-red-200"
-                              >
-                                <Phone size={12} fill="currentColor" />
-                                <span>কল করুন</span>
-                              </a>
-                              <a
-                                href={`https://api.whatsapp.com/send?phone=${donor.phone.replace(/[^0-9]/g, "")}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-100 decoration-none"
-                              >
-                                💬 হোয়াটসঅ্যাপ
-                              </a>
+                              {donor.phone ? (
+                                <>
+                                  <a
+                                    href={`tel:${donor.phone}`}
+                                    className="bg-red-600 hover:bg-red-700 text-white text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer decoration-none shadow-sm shadow-red-200"
+                                  >
+                                    <Phone size={12} fill="currentColor" />
+                                    <span>কল করুন</span>
+                                  </a>
+                                  <a
+                                    href={`https://api.whatsapp.com/send?phone=${donor.phone.replace(/[^0-9]/g, "")}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer border border-emerald-100 decoration-none"
+                                  >
+                                    💬 হোয়াটসঅ্যাপ
+                                  </a>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setIsAuthModalOpen(true)}
+                                  className="col-span-2 bg-red-600 hover:bg-red-700 text-white text-center py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 cursor-pointer shadow-sm shadow-red-200"
+                                >
+                                  <Phone size={12} fill="currentColor" />
+                                  <span>নম্বর দেখতে লগইন করুন</span>
+                                </button>
+                              )}
                             </div>
                           </motion.div>
                         ))}

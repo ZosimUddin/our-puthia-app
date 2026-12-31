@@ -309,15 +309,25 @@ export const AddaMessengerHub: React.FC<AddaMessengerHubProps> = ({
 
     const setOnlineStatus = async (isOnline: boolean) => {
       try {
+        const now = Date.now();
         await setDoc(doc(db, 'users', currentUserId), {
           uid: currentUserId,
           name: currentUserInfo.name,
           displayName: currentUserInfo.name,
           photoURL: currentUserInfo.photoURL,
           isOnline: isOnline,
-          lastSeen: Date.now(),
-          updatedAt: Date.now()
+          lastSeen: now,
+          updatedAt: now
         }, { merge: true });
+        setDoc(doc(db, 'publicProfiles', currentUserId), {
+          uid: currentUserId,
+          name: (currentUserInfo.name || 'নাগরিক').slice(0, 100),
+          displayName: (currentUserInfo.name || 'নাগরিক').slice(0, 100),
+          photoURL: (currentUserInfo.photoURL || '').slice(0, 1500),
+          isOnline: isOnline,
+          lastSeen: now,
+          updatedAt: new Date(now).toISOString()
+        }, { merge: true }).catch(() => {});
       } catch (err) {
         console.warn("Error setting presence status:", err);
       }
@@ -356,9 +366,9 @@ export const AddaMessengerHub: React.FC<AddaMessengerHubProps> = ({
     };
   }, [currentUserId, currentUserInfo.name, currentUserInfo.photoURL]);
 
-  // Subscribe to `/users` collection for real-time presence states of all citizens
+  // Subscribe to sanitized `publicProfiles` collection for real-time presence states
   useEffect(() => {
-    const q = query(collection(db, 'users'), limit(150));
+    const q = query(collection(db, 'publicProfiles'), limit(150));
     const unsub = onSnapshot(q, (snapshot) => {
       const presence: Record<string, { isOnline: boolean; lastSeen: number }> = {};
       snapshot.forEach((doc) => {
@@ -381,7 +391,7 @@ export const AddaMessengerHub: React.FC<AddaMessengerHubProps> = ({
     const partner = getOtherParticipant(activeChat);
     if (!partner || !partner.uid) return;
 
-    const partnerRef = doc(db, 'users', partner.uid);
+    const partnerRef = doc(db, 'publicProfiles', partner.uid);
     const unsubPartner = onSnapshot(partnerRef, (docSnap) => {
       if (docSnap.exists()) {
         const d = docSnap.data();
@@ -396,8 +406,6 @@ export const AddaMessengerHub: React.FC<AddaMessengerHubProps> = ({
           setPartnerUnion(d.union);
         } else if (d.upazila) {
           setPartnerUnion(d.upazila);
-        } else if (d.address) {
-          setPartnerUnion(d.address);
         }
       }
     }, (err) => {

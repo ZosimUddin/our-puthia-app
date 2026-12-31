@@ -78,7 +78,7 @@ export const MemoryPreferencesModal: React.FC<MemoryPreferencesModalProps> = ({
       loadPreferences();
 
       // Fetch users for person hiding selector
-      getDocs(query(collection(db, "users"), limit(40)))
+      getDocs(query(collection(db, "publicProfiles"), limit(40)))
         .then(snap => {
           const list: any[] = [];
           snap.forEach(d => {

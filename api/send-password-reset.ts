@@ -473,27 +473,37 @@ function sendJson(res: any, statusCode: number, payload: Record<string, unknown>
   return res.end(JSON.stringify(payload));
 }
 
+const ALLOWED_CORS_ORIGINS = new Set([
+  "https://ourputhia.com",
+  "https://www.ourputhia.com",
+  "https://our-puthia-app.vercel.app",
+]);
+
+function applyStrictCors(req: any, res: any): void {
+  const origin = req.headers?.origin;
+  res.setHeader("Vary", "Origin");
+  if (
+    typeof origin === "string" &&
+    (ALLOWED_CORS_ORIGINS.has(origin) ||
+      /^https:\/\/our-puthia-app-[a-z0-9_-]+\.vercel\.app$/.test(origin) ||
+      /^http:\/\/localhost:\d+$/.test(origin))
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+}
+
 export default async function handler(req: any, res: any) {
+  applyStrictCors(req, res);
+
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
     return res.end();
   }
 
-  if (req.method === "GET") {
-    const resendReady = Boolean(stripWrappingQuotes(process.env.RESEND_API_KEY));
-    const adminReady = Boolean(resolveServiceAccountFromEnv());
-    const { domain } = buildFromCandidates(process.env.RESEND_FROM_EMAIL);
-    return sendJson(res, 200, {
-      ok: true,
-      configured: resendReady && adminReady,
-      resendConfigured: resendReady,
-      firebaseAdminConfigured: adminReady,
-      fromDomain: domain,
-    });
-  }
-
   if (req.method !== "POST") {
-    res.setHeader("Allow", "GET, POST");
+    res.setHeader("Allow", "POST");
     return sendJson(res, 405, { ok: false, error: "Method Not Allowed" });
   }
 

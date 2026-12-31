@@ -107,7 +107,7 @@ export function FriendsManager({
       setInternalUsers(firestoreUsers);
       return;
     }
-    const q = query(collection(db, "users"), limit(80));
+    const q = query(collection(db, "publicProfiles"), limit(80));
     const unsub = onSnapshot(q, (snap) => {
       const list: any[] = [];
       snap.forEach(d => list.push({ uid: d.id, id: d.id, ...d.data() }));

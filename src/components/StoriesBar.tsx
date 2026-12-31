@@ -363,7 +363,7 @@ export function StoriesBar() {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const snap = await getDocs(collection(db, "users"));
+        const snap = await getDocs(collection(db, "publicProfiles"));
         const usersList: { uid: string; name: string; photoURL?: string }[] = [];
         const profilesMap: Record<string, { name: string; photoURL?: string }> = {};
 

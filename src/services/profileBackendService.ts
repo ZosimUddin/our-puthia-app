@@ -155,7 +155,7 @@ export async function checkUsernameAvailability(username: string, currentUid?: s
 
   // 3. Uniqueness check in Firestore
   try {
-    const q = query(collection(db, "users"), where("username", "==", cleanUsername), limit(1));
+    const q = query(collection(db, "publicProfiles"), where("username", "==", cleanUsername), limit(1));
     const snap = await getDocs(q);
 
     if (!snap.empty) {
@@ -199,7 +199,7 @@ export function validateImagePayload(imageData: string, maxBytesMB: number = 5):
 
 export async function getUserProfileById(uid: string): Promise<UserProfileFull | null> {
   try {
-    const docRef = doc(db, "users", uid);
+    const docRef = doc(db, "publicProfiles", uid);
     const snap = await getDoc(docRef);
     if (snap.exists()) {
       const data = snap.data();
@@ -209,23 +209,23 @@ export async function getUserProfileById(uid: string): Promise<UserProfileFull |
         uid: snap.id,
         name: data.name || "সম্মানিত নাগরিক",
         username: data.username || `user_${snap.id.substring(0, 8)}`,
-        email: data.email || "",
-        phone: data.phone || "",
+        email: "",
+        phone: "",
         bio: data.bio || "",
         avatarUrl: cleanAv,
-        coverUrl: data.coverUrl || "",
-        gender: data.gender || "prefer_not_to_say",
-        location: data.location || data.union || "পুঠিয়া",
+        coverUrl: data.coverUrl || data.coverURL || "",
+        gender: "prefer_not_to_say",
+        location: data.union || data.upazila || "পুঠিয়া",
         union: data.union || "পুঠিয়া ইউনিয়ন",
-        website: data.website || "",
-        dateOfBirth: data.dateOfBirth || "",
-        dobVisibility: data.dobVisibility || "Friends",
-        contactVisibility: data.contactVisibility || "Friends",
-        role: data.role || "user",
+        website: "",
+        dateOfBirth: "",
+        dobVisibility: "Friends",
+        contactVisibility: "Friends",
+        role: data.roleLabel || "user",
         points: data.points || 0,
         badges: data.badges || [],
-        verificationStatus: data.verificationStatus || "not_verified",
-        isVerified: data.isVerified === true || data.verificationStatus === "verified",
+        verificationStatus: data.isVerified || data.verified ? "verified" : "not_verified",
+        isVerified: data.isVerified === true || data.verified === true,
         authorBadge: data.authorBadge === true || data.isVerified === true,
         followersCount: data.followersCount || 0,
         followingCount: data.followingCount || 0,
@@ -244,7 +244,7 @@ export async function getUserProfileById(uid: string): Promise<UserProfileFull |
 export async function getUserProfileByUsername(username: string): Promise<UserProfileFull | null> {
   try {
     const cleanUsername = username.trim().toLowerCase();
-    const q = query(collection(db, "users"), where("username", "==", cleanUsername), limit(1));
+    const q = query(collection(db, "publicProfiles"), where("username", "==", cleanUsername), limit(1));
     const snap = await getDocs(q);
     if (!snap.empty) {
       return getUserProfileById(snap.docs[0].id);

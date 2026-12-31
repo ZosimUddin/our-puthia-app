@@ -38,7 +38,7 @@ export const PeopleYouMayKnowWidget: React.FC<PeopleYouMayKnowWidgetProps> = ({
   // 1. Fetch recent registered users from Firestore
   useEffect(() => {
     try {
-      const usersRef = collection(db, 'users');
+      const usersRef = collection(db, 'publicProfiles');
       const q = query(usersRef, limit(30));
       const unsubscribe = onSnapshot(q, (snapshot) => {
         const list: any[] = [];

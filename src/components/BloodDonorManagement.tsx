@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { auth, db } from "../firebase";
+import { syncPublicBloodDonor, deletePublicBloodDonor } from "../services/publicProfileService";
 import { 
   collection, query, orderBy, onSnapshot, addDoc, updateDoc, 
   deleteDoc, doc, serverTimestamp, setDoc 
@@ -410,9 +411,11 @@ export default function BloodDonorManagement() {
         await updateDoc(doc(db, "blood_donors", editingDonorId), payload).catch(async () => {
           await setDoc(doc(db, "blood_donors", editingDonorId), payload);
         });
+        await syncPublicBloodDonor(editingDonorId, payload);
         showNotification("রক্তদাতার তথ্য সফলভাবে আপডেট করা হয়েছে!");
       } else {
-        await addDoc(collection(db, "blood_donors"), { ...payload, createdAt: serverTimestamp() });
+        const ref = await addDoc(collection(db, "blood_donors"), { ...payload, createdAt: serverTimestamp() });
+        await syncPublicBloodDonor(ref.id, payload);
         showNotification("নতুন রক্তদাতা নিবন্ধিত হয়েছে!");
       }
       setShowDonorModal(false);
@@ -430,6 +433,7 @@ export default function BloodDonorManagement() {
         isAvailable: !donor.isAvailable,
         updatedAt: serverTimestamp()
       });
+      await syncPublicBloodDonor(donor.id, { ...donor, isAvailable: !donor.isAvailable });
       showNotification(`${donor.name}-এর উপলব্ধতা পরিবর্তন করা হয়েছে।`);
     } catch (err) {
       console.error("Toggle availability error:", err);
@@ -445,6 +449,14 @@ export default function BloodDonorManagement() {
         verified: status === "verified",
         updatedAt: serverTimestamp()
       });
+      const existing = donors.find(d => d.id === donorId);
+      if (existing) {
+        await syncPublicBloodDonor(donorId, {
+          ...existing,
+          verificationStatus: status,
+          verified: status === "verified"
+        });
+      }
       showNotification(`ভেরিফিকেশন স্ট্যাটাস '${status === "verified" ? "ভেরিফাইড" : status === "pending" ? "পেন্ডিং" : "বাতিল"}' এ সেট করা হয়েছে।`);
     } catch (err) {
       console.error("Update verification error:", err);
@@ -457,6 +469,7 @@ export default function BloodDonorManagement() {
     
     try {
       await deleteDoc(doc(db, "blood_donors", id));
+      await deletePublicBloodDonor(id);
       showNotification("রক্তদাতা সফলভাবে মুছে ফেলা হয়েছে!");
     } catch (err) {
       console.error("Delete donor error:", err);

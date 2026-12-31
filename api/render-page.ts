@@ -784,7 +784,7 @@ export default async function handler(req: any, res: any) {
       return buildNotFoundResponse(res, 'প্রোফাইলটি পাওয়া যায়নি (৪০৪)', '/', 'হোম পেজে ফিরে যান');
     }
 
-    const result = await fetchFirestoreDocWithStatus('users', id);
+    const result = await fetchFirestoreDocWithStatus('publicProfiles', id);
     if (result.status === 404) {
       return buildNotFoundResponse(res, 'প্রোফাইলটি পাওয়া যায়নি (৪০৪)', '/', 'হোম পেজে ফিরে যান');
     }
@@ -794,7 +794,7 @@ export default async function handler(req: any, res: any) {
       return buildNotFoundResponse(res, 'প্রোফাইলটি পাওয়া যায়নি (৪০৪)', '/', 'হোম পেজে ফিরে যান');
     }
 
-    // Privacy: expose ONLY displayName/name, union, photoURL — never email, phone, or FCM tokens!
+    // Privacy: read ONLY sanitized publicProfiles (displayName/name, union, photoURL — never phone, email, address, or FCM tokens!)
     const displayName = cleanText(getStr(fields, 'displayName', 'name'), 'নাগরিক প্রোফাইল', 100);
     const union = cleanText(getStr(fields, 'union', 'upazila'), 'পুঠিয়া', 60);
     const imageUrl = validateImageUrl(getStr(fields, 'photoURL', 'avatar'));

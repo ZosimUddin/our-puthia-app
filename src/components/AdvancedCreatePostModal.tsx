@@ -162,7 +162,7 @@ export function AdvancedCreatePostModal({ isOpen, onClose, onSubmit, initialData
         try {
           // Use query and limit to avoid potential permission/quota issues with large scans
           const { query, collection, limit } = await import('firebase/firestore');
-          const snap = await getDocs(query(collection(db, 'users'), limit(100)));
+          const snap = await getDocs(query(collection(db, 'publicProfiles'), limit(100)));
           const list: MentionUser[] = [];
           snap.forEach(docSnap => {
             const data = docSnap.data();

@@ -164,7 +164,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     notifications.forEach((notif) => {
       if (notif.actorName && notif.actorName !== 'ব্যবহারকারী' && (notif.actorAvatar === '/logo.png' || !notif.actorAvatar)) {
         if (!userPhotosCache[notif.actorName]) {
-          const q = query(collection(db, 'users'), where('name', '==', notif.actorName));
+          const q = query(collection(db, 'publicProfiles'), where('name', '==', notif.actorName));
           getDocs(q).then((snap) => {
             if (!snap.empty) {
               const uData = snap.docs[0].data();
@@ -230,7 +230,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       }
       pendingProfileFetches.add(actorId);
       try {
-        const uSnap = await getDoc(doc(db, 'users', actorId));
+        const uSnap = await getDoc(doc(db, 'publicProfiles', actorId));
         if (uSnap.exists()) {
           const uData = uSnap.data();
           const photo = uData?.photoURL || uData?.photoUrl || uData?.avatarUrl || uData?.photo || '';

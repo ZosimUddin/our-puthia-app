@@ -69,7 +69,7 @@ export const ShareMemoryModal: React.FC<ShareMemoryModalProps> = ({
         .catch(err => console.warn(err));
 
       // Fetch active users for direct messaging
-      getDocs(query(collection(db, "users"), limit(20)))
+      getDocs(query(collection(db, "publicProfiles"), limit(20)))
         .then(snap => {
           const uList: any[] = [];
           snap.forEach(d => {

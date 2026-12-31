@@ -16,7 +16,7 @@ import {
   browserSessionPersistence,
   updateProfile
 } from "firebase/auth";
-import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where, getDocs, limit } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteField, onSnapshot, collection, query, where, getDocs, limit } from "firebase/firestore";
 import { logAuditEvent } from "../utils/audit";
 import { AdminRole } from "../types/admin";
 import { cleanWardFromText } from "../utils/cleanWard";
@@ -28,6 +28,7 @@ import {
   sendSecurityAlertEmail
 } from "../services/emailService";
 import { isMasterSuperAdminEmail } from "../utils/superAdminAccess";
+import { syncPublicProfile } from "../services/publicProfileService";
 
 function isRealCitizenEmail(email?: string | null): boolean {
   const lower = (email || "").trim().toLowerCase();
@@ -270,6 +271,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (data.address) localStorage.setItem('auth_registered_location', data.address);
           }
         }
+
+        // Purge legacy FCM tokens from users/{uid} so they only live in private subcollection users/{uid}/fcm_tokens
+        if ('fcmTokens' in rawData || 'lastFcmToken' in rawData || 'fcmTokenUpdatedAt' in rawData) {
+          try {
+            updateDoc(userRef, {
+              fcmTokens: deleteField(),
+              lastFcmToken: deleteField(),
+              fcmTokenUpdatedAt: deleteField()
+            }).catch(() => {});
+          } catch {}
+        }
+
+        // Keep sanitized public profile synced for public citizen pages & directory
+        syncPublicProfile(user.uid, { ...data, uid: user.uid }).catch(() => {});
 
         setUserProfile(data);
         setProfileLoading(false);
@@ -560,6 +575,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       await setDoc(doc(db, "users", result.user.uid), initialProfile);
+      syncPublicProfile(result.user.uid, initialProfile).catch(() => {});
       markDeviceSeen(result.user.uid);
       try { localStorage.setItem('auth_registered_phone', phone.trim()); } catch {}
       try { localStorage.setItem('auth_registered_location', locAddress); } catch {}
@@ -808,6 +824,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const userRef = doc(db, "users", user.uid);
       await setDoc(userRef, sanitized, { merge: true });
+      syncPublicProfile(user.uid, { ...(userProfile || {}), ...sanitized, uid: user.uid }).catch(() => {});
       setUserProfile(prev => {
         const photo = sanitized.photoURL || (sanitized as any).photoUrl || (sanitized as any).avatarUrl || prev?.photoURL || '';
         const updated = prev 
@@ -854,6 +871,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         stars: newStars,
         badges: updatedBadges
       }, { merge: true });
+      syncPublicProfile(user.uid, { ...userProfile, stars: newStars, badges: updatedBadges }).catch(() => {});
 
       setUserProfile(prev => prev ? { ...prev, stars: newStars, badges: updatedBadges } : null);
     } catch (error) {

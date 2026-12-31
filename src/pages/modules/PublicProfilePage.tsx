@@ -529,10 +529,11 @@ const PublicProfilePage: React.FC = () => {
     setLoading(true);
 
     const actualId = userId === 'me' && user ? user.uid : userId;
-    const userRef = doc(db, "users", actualId);
+    const isOwnDoc = Boolean(user && actualId === user.uid);
+    const profileRef = doc(db, isOwnDoc ? "users" : "publicProfiles", actualId);
     
     const unsubscribe = onSnapshot(
-      userRef,
+      profileRef,
       (snap) => {
         if (snap.exists()) {
           setTargetUserProfile({ uid: snap.id, ...snap.data() } as any);
@@ -562,8 +563,8 @@ const PublicProfilePage: React.FC = () => {
             // Auto-repair/save the missing user profile doc in Firestore
             setDoc(doc(db, "users", user.uid), fallbackObj, { merge: true }).catch(() => {});
           } else {
-            // Fallback search by username
-            getDocs(query(collection(db, "users"), where("username", "==", actualId.toLowerCase().trim()), limit(1)))
+            // Fallback search by username on sanitized publicProfiles
+            getDocs(query(collection(db, "publicProfiles"), where("username", "==", actualId.toLowerCase().trim()), limit(1)))
               .then((qSnap) => {
                 if (!qSnap.empty) {
                   const uDoc = qSnap.docs[0];
@@ -787,7 +788,7 @@ const PublicProfilePage: React.FC = () => {
 
           for (const chunk of chunks) {
             try {
-              const q = query(collection(db, "users"), where("__name__", "in", chunk));
+              const q = query(collection(db, "publicProfiles"), where("__name__", "in", chunk));
               const snap = await getDocs(q);
               snap.forEach((docSnap) => {
                 const data = docSnap.data();
@@ -798,12 +799,12 @@ const PublicProfilePage: React.FC = () => {
                   displayName: data.displayName || data.name || 'সম্মানিত নাগরিক',
                   username: data.username || data.nickname || '',
                   photoURL: data.photoURL || data.avatarUrl || data.avatar || '',
-                  role: data.role || 'citizen',
+                  role: data.roleLabel || 'citizen',
                   verified: !!data.verified || !!data.isVerified,
-                  union: data.union || data.unionName || data.location || '',
-                  village: data.village || '',
+                  union: data.union || data.upazila || '',
+                  village: '',
                   bio: data.bio || data.statusNote || '',
-                  phone: data.phone || data.phoneNumber || ''
+                  phone: ''
                 });
               });
             } catch (err) {
@@ -912,7 +913,7 @@ const PublicProfilePage: React.FC = () => {
       for (const chunk of chunks) {
         if (chunk.length === 0) continue;
         try {
-          const qSnap = await getDocs(query(collection(db, "users"), where("__name__", "in", chunk)));
+          const qSnap = await getDocs(query(collection(db, "publicProfiles"), where("__name__", "in", chunk)));
           qSnap.forEach(d => {
             fetched.push({ uid: d.id, ...d.data() });
           });
@@ -925,7 +926,7 @@ const PublicProfilePage: React.FC = () => {
       for (const uId of uidsToFetch) {
         if (!foundUids.has(uId) && typeof uId === 'string' && uId.trim()) {
           try {
-            const userSnap = await getDoc(doc(db, "users", uId.trim()));
+            const userSnap = await getDoc(doc(db, "publicProfiles", uId.trim()));
             if (userSnap.exists()) {
               fetched.push({ uid: userSnap.id, ...userSnap.data() });
             }

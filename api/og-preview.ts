@@ -1068,10 +1068,7 @@ export default async function handler(req: any, res: any) {
         return res.end(buildNotFoundHtml('/', 'প্রোফাইলটি পাওয়া যায়নি'));
       }
 
-      let fields = await fetchFirestoreDoc('users', id);
-      if (!fields) {
-        fields = await fetchFirestoreDoc('user_profiles', id);
-      }
+      const fields = await fetchFirestoreDoc('publicProfiles', id);
 
       if (!fields || !isPublicDoc(fields)) {
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -1080,7 +1077,7 @@ export default async function handler(req: any, res: any) {
       }
 
       const name = cleanText(getStrField(fields, 'displayName', 'name', 'fullName'), 'নাগরিক প্রোফাইল – আমাদের পুঠিয়া', 120);
-      const union = getStrField(fields, 'union', 'village', 'address');
+      const union = getStrField(fields, 'union', 'upazila');
       const bio = getStrField(fields, 'bio', 'profession', 'occupation');
       const description = cleanText(
         bio || (union ? `${name} (${union}) – আমাদের পুঠিয়া কমিউনিটি প্রোফাইল।` : ''),

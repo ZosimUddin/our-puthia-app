@@ -76,12 +76,14 @@ async function verifyAuthAndStaff(req: express.Request, res: express.Response): 
     const email = userInfo.email || "";
 
     const superAdminEmails = ["mdzosimuddin31@gmail.com"];
-    if (superAdminEmails.includes(email)) {
+    if (superAdminEmails.includes(email) && userInfo.emailVerified === true) {
       return uid;
     }
 
-    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}`;
-    const userRes = await fetch(firestoreUrl);
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+    const userRes = await fetch(firestoreUrl, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     if (!userRes.ok) {
       res.status(403).json({ error: "User profile not found or insufficient privileges" });
       return null;
@@ -132,18 +134,22 @@ async function startServer() {
 
 
   // Strict CORS and Security Headers Middleware
+  const ALLOWED_ORIGINS = new Set([
+    "https://ourputhia.com",
+    "https://www.ourputhia.com",
+    "https://our-puthia-app.vercel.app",
+  ]);
+  const isDevEnv = process.env.NODE_ENV !== "production";
+
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (origin) {
+      res.setHeader("Vary", "Origin");
       if (
-        origin === "https://ourputhia.com" ||
-        origin === "https://www.ourputhia.com" ||
-        origin === "https://our-puthia-app.vercel.app" ||
-        origin.match(/^https:\/\/our-puthia-app-[a-z0-9_-]+\.vercel\.app$/) ||
-        origin.startsWith("http://localhost:") ||
-        origin.endsWith(".run.app") ||
-        origin.includes("aistudio.google.com") ||
-        origin.includes("google.com")
+        ALLOWED_ORIGINS.has(origin) ||
+        /^https:\/\/our-puthia-app-[a-z0-9_-]+\.vercel\.app$/.test(origin) ||
+        (isDevEnv && /^http:\/\/localhost:\d+$/.test(origin)) ||
+        (isDevEnv && /^https:\/\/[a-z0-9-]+\.aistudio\.google\.com$/.test(origin))
       ) {
         res.setHeader("Access-Control-Allow-Origin", origin);
         res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
@@ -157,10 +163,15 @@ async function startServer() {
 
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+    res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader(
+      "Permissions-Policy",
+      "geolocation=(self), microphone=(self), camera=(self), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"
+    );
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://*.google.com https://*.aistudio.google.com https://aistudio.google.com https://*.run.app; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.openstreetmap.org https://*.google.com https://*.googleapis.com https://*.gstatic.com https://firebasestorage.googleapis.com https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://api.open-meteo.com https://*.openstreetmap.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.firebase.com https://www.googletagmanager.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"
+      "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://*.aistudio.google.com https://aistudio.google.com; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://images.unsplash.com https://upload.wikimedia.org https://lh3.googleusercontent.com https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.openstreetmap.org https://*.google.com https://*.googleapis.com https://*.gstatic.com https://*.fbcdn.net https://img.youtube.com https://imgur.com https://ui-avatars.com https://api.qrserver.com https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com; connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://api.openweathermap.org https://api.aladhan.com https://api.ipify.org https://*.openstreetmap.org https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cdn.freesound.org; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.facebook.com https://embed.windy.com https://*.firebaseapp.com https://*.google.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.firebase.com https://*.gstatic.com https://www.googletagmanager.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com; media-src 'self' blob: data: https://firebasestorage.googleapis.com https://cdn.freesound.org;"
     );
 
     next();
@@ -424,44 +435,71 @@ async function startServer() {
       if (bodyErr) return res.status(400).json({ error: bodyErr });
 
       const fcmServerKey = process.env.FIREBASE_FCM_SERVER_KEY || process.env.FCM_SERVER_KEY;
-      const targetUrl = url || data.url || data.deepLink || '/';
-      const targetTokens: string[] = Array.isArray(providedTokens) ? [...providedTokens] : [];
+      const rawUrl = typeof (url || data.url || data.deepLink) === "string" ? String(url || data.url || data.deepLink).trim() : "/";
+      const targetUrl =
+        rawUrl.startsWith("/") || rawUrl.startsWith("https://") || rawUrl.startsWith("http://")
+          ? rawUrl.slice(0, 500)
+          : "/";
 
-      // If tokens weren't passed directly, look up from Firestore REST API if recipientId is provided
+      const targetTokens: string[] = Array.isArray(providedTokens)
+        ? providedTokens
+            .filter((t): t is string => typeof t === "string" && t.trim().length >= 10 && t.trim().length <= 512)
+            .slice(0, 50)
+            .map((t) => t.trim())
+        : [];
+
+      const bearerToken =
+        typeof req.headers.authorization === "string" && req.headers.authorization.startsWith("Bearer ")
+          ? req.headers.authorization.slice(7).trim()
+          : "";
+
+      // Look up device tokens from private subcollection users/{uid}/fcm_tokens
       if (targetTokens.length === 0 && (recipientId || (Array.isArray(recipientIds) && recipientIds.length > 0))) {
-        const uids = Array.isArray(recipientIds) ? recipientIds : [recipientId];
-        const projectId = "our-puthia-45c6e";
+        const rawUids = Array.isArray(recipientIds) ? recipientIds : [recipientId];
+        const uids = rawUids
+          .filter((u): u is string => typeof u === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(u))
+          .slice(0, 20);
+        const projectId = process.env.VITE_FIREBASE_PROJECT_ID || "our-puthia-45c6e";
 
         for (const uid of uids) {
-          if (!uid) continue;
           try {
-            const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}`;
-            const userRes = await fetch(firestoreUrl);
-            if (userRes.ok) {
-              const userData = await userRes.json();
-              const fields = userData.fields || {};
-              if (fields.fcmTokens?.arrayValue?.values) {
-                fields.fcmTokens.arrayValue.values.forEach((v: any) => {
-                  if (v.stringValue) targetTokens.push(v.stringValue);
-                });
-              } else if (fields.lastFcmToken?.stringValue) {
-                targetTokens.push(fields.lastFcmToken.stringValue);
+            const subUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}/fcm_tokens?pageSize=20`;
+            const subRes = await fetch(subUrl, {
+              headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {},
+            });
+            if (subRes.ok) {
+              const subData = await subRes.json();
+              const docs = Array.isArray(subData.documents) ? subData.documents : [];
+              for (const docItem of docs) {
+                const tokenStr = docItem.fields?.token?.stringValue;
+                if (typeof tokenStr === "string" && tokenStr.length >= 10 && tokenStr.length <= 512) {
+                  targetTokens.push(tokenStr);
+                }
               }
             }
           } catch (e) {
-            console.warn(`[FCM Server] Firestore lookup failed for uid ${uid}:`, e);
+            console.warn(`[FCM Server] Token subcollection lookup failed for uid ${uid}:`, e);
           }
         }
       }
 
       // Deduplicate tokens
-      const uniqueTokens = Array.from(new Set(targetTokens));
+      const uniqueTokens = Array.from(new Set(targetTokens)).slice(0, 50);
 
       if (uniqueTokens.length === 0) {
         return res.json({
           status: "success",
-          message: "Notification logged. No active FCM device tokens registered for recipient(s).",
+          message: "No active FCM device tokens registered for recipient(s).",
           deliveredCount: 0
+        });
+      }
+
+      if (!fcmServerKey) {
+        return res.status(503).json({
+          status: "unconfigured",
+          error: "FCM server key is not configured on the server.",
+          deliveredCount: 0,
+          tokensCount: uniqueTokens.length
         });
       }
 
@@ -470,54 +508,48 @@ async function startServer() {
       const isUrgent = type === 'emergency' || type === 'blood_alert' || priority === 'critical';
       const channelId = isCall ? 'calls_channel' : isUrgent ? 'urgent_channel' : 'default_channel';
 
-      // Send to each token via FCM HTTP Legacy or HTTP v1
       let successCount = 0;
       let failureCount = 0;
 
       for (const token of uniqueTokens) {
         try {
-          if (fcmServerKey) {
-            const fcmPayload = {
-              to: token,
-              priority: isCall || isUrgent ? 'high' : 'normal',
-              notification: {
-                title: title,
-                body: body,
-                icon: icon || '/pwa-192x192.png',
-                image: image || undefined,
-                sound: isCall ? 'ringtone' : 'default',
-                click_action: targetUrl,
-                android_channel_id: channelId
-              },
-              data: {
-                ...data,
-                type: type,
-                title: title,
-                body: body,
-                url: targetUrl,
-                deepLink: targetUrl,
-                icon: icon || '/pwa-192x192.png',
-                timestamp: String(Date.now())
-              }
-            };
-
-            const fcmRes = await fetch("https://fcm.googleapis.com/fcm/send", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Authorization": `key=${fcmServerKey}`
-              },
-              body: JSON.stringify(fcmPayload)
-            });
-
-            if (fcmRes.ok) {
-              successCount++;
-            } else {
-              failureCount++;
+          const fcmPayload = {
+            to: token,
+            priority: isCall || isUrgent ? 'high' : 'normal',
+            notification: {
+              title: title,
+              body: body,
+              icon: typeof icon === "string" && (icon.startsWith("/") || icon.startsWith("https://")) ? icon : '/pwa-192x192.png',
+              image: typeof image === "string" && image.startsWith("https://") ? image : undefined,
+              sound: isCall ? 'ringtone' : 'default',
+              click_action: targetUrl,
+              android_channel_id: channelId
+            },
+            data: {
+              ...data,
+              type: type,
+              title: title,
+              body: body,
+              url: targetUrl,
+              deepLink: targetUrl,
+              icon: typeof icon === "string" && (icon.startsWith("/") || icon.startsWith("https://")) ? icon : '/pwa-192x192.png',
+              timestamp: String(Date.now())
             }
-          } else {
-            // Simulated server dispatch success log when server key is not provided in dev
+          };
+
+          const fcmRes = await fetch("https://fcm.googleapis.com/fcm/send", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `key=${fcmServerKey}`
+            },
+            body: JSON.stringify(fcmPayload)
+          });
+
+          if (fcmRes.ok) {
             successCount++;
+          } else {
+            failureCount++;
           }
         } catch (fcmErr) {
           console.warn(`[FCM Server] Error sending to token ${token.slice(0, 10)}...:`, fcmErr);
@@ -533,7 +565,7 @@ async function startServer() {
       });
     } catch (err: any) {
       console.error("[FCM Server Dispatch Error]:", err);
-      return res.status(500).json({ error: err.message || "FCM dispatch failed" });
+      return res.status(500).json({ error: "FCM dispatch failed" });
     }
   });
 
@@ -575,68 +607,44 @@ async function startServer() {
   });
 
 
-  // Production-Ready Firestore-Backed Rate Limiter Middleware
-  async function checkFirestoreRateLimit(req, res, next) {
+  // Bounded In-Memory Sliding-Window Rate Limiter Middleware (zero unauthenticated Firestore writes)
+  const rateLimitBuckets = new Map<string, { count: number; windowStart: number }>();
+  const RATE_LIMIT_MAX_BUCKETS = 5000;
+
+  function checkFirestoreRateLimit(req: express.Request, res: express.Response, next: express.NextFunction) {
     try {
       const maxRequests = 20;
       const windowMs = 60 * 1000;
       const forwarded = req.headers['x-forwarded-for'];
       const ip = (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null) || req.socket.remoteAddress || 'unknown';
-      const route = req.path;
-      const sanitizedIp = ip.replace(/[^a-zA-Z0-9_]/g, '_');
-      const sanitizedRoute = route.replace(/[^a-zA-Z0-9_]/g, '_');
-      const docId = `${sanitizedIp}_${sanitizedRoute}`;
-      
-      const projectId = process.env.VITE_FIREBASE_PROJECT_ID || "our-puthia-45c6e";
-      const docUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/api_rate_limits/${docId}`;
-      
+      const key = `${ip.slice(0, 64)}:${req.path.slice(0, 64)}`;
       const now = Date.now();
-      let count = 1;
-      let windowStart = now;
-      
-      try {
-        const getRes = await fetch(docUrl);
-        if (getRes.ok) {
-          const docData = await getRes.json();
-          const fields = docData.fields || {};
-          const storedCount = parseInt(fields.count?.integerValue || fields.count?.doubleValue || "0", 10);
-          const storedWindowStart = parseInt(fields.windowStart?.integerValue || fields.windowStart?.doubleValue || "0", 10);
-          
-          if (storedWindowStart && (now - storedWindowStart < windowMs)) {
-            if (storedCount >= maxRequests) {
-              const retryAfter = Math.ceil((windowMs - (now - storedWindowStart)) / 1000);
-              return res.status(429).json({
-                error: "অতিরিক্ত রিকোয়েস্ট করা হয়েছে। দয়া করে ১ মিনিট পর আবার চেষ্টা করুন। (Too Many Requests)",
-                retryAfterSeconds: retryAfter > 0 ? retryAfter : 60
-              });
-            }
-            count = storedCount + 1;
-            windowStart = storedWindowStart;
-          } else {
-            count = 1;
-            windowStart = now;
+
+      if (rateLimitBuckets.size >= RATE_LIMIT_MAX_BUCKETS) {
+        for (const [k, entry] of rateLimitBuckets) {
+          if (now - entry.windowStart >= windowMs) {
+            rateLimitBuckets.delete(k);
           }
         }
-      } catch (err) {
-        console.warn("[RateLimit] Firestore read warning, failing open:", err);
-      }
-      
-      const patchBody = {
-        fields: {
-          ip: { stringValue: ip },
-          route: { stringValue: route },
-          count: { integerValue: count.toString() },
-          windowStart: { integerValue: windowStart.toString() },
-          lastAccess: { timestampValue: new Date(now).toISOString() }
+        if (rateLimitBuckets.size >= RATE_LIMIT_MAX_BUCKETS) {
+          rateLimitBuckets.clear();
         }
-      };
-      
-      fetch(`${docUrl}?updateMask.fieldPaths=count&updateMask.fieldPaths=windowStart&updateMask.fieldPaths=lastAccess&updateMask.fieldPaths=ip&updateMask.fieldPaths=route`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patchBody)
-      }).catch(err => console.warn("[RateLimit] Firestore write warning:", err));
-      
+      }
+
+      const existing = rateLimitBuckets.get(key);
+      if (existing && now - existing.windowStart < windowMs) {
+        if (existing.count >= maxRequests) {
+          const retryAfter = Math.ceil((windowMs - (now - existing.windowStart)) / 1000);
+          return res.status(429).json({
+            error: "অতিরিক্ত রিকোয়েস্ট করা হয়েছে। দয়া করে ১ মিনিট পর আবার চেষ্টা করুন। (Too Many Requests)",
+            retryAfterSeconds: retryAfter > 0 ? retryAfter : 60
+          });
+        }
+        existing.count += 1;
+      } else {
+        rateLimitBuckets.set(key, { count: 1, windowStart: now });
+      }
+
       next();
     } catch (e) {
       console.error("Rate limiter middleware error:", e);

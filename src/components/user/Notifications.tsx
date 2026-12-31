@@ -83,7 +83,7 @@ export const Notifications: React.FC<NotificationsProps> = ({ hideHeader = false
 
     uniqueUids.forEach(async (uid) => {
       try {
-        const uSnap = await getDoc(doc(db, "users", uid));
+        const uSnap = await getDoc(doc(db, "publicProfiles", uid));
         if (uSnap.exists()) {
           const uData = uSnap.data();
           const photo = uData.photoURL || uData.photoUrl || uData.avatarUrl || uData.photo || '';

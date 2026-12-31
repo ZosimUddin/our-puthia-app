@@ -208,7 +208,7 @@ export const chatService = {
     // Smart resolution: if targetUser UID is a legacy/demo string, check if a real user exists in Firestore
     try {
       if (targetUserId.startsWith('u_') || targetUserId.startsWith('demo_')) {
-        const usersRef = collection(db, 'users');
+        const usersRef = collection(db, 'publicProfiles');
         const qUsers = query(usersRef, limit(100));
         const userSnaps = await getDocs(qUsers);
         userSnaps.forEach(uDoc => {
@@ -1239,7 +1239,7 @@ export const chatService = {
 
   searchRegisteredCitizens: async (searchQuery: string, currentUserId: string): Promise<UserInfo[]> => {
     try {
-      const usersRef = collection(db, 'users');
+      const usersRef = collection(db, 'publicProfiles');
       const q = query(usersRef, limit(50));
       const snapshot = await getDocs(q);
       const results: UserInfo[] = [];
@@ -1251,7 +1251,7 @@ export const chatService = {
         const name = (data.displayName || data.name || data.fullName || 'নাগরিক').toString();
         const photoURL = data.photoURL || '';
         const isOnline = Boolean(data.isOnline);
-        const occupation = data.occupation || data.role || 'পুঠিয়া নাগরিক';
+        const occupation = data.occupation || data.roleLabel || 'পুঠিয়া নাগরিক';
 
         if (!term || name.toLowerCase().includes(term) || occupation.toLowerCase().includes(term)) {
           results.push({

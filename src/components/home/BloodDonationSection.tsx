@@ -65,8 +65,8 @@ const BloodDonationSection: React.FC = () => {
 
   // Sync donors & requests from Firestore with fallbacks
   useEffect(() => {
-    // 1. Donors Count Sync
-    const donorsRef = collection(db, "blood_donors");
+    // 1. Donors Count Sync (reads sanitized public_blood_donors collection — no phone/address)
+    const donorsRef = collection(db, "public_blood_donors");
     const unsubDonors = onSnapshot(donorsRef, (snapshot) => {
       if (!snapshot.empty) {
         const counts: Record<string, number> = { ...DEFAULT_GROUP_COUNTS };
