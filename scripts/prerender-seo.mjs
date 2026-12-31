@@ -171,16 +171,36 @@ function buildSeoHeadBlock({
  * HTTP clients read a real H1, body text, breadcrumb, and internal links.
  * React mounts and replaces #root seamlessly on hydration/boot.
  */
-function buildSemanticRootHtml({ h1, description, badge, breadcrumbs = [], links = [], articleMeta, articleBody }) {
+const NAV_ICONS = {
+  '/doctors': { bg: '#ecfdf5', color: '#047857', svg: '<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>' },
+  '/hospitals': { bg: '#eff6ff', color: '#1d4ed8', svg: '<path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/>' },
+  '/blood-donation': { bg: '#fef2f2', color: '#dc2626', svg: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>' },
+  '/tourism': { bg: '#f0fdfa', color: '#0f766e', svg: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>' },
+  '/history': { bg: '#fffbeb', color: '#b45309', svg: '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>' },
+  '/news': { bg: '#f0f9ff', color: '#0369a1', svg: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>' },
+  '/jobs': { bg: '#f5f3ff', color: '#6d28d9', svg: '<rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>' },
+  '/education': { bg: '#eef2ff', color: '#4338ca', svg: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>' },
+  '/services': { bg: '#ecfdf5', color: '#047857', svg: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>' },
+  '/ambulance': { bg: '#fff1f2', color: '#be123c', svg: '<path d="M10 10H6"/><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"/><path d="M8 8v4"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>' },
+  '/bus-stands': { bg: '#fff7ed', color: '#c2410c', svg: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>' },
+  '/unions': { bg: '#ecfdf5', color: '#047857', svg: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>' },
+};
+
+function renderServiceIconBox(href) {
+  const icon = NAV_ICONS[href] || NAV_ICONS['/services'];
+  return `<span style="width:42px;height:42px;border-radius:14px;background:${icon.bg};color:${icon.color};display:flex;align-items:center;justify-content:center;margin-bottom:6px;flex-shrink:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon.svg}</svg></span>`;
+}
+
+function buildSemanticRootHtml({ h1, description, badge, breadcrumbs = [], links = [], articleMeta, articleBody, isHome = false }) {
   const safeH1 = escapeHtmlText(h1);
   const safeDesc = escapeHtmlText(description);
   const safeBadge = badge
-    ? `<p style="display:inline-block;font-size:12px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #d1fae5;border-radius:999px;padding:4px 12px;margin:0 0 12px;">${escapeHtmlText(badge)}</p>`
+    ? `<p style="display:inline-block;font-size:11px;font-weight:700;color:#065f46;background:#ecfdf5;border:1px solid #d1fae5;border-radius:999px;padding:3px 10px;margin:0 0 10px;">${escapeHtmlText(badge)}</p>`
     : '';
 
   const breadcrumbHtml =
     breadcrumbs.length > 0
-      ? `<nav aria-label="Breadcrumb" style="font-size:12px;color:#64748b;margin-bottom:12px;">${breadcrumbs
+      ? `<nav aria-label="Breadcrumb" style="font-size:12px;color:#64748b;margin-bottom:10px;">${breadcrumbs
           .map((item, idx) =>
             idx === breadcrumbs.length - 1
               ? `<span style="color:#0f172a;font-weight:600;">${escapeHtmlText(item.name)}</span>`
@@ -190,41 +210,85 @@ function buildSemanticRootHtml({ h1, description, badge, breadcrumbs = [], links
       : '';
 
   const metaHtml = articleMeta
-    ? `<p style="font-size:13px;color:#64748b;margin:0 0 14px;">${escapeHtmlText(articleMeta)}</p>`
+    ? `<p style="font-size:12.5px;color:#64748b;margin:10px 0 0;">${escapeHtmlText(articleMeta)}</p>`
     : '';
 
   const bodyHtml = articleBody
-    ? `<p style="font-size:15px;line-height:1.8;color:#1e293b;margin:0 0 18px;">${escapeHtmlText(articleBody)}</p>`
+    ? `<p style="font-size:14.5px;line-height:1.75;color:#1e293b;margin:10px 0 0;">${escapeHtmlText(articleBody)}</p>`
     : '';
 
   const navLinks = links.length > 0 ? links : CORE_NAV_LINKS;
-  const linksHtml = `<nav aria-label="প্রধান বিভাগসমূহ" style="margin-top:20px;"><ul style="list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;">${navLinks
+
+  const headerHtml = `<header style="position:sticky;top:0;z-index:10;background:#ffffff;border-bottom:1px solid #f1f5f9;">
+      <div style="max-width:1280px;margin:0 auto;padding:0 12px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <a href="/" style="display:flex;align-items:center;gap:8px;text-decoration:none;min-width:0;">
+          <img src="/pwa-192x192.png" alt="আমাদের পুঠিয়া" width="40" height="40" style="width:40px;height:40px;border-radius:999px;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.08);flex-shrink:0;" />
+          <span style="display:flex;flex-direction:column;line-height:1.1;min-width:0;">
+            <span style="font-size:19px;font-weight:900;letter-spacing:-0.01em;white-space:nowrap;">
+              <span style="color:#006a4e;">আমাদের</span> <span style="color:#d32f2f;">পুঠিয়া</span>
+            </span>
+            <span style="font-size:9.5px;font-weight:700;color:rgba(0,106,78,0.88);white-space:nowrap;">— তথ্য ও সেবা এখন হাতের মুঠোয় —</span>
+          </span>
+        </a>
+        <div aria-hidden="true" style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <span style="width:32px;height:32px;border-radius:999px;background:#ecfdf5;border:1px solid #d1fae5;display:flex;align-items:center;justify-content:center;color:#065f46;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <span style="width:32px;height:32px;border-radius:999px;background:#ecfdf5;border:1px solid #d1fae5;display:flex;align-items:center;justify-content:center;color:#065f46;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+          <span style="width:32px;height:32px;border-radius:999px;background:#ecfdf5;border:1px solid #d1fae5;display:flex;align-items:center;justify-content:center;color:#065f46;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></span>
+        </div>
+      </div>
+    </header>`;
+
+  const gridCss = `<style>.op-shell-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}@media(min-width:768px){.op-shell-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}}@media(min-width:1024px){.op-shell-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}}.op-shell-card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:94px;padding:10px 6px;background:#fff;border:1px solid #f1f5f9;border-radius:20px;color:#1e293b;font-size:11.5px;font-weight:800;line-height:1.25;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,0.03)}</style>`;
+
+  if (isHome) {
+    const gridHtml = `<section style="max-width:1280px;margin:0 auto;padding:8px 14px 28px;">
+        <div style="text-align:center;margin:8px 0 12px;">
+          <h2 style="font-size:18px;font-weight:900;color:#0f172a;margin:0;">এক নজরে সকল সেবা</h2>
+          <p style="font-size:12px;font-weight:600;color:#64748b;margin:2px 0 0;">আপনার প্রয়োজনীয় সকল তথ্য ও সেবা এক জায়গায়</p>
+        </div>
+        <nav aria-label="প্রধান বিভাগসমূহ"><ul class="op-shell-grid">${navLinks
+          .map(
+            (l) =>
+              `<li><a href="${escapeHtmlAttr(l.href)}" class="op-shell-card">${renderServiceIconBox(l.href)}<span>${escapeHtmlText(l.label)}</span></a></li>`
+          )
+          .join('')}</ul></nav>
+      </section>`;
+
+    return `<div style="min-height:100vh;background:#ffffff;font-family:'Hind Siliguri',system-ui,-apple-system,sans-serif;color:#0f172a;">
+      ${gridCss}
+      ${headerHtml}
+      <div style="background:#ecfdf5;border-bottom:1px solid #d1fae5;padding:7px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#065f46;">
+        <span style="background:#d1fae5;border:1px solid #a7f3d0;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:800;flex-shrink:0;">নোটিশ</span>
+        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">পুঠিয়া উপজেলায় উন্নয়নের ধারা অব্যাহত রাখতে সবাইকে একসাথে কাজ করতে হবে।</span>
+      </div>
+      <main>
+        <div style="max-width:1280px;margin:0 auto;padding:12px 14px 6px;">
+          <div style="border-radius:20px;background:linear-gradient(125deg,#064e3b 0%,#047857 58%,#0f766e 100%);padding:22px 18px;color:#fff;box-shadow:0 6px 20px rgba(6,78,59,0.16);min-height:122px;display:flex;flex-direction:column;justify-content:center;">
+            <h1 style="font-size:19px;line-height:1.3;font-weight:900;margin:0 0 6px;color:#ffffff;">${safeH1}</h1>
+            <p style="font-size:12.5px;line-height:1.5;font-weight:500;margin:0;color:rgba(236,253,245,0.92);">${safeDesc}</p>
+          </div>
+        </div>
+        ${gridHtml}
+      </main>
+    </div>`;
+  }
+
+  const linksHtml = `<nav aria-label="প্রধান বিভাগসমূহ" style="margin-top:18px;"><ul class="op-shell-grid">${navLinks
     .map(
       (l) =>
-        `<li><a href="${escapeHtmlAttr(l.href)}" style="display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:10px 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;color:#065f46;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(15,23,42,0.04);">${escapeHtmlText(l.label)}</a></li>`
+        `<li><a href="${escapeHtmlAttr(l.href)}" class="op-shell-card">${renderServiceIconBox(l.href)}<span>${escapeHtmlText(l.label)}</span></a></li>`
     )
     .join('')}</ul></nav>`;
 
   return `<div style="min-height:100vh;background:#f8fafc;font-family:'Hind Siliguri',system-ui,-apple-system,sans-serif;color:#0f172a;">
-      <header style="position:sticky;top:0;z-index:10;background:#ffffff;border-bottom:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
-        <div style="max-width:1280px;margin:0 auto;padding:0 16px;height:60px;display:flex;align-items:center;justify-content:space-between;">
-          <a href="/" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
-            <img src="/pwa-192x192.png" alt="আমাদের পুঠিয়া" width="40" height="40" style="width:40px;height:40px;border-radius:999px;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.08);" />
-            <span style="display:flex;flex-direction:column;line-height:1.1;">
-              <span style="font-size:19px;font-weight:900;letter-spacing:-0.01em;">
-                <span style="color:#006a4e;">আমাদের</span> <span style="color:#d32f2f;">পুঠিয়া</span>
-              </span>
-              <span style="font-size:10px;font-weight:700;color:rgba(0,106,78,0.85);">— তথ্য ও সেবা এখন হাতের মুঠোয় —</span>
-            </span>
-          </a>
-        </div>
-      </header>
-      <main style="max-width:1040px;margin:0 auto;padding:18px 16px 32px;">
+      ${gridCss}
+      ${headerHtml}
+      <main style="max-width:1040px;margin:0 auto;padding:16px 14px 32px;">
         ${breadcrumbHtml}
-        <section style="background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);border:1px solid #d1fae5;border-radius:24px;padding:22px 20px;box-shadow:0 4px 20px rgba(6,78,59,0.05);">
+        <section style="background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);border:1px solid #d1fae5;border-radius:22px;padding:18px 16px;box-shadow:0 4px 16px rgba(6,78,59,0.04);">
           ${safeBadge}
-          <h1 style="font-size:24px;line-height:1.35;font-weight:800;margin:0 0 10px;color:#064e3b;">${safeH1}</h1>
-          <p style="font-size:14.5px;line-height:1.7;color:#334155;margin:0;">${safeDesc}</p>
+          <h1 style="font-size:21px;line-height:1.35;font-weight:800;margin:0 0 8px;color:#064e3b;">${safeH1}</h1>
+          <p style="font-size:13.5px;line-height:1.65;color:#334155;margin:0;">${safeDesc}</p>
           ${metaHtml}
           ${bodyHtml}
         </section>
@@ -458,6 +522,7 @@ async function main() {
       badge: meta.badge,
       breadcrumbs,
       links: meta.links || CORE_NAV_LINKS,
+      isHome: routePath === '/',
     });
 
     writeRouteHtml(routePath, injectIntoTemplate(cleanTemplate, headBlock, rootHtml));
