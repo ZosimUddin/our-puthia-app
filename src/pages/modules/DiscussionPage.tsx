@@ -1324,21 +1324,9 @@ export default function DiscussionPage() {
                                     e.stopPropagation();
                                     setExpandedPosts(prev => ({ ...prev, [post.id]: true }));
                                   }}
-                                  className="font-bold text-emerald-700 hover:text-emerald-800 hover:underline ml-1.5 transition-colors cursor-pointer inline-block text-[13.5px] sm:text-[14px]"
+                                  className="min-h-0 min-w-0 font-bold text-[#65676B] hover:underline ml-1 transition-colors cursor-pointer inline align-baseline p-0 bg-transparent border-0 text-[14.5px] sm:text-[15px]"
                                 >
                                   ...আরও দেখুন
-                                </button>
-                              )}
-                              {shouldTruncate && isExpanded && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setExpandedPosts(prev => ({ ...prev, [post.id]: false }));
-                                  }}
-                                  className="font-bold text-slate-500 hover:text-slate-800 hover:underline ml-1.5 transition-colors cursor-pointer inline-block text-[12.5px] sm:text-[13px]"
-                                >
-                                  ...সংক্ষিপ্ত করুন
                                 </button>
                               )}
                             </>

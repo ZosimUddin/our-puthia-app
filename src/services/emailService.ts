@@ -412,6 +412,56 @@ export function generatePasswordResetEmailHtml(data: {
 }
 
 /**
+ * Converts a raw browser User-Agent string into a clean human-readable Bengali device/browser label.
+ */
+export function formatFriendlyDeviceName(rawUa?: string): string {
+  const ua = String(rawUa || "").trim();
+  if (!ua) return "ওয়েব ব্রাউজার / মোবাইল";
+  if (!/Mozilla\/|AppleWebKit\/|KHTML|Gecko\/|Chrome\/|Safari\/|Firefox\/|Edg\//i.test(ua)) {
+    return ua.slice(0, 80);
+  }
+
+  let os = "অজানা ডিভাইস";
+  const androidMatch = ua.match(/Android\s*([0-9]+)?/i);
+  if (androidMatch) {
+    os = androidMatch[1] ? `Android ${androidMatch[1]} মোবাইল` : "Android মোবাইল";
+  } else if (/iPhone/i.test(ua)) {
+    os = "iPhone";
+  } else if (/iPad/i.test(ua)) {
+    os = "iPad";
+  } else if (/Windows NT 10/i.test(ua)) {
+    os = "Windows 10/11 পিসি";
+  } else if (/Windows/i.test(ua)) {
+    os = "Windows পিসি";
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    os = "Mac কম্পিউটার";
+  } else if (/CrOS/i.test(ua)) {
+    os = "Chromebook";
+  } else if (/Linux/i.test(ua)) {
+    os = "Linux কম্পিউটার";
+  }
+
+  let browser = "ওয়েব ব্রাউজার";
+  if (/Edg\//i.test(ua)) {
+    browser = "Microsoft Edge";
+  } else if (/OPR\/|Opera/i.test(ua)) {
+    browser = "Opera";
+  } else if (/SamsungBrowser/i.test(ua)) {
+    browser = "Samsung Internet";
+  } else if (/Firefox\/|FxiOS/i.test(ua)) {
+    browser = "Mozilla Firefox";
+  } else if (/FBAN|FBAV|Instagram/i.test(ua)) {
+    browser = "ইন-অ্যাপ ব্রাউজার";
+  } else if (/Chrome\/|CriOS/i.test(ua)) {
+    browser = "Google Chrome";
+  } else if (/Safari\//i.test(ua)) {
+    browser = "Safari";
+  }
+
+  return `${os} · ${browser}`;
+}
+
+/**
  * Generates an extraordinarily beautiful, mobile-responsive HTML Security Alert email template
  */
 export function generateSecurityAlertEmailHtml(data: {
@@ -428,12 +478,27 @@ export function generateSecurityAlertEmailHtml(data: {
   const rawAppUrl = sanitizePreviewUrl(data.appUrl);
   const appUrl = escapeEmailHtmlText(rawAppUrl);
   const userName = escapeEmailHtmlText(data.name || data.email.split("@")[0] || "ব্যবহারকারী");
-  const securityLink = escapeEmailHtmlText(sanitizePreviewUrl(data.securityLink, `${rawAppUrl}/profile`));
+  const securityLink = escapeEmailHtmlText(sanitizePreviewUrl(data.securityLink, `${rawAppUrl}/account-security`));
   const senderName = escapeEmailHtmlText(data.senderName || "আমাদের পুঠিয়া নিরাপত্তা টিম");
   const buttonText = escapeEmailHtmlText(data.buttonText || "অ্যাকাউন্টের নিরাপত্তা দেখুন");
-  const loginTime = escapeEmailHtmlText(data.time || new Date().toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" }));
-  const loginDevice = escapeEmailHtmlText(data.device || (typeof window !== "undefined" ? window.navigator.userAgent.slice(0, 45) : "অজানা ব্রাউজার / মোবাইল"));
-  const loginLocation = escapeEmailHtmlText(data.location || "পুঠিয়া, রাজশাহী (আনুমানিক)");
+  const loginTime = escapeEmailHtmlText(
+    data.time ||
+      `${new Date().toLocaleString("bn-BD", {
+        timeZone: "Asia/Dhaka",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })} (বাংলাদেশ সময়)`
+  );
+  const loginDevice = escapeEmailHtmlText(
+    formatFriendlyDeviceName(
+      data.device || (typeof window !== "undefined" ? window.navigator.userAgent : "")
+    )
+  );
+  const loginLocation = escapeEmailHtmlText(data.location || "রিয়েল-টাইমে শনাক্ত করা হবে");
 
   return `<!DOCTYPE html>
 <html lang="bn">
@@ -1181,18 +1246,18 @@ export async function sendSecurityAlertEmailDetailed(
     return { ok: true, sent: false, skippedSynthetic: true };
   }
 
-  const device =
-    data.device ||
-    (typeof window !== "undefined" ? window.navigator.userAgent.slice(0, 60) : "ওয়েব ব্রাউজার / মোবাইল");
+  const device = formatFriendlyDeviceName(
+    data.device || (typeof window !== "undefined" ? window.navigator.userAgent : "")
+  );
 
   const res = await callUnifiedEmailApi({
     type: "security_alert",
     mode: data.testMode ? "test" : "single",
     ...(data.testMode ? { testEmail: recipientEmail } : {}),
     name: data.name?.trim() || "সম্মানিত ব্যবহারকারী",
-    time: data.time || new Date().toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" }),
+    ...(data.time ? { time: data.time } : {}),
     device,
-    location: data.location || "পুঠিয়া, রাজশাহী (আনুমানিক)",
+    ...(data.location ? { location: data.location } : {}),
     ...(data.reason ? { reason: data.reason } : {})
   });
 

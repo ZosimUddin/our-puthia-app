@@ -707,6 +707,42 @@ async function main() {
   writeRouteHtml('/auth/action', injectIntoTemplate(cleanTemplate, authActionHead, authActionRoot));
   routeCount++;
 
+  const privateSpaShells = [
+    {
+      path: '/account-security',
+      title: `অ্যাকাউন্ট নিরাপত্তা ও প্রাইভেসি | ${SITE_NAME}`,
+      h1: 'অ্যাকাউন্ট নিরাপত্তা কেন্দ্র',
+      description: 'আপনার আমাদের পুঠিয়া অ্যাকাউন্টের পাসওয়ার্ড, সক্রিয় ডিভাইস ও নিরাপত্তা সেটিংস পরিচালনা করুন।',
+      badge: 'নিরাপত্তা কেন্দ্র',
+    },
+    {
+      path: '/profile',
+      title: `আমার প্রোফাইল | ${SITE_NAME}`,
+      h1: 'আমার প্রোফাইল',
+      description: 'আপনার আমাদের পুঠিয়া অ্যাকাউন্ট প্রোফাইল ও নিরাপত্তা তথ্য দেখুন।',
+      badge: 'প্রোফাইল',
+    },
+  ];
+  for (const shell of privateSpaShells) {
+    const head = buildSeoHeadBlock({
+      title: shell.title,
+      description: shell.description,
+      canonicalUrl: `${SITE_URL}${shell.path}`,
+      robots: 'noindex, nofollow',
+    });
+    const root = buildSemanticRootHtml({
+      h1: shell.h1,
+      description: shell.description,
+      badge: shell.badge,
+      links: [
+        { href: '/login', label: 'লগইন পেজ' },
+        { href: '/', label: 'হোম পেজ' },
+      ],
+    });
+    writeRouteHtml(shell.path, injectIntoTemplate(cleanTemplate, head, root));
+    routeCount++;
+  }
+
   // 6. Real 404.html (served with HTTP 404 status by Vercel and Express)
   const notFoundHead = buildSeoHeadBlock({
     title: `পৃষ্ঠাটি পাওয়া যায়নি (৪০৪) | ${SITE_NAME}`,

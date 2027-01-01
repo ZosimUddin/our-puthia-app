@@ -897,11 +897,162 @@ ${params.cfg.websiteUrl}`;
   return { subject, html, text };
 }
 
+function formatBangladeshTimestamp(date = new Date()): string {
+  try {
+    const formatted = new Intl.DateTimeFormat("bn-BD", {
+      timeZone: "Asia/Dhaka",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).format(date);
+    return `${formatted} (বাংলাদেশ সময়)`;
+  } catch {
+    return date.toISOString();
+  }
+}
+
+function parseFriendlyDevice(raw: string): string {
+  const ua = String(raw || "").trim();
+  if (!ua) return "ওয়েব ব্রাউজার / মোবাইল";
+  // If already a clean friendly label (not a raw UA string), keep it
+  if (!/Mozilla\/|AppleWebKit\/|KHTML|Gecko\/|Chrome\/|Safari\/|Firefox\/|Edg\//i.test(ua)) {
+    return ua.slice(0, 80);
+  }
+
+  let os = "অজানা ডিভাইস";
+  const androidMatch = ua.match(/Android\s*([0-9]+)?/i);
+  if (androidMatch) {
+    os = androidMatch[1] ? `Android ${androidMatch[1]} মোবাইল` : "Android মোবাইল";
+  } else if (/iPhone/i.test(ua)) {
+    os = "iPhone";
+  } else if (/iPad/i.test(ua)) {
+    os = "iPad";
+  } else if (/Windows NT 10/i.test(ua)) {
+    os = "Windows 10/11 পিসি";
+  } else if (/Windows/i.test(ua)) {
+    os = "Windows পিসি";
+  } else if (/Macintosh|Mac OS X/i.test(ua)) {
+    os = "Mac কম্পিউটার";
+  } else if (/CrOS/i.test(ua)) {
+    os = "Chromebook";
+  } else if (/Linux/i.test(ua)) {
+    os = "Linux কম্পিউটার";
+  }
+
+  let browser = "ওয়েব ব্রাউজার";
+  if (/Edg\//i.test(ua)) {
+    browser = "Microsoft Edge";
+  } else if (/OPR\/|Opera/i.test(ua)) {
+    browser = "Opera";
+  } else if (/SamsungBrowser/i.test(ua)) {
+    browser = "Samsung Internet";
+  } else if (/Firefox\/|FxiOS/i.test(ua)) {
+    browser = "Mozilla Firefox";
+  } else if (/FBAN|FBAV|Instagram/i.test(ua)) {
+    browser = "ইন-অ্যাপ ব্রাউজার";
+  } else if (/Chrome\/|CriOS/i.test(ua)) {
+    browser = "Google Chrome";
+  } else if (/Safari\//i.test(ua)) {
+    browser = "Safari";
+  }
+
+  return `${os} · ${browser}`;
+}
+
+function isPublicIp(ip: string): boolean {
+  if (!ip || ip === "unknown" || ip === "::1" || ip === "127.0.0.1") return false;
+  if (/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) return false;
+  if (/^(fc|fd|fe80)/i.test(ip)) return false;
+  return /^[0-9a-fA-F.:]+$/.test(ip);
+}
+
+function decodeHeaderValue(val: unknown): string {
+  if (typeof val !== "string" || !val.trim()) return "";
+  try {
+    return decodeURIComponent(val.trim());
+  } catch {
+    return val.trim();
+  }
+}
+
+function countryCodeToName(code: string): string {
+  const upper = code.trim().toUpperCase();
+  if (!upper) return "";
+  if (upper === "BD") return "বাংলাদেশ";
+  try {
+    const names = new Intl.DisplayNames(["bn"], { type: "region" });
+    return names.of(upper) || upper;
+  } catch {
+    return upper;
+  }
+}
+
+async function resolveRealtimeLocation(req: any): Promise<{ location: string; ip: string }> {
+  const ip = getClientIp(req);
+  const cleanIp = ip && ip !== "unknown" ? ip : "";
+
+  // 1. Prefer zero-latency Vercel Edge geo headers (real-time per request)
+  const vercelCity = decodeHeaderValue(req.headers?.["x-vercel-ip-city"]);
+  const vercelRegion = decodeHeaderValue(req.headers?.["x-vercel-ip-country-region"]);
+  const vercelCountryRaw = decodeHeaderValue(req.headers?.["x-vercel-ip-country"]);
+  const vercelCountry = countryCodeToName(vercelCountryRaw);
+
+  const headerParts = [vercelCity, vercelRegion && vercelRegion !== vercelCity ? vercelRegion : "", vercelCountry]
+    .filter(Boolean);
+  if (headerParts.length > 0) {
+    return {
+      location: headerParts.join(", "),
+      ip: cleanIp,
+    };
+  }
+
+  // 2. Fallback: server-side public IP geolocation lookup (no API key required, 2.5s timeout)
+  if (isPublicIp(cleanIp)) {
+    try {
+      const geoRes = await fetch(`https://ipwho.is/${encodeURIComponent(cleanIp)}`, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(2500),
+      });
+      if (geoRes.ok) {
+        const geo = await geoRes.json();
+        if (geo?.success !== false) {
+          const city = typeof geo?.city === "string" ? geo.city.trim() : "";
+          const region = typeof geo?.region === "string" ? geo.region.trim() : "";
+          const country =
+            typeof geo?.country_code === "string"
+              ? countryCodeToName(geo.country_code)
+              : typeof geo?.country === "string"
+              ? geo.country.trim()
+              : "";
+          const parts = [city, region && region !== city ? region : "", country].filter(Boolean);
+          if (parts.length > 0) {
+            return {
+              location: parts.join(", "),
+              ip: cleanIp,
+            };
+          }
+        }
+      }
+    } catch {
+      // Ignore geolocation lookup timeout/error gracefully
+    }
+  }
+
+  return {
+    location: cleanIp ? "অবস্থান নির্ণয় করা যায়নি" : "অজানা অবস্থান",
+    ip: cleanIp,
+  };
+}
+
 function buildSecurityAlertEmailContent(params: {
   name: string;
   time: string;
   device: string;
   location: string;
+  ip?: string;
   reason: string;
   cfg: EmailHubConfig;
 }): { subject: string; html: string; text: string } {
@@ -909,9 +1060,11 @@ function buildSecurityAlertEmailContent(params: {
   const safeTime = escapeHtml(params.time);
   const safeDevice = escapeHtml(params.device);
   const safeLocation = escapeHtml(params.location);
+  const safeIp = params.ip ? escapeHtml(params.ip) : "";
   const safeReason = escapeHtml(params.reason);
   const safeBtn = escapeHtml(params.cfg.securityAlertButtonText);
   const safeUrl = escapeHtml(params.cfg.websiteUrl);
+  const securityPageUrl = `${safeUrl}/account-security`;
   const subject = params.cfg.securityAlertSubject;
 
   const html = `<!DOCTYPE html>
@@ -936,10 +1089,11 @@ function buildSecurityAlertEmailContent(params: {
             <td style="padding: 28px;">
               <p style="margin: 0 0 12px; font-size: 17px; font-weight: 800; color: #0f172a;">প্রিয় ${safeName},</p>
               <p style="margin: 0 0 18px; font-size: 15px; color: #334155;">${safeReason}</p>
-              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; margin-bottom: 20px; font-size: 14px;">
+              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; margin-bottom: 20px; font-size: 14px; line-height: 1.65;">
                 <p style="margin: 0 0 6px;">⏰ <strong>সময়:</strong> ${safeTime}</p>
                 <p style="margin: 0 0 6px;">📱 <strong>ডিভাইস:</strong> ${safeDevice}</p>
-                <p style="margin: 0;">📍 <strong>অবস্থান:</strong> ${safeLocation}</p>
+                <p style="margin: ${safeIp ? "0 0 6px" : "0"};">📍 <strong>অবস্থান:</strong> ${safeLocation}</p>
+                ${safeIp ? `<p style="margin: 0;">🌐 <strong>আইপি ঠিকানা:</strong> <span style="font-family: monospace;">${safeIp}</span></p>` : ""}
               </div>
               <p style="margin: 0 0 20px; font-size: 14px; color: #b91c1c; font-weight: 600;">
                 এই কাজটি আপনি নিজে করে থাকলে বার্তাটি উপেক্ষা করুন। অন্যথায় দ্রুত পাসওয়ার্ড পরিবর্তন করুন।
@@ -947,7 +1101,7 @@ function buildSecurityAlertEmailContent(params: {
               <table role="presentation" width="100%" style="margin: 20px 0 24px;">
                 <tr>
                   <td align="center">
-                    <a href="${safeUrl}/profile" target="_blank" style="display: inline-block; background-color: #dc2626; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 800; padding: 14px 32px; border-radius: 50px;">
+                    <a href="${securityPageUrl}" target="_blank" style="display: inline-block; background-color: #dc2626; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 800; padding: 14px 32px; border-radius: 50px;">
                       👉 ${safeBtn}
                     </a>
                   </td>
@@ -969,10 +1123,10 @@ ${params.reason}
 
 সময়: ${params.time}
 ডিভাইস: ${params.device}
-অবস্থান: ${params.location}
+অবস্থান: ${params.location}${params.ip ? `\nআইপি ঠিকানা: ${params.ip}` : ""}
 
 আপনি নিজে এই কাজটি না করে থাকলে দ্রুত আপনার অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন করুন:
-${params.cfg.websiteUrl}/profile
+${params.cfg.websiteUrl}/account-security
 
 আমাদের পুঠিয়া নিরাপত্তা টিম`;
 
@@ -1363,14 +1517,14 @@ export default async function handler(req: any, res: any) {
         return sendJson(res, 200, { ok: true, sent: false, skippedSynthetic: true });
       }
 
-      const rawUa = typeof req.headers?.["user-agent"] === "string" ? req.headers["user-agent"].slice(0, 65) : "";
-      const time = sanitizeSingleLine(
-        body.time,
-        new Date().toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" }),
-        80
-      );
-      const device = sanitizeSingleLine(body.device, rawUa || "ওয়েব ব্রাউজার / মোবাইল", 100);
-      const location = sanitizeSingleLine(body.location, "পুঠিয়া, রাজশাহী (আনুমানিক)", 100);
+      const rawUa = typeof req.headers?.["user-agent"] === "string" ? req.headers["user-agent"] : "";
+      const time = formatBangladeshTimestamp(new Date());
+      const providedDevice = sanitizeSingleLine(body.device, "", 160);
+      const device = parseFriendlyDevice(providedDevice || rawUa);
+      const geo = await resolveRealtimeLocation(req);
+      const providedLocation = sanitizeSingleLine(body.location, "", 100);
+      const isFakeDefault = providedLocation.includes("পুঠিয়া, রাজশাহী (আনুমানিক)") || providedLocation.includes("পুঠিয়া, রাজশাহী (আনুমানিক)");
+      const location = (!isFakeDefault && providedLocation) ? providedLocation : geo.location;
       const reason = sanitizeSingleLine(
         body.reason,
         "আপনার “আমাদের পুঠিয়া” অ্যাকাউন্টে একটি নতুন লগইন বা নিরাপত্তা কার্যক্রম শনাক্ত করা হয়েছে।",
@@ -1382,6 +1536,7 @@ export default async function handler(req: any, res: any) {
         time,
         device,
         location,
+        ip: geo.ip,
         reason,
         cfg,
       });

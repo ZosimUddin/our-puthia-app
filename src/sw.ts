@@ -32,8 +32,8 @@ async function stripRedirectFlag(response: Response): Promise<Response> {
   });
 }
 
-// 2A. Always bypass SW cache for auth, password-reset, verification, admin & API navigations
-const AUTH_AND_PRIVATE_NAV_REGEX = /^\/(?:api|auth|login|register|forgot-password|admin|super-admin|superadmin|moderator|editor)(?:\/|$)/i;
+// 2A. Always bypass SW cache for auth, password-reset, verification, account, admin & API navigations
+const AUTH_AND_PRIVATE_NAV_REGEX = /^\/(?:api|auth|login|register|forgot-password|profile|account-security|dashboard|settings|admin|super-admin|superadmin|moderator|editor)(?:\/|$)/i;
 registerRoute(
   ({ request, url }) =>
     request.mode === 'navigate' &&
