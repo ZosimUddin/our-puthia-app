@@ -688,6 +688,25 @@ async function main() {
     console.warn(`[prerender-seo] Warning: could not prerender Firestore news articles: ${err?.message || err}`);
   }
 
+  // 5b. Dedicated /auth/action static noindex shell (password reset & email verification links)
+  const authActionHead = buildSeoHeadBlock({
+    title: `অ্যাকাউন্ট যাচাই ও পাসওয়ার্ড রিসেট | ${SITE_NAME}`,
+    description: 'আপনার আমাদের পুঠিয়া অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন অথবা ইমেইল যাচাই সম্পন্ন করুন।',
+    canonicalUrl: `${SITE_URL}/auth/action`,
+    robots: 'noindex, nofollow',
+  });
+  const authActionRoot = buildSemanticRootHtml({
+    h1: 'অ্যাকাউন্ট যাচাই ও পাসওয়ার্ড রিসেট',
+    description: 'আপনার অনুরোধ যাচাই করা হচ্ছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন...',
+    badge: 'নিরাপত্তা কেন্দ্র',
+    links: [
+      { href: '/login', label: 'লগইন পেজ' },
+      { href: '/', label: 'হোম পেজ' },
+    ],
+  });
+  writeRouteHtml('/auth/action', injectIntoTemplate(cleanTemplate, authActionHead, authActionRoot));
+  routeCount++;
+
   // 6. Real 404.html (served with HTTP 404 status by Vercel and Express)
   const notFoundHead = buildSeoHeadBlock({
     title: `পৃষ্ঠাটি পাওয়া যায়নি (৪০৪) | ${SITE_NAME}`,

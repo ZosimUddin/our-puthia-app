@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
 
 import { clientsClaim } from 'workbox-core';
-import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
-import { registerRoute, NavigationRoute } from 'workbox-routing';
+import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
+import { registerRoute } from 'workbox-routing';
 import { CacheFirst, StaleWhileRevalidate, NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
@@ -13,16 +13,66 @@ declare const self: any;
 self.skipWaiting();
 clientsClaim();
 
-// 1. Workbox Precache & Outdated Cache Cleanup
-precacheAndRoute(self.__WB_MANIFEST || []);
+// 1. Workbox Precache & Outdated Cache Cleanup (skip .html files — Vercel cleanUrls redirects /index.html -> / and prerender overwrites HTML post-build)
+const safePrecacheManifest = (self.__WB_MANIFEST || []).filter((entry: any) => {
+  const url = typeof entry === 'string' ? entry : entry?.url || '';
+  return !/\.html(?:\?|$)/i.test(url);
+});
+precacheAndRoute(safePrecacheManifest);
 cleanupOutdatedCaches();
 
-// 2. SPA Navigation Fallback for Offline App Shell
-const handler = createHandlerBoundToURL('/index.html');
-const navigationRoute = new NavigationRoute(handler, {
-  denylist: [/^\/api\//, /\/[^/?]+\.[^/]+$/]
-});
-registerRoute(navigationRoute);
+// Helper to ensure navigation responses never have redirected: true (Chrome aborts with ERR_FAILED)
+async function stripRedirectFlag(response: Response): Promise<Response> {
+  if (!response.redirected) return response;
+  const body = await response.clone().arrayBuffer();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: new Headers(response.headers),
+  });
+}
+
+// 2A. Always bypass SW cache for auth, password-reset, verification, admin & API navigations
+const AUTH_AND_PRIVATE_NAV_REGEX = /^\/(?:api|auth|login|register|forgot-password|admin|super-admin|superadmin|moderator|editor)(?:\/|$)/i;
+registerRoute(
+  ({ request, url }) =>
+    request.mode === 'navigate' &&
+    url.origin === self.location.origin &&
+    AUTH_AND_PRIVATE_NAV_REGEX.test(url.pathname),
+  new NetworkOnly()
+);
+
+// 2B. Network-first navigation handler for public pages (safe offline fallback without ERR_FAILED)
+const PAGES_CACHE = 'pages-cache-v1';
+registerRoute(
+  ({ request, url }) =>
+    request.mode === 'navigate' &&
+    url.origin === self.location.origin &&
+    !AUTH_AND_PRIVATE_NAV_REGEX.test(url.pathname) &&
+    !/\/[^/?]+\.[^/]+$/.test(url.pathname),
+  async ({ request }) => {
+    const cache = await caches.open(PAGES_CACHE);
+    try {
+      const networkResponse = await fetch(request);
+      if (networkResponse && networkResponse.ok && !networkResponse.redirected) {
+        cache.put(request, networkResponse.clone()).catch(() => {});
+        if (new URL(request.url).pathname === '/') {
+          cache.put('/', networkResponse.clone()).catch(() => {});
+        }
+      }
+      return networkResponse;
+    } catch {
+      const cachedPage = (await cache.match(request)) || (await cache.match('/'));
+      if (cachedPage) {
+        return stripRedirectFlag(cachedPage);
+      }
+      return new Response(
+        '<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>অফলাইন - আমাদের পুঠিয়া</title></head><body style="font-family:sans-serif;text-align:center;padding:48px 16px;color:#0f172a;"><h1 style="color:#064e3b;">ইন্টারনেট সংযোগ নেই</h1><p>দয়া করে আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</p><a href="/" style="display:inline-block;margin-top:16px;padding:10px 20px;background:#064e3b;color:#fff;border-radius:8px;text-decoration:none;">আবার চেষ্টা করুন</a></body></html>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+      );
+    }
+  }
+);
 
 // 3. Runtime Caching for Google Fonts
 registerRoute(

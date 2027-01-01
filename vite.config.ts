@@ -61,7 +61,7 @@ export default defineConfig(() => {
         injectManifest: {
           rollupFormat: 'iife',
           maximumFileSizeToCacheInBytes: 10000000,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
           globIgnores: [
             '**/vendor-pdf-tools*',
             '**/jspdf*',

@@ -900,6 +900,7 @@ export const APP_UTILITY_ROUTES = [
   '/login',
   '/register',
   '/forgot-password',
+  '/auth/action',
   '/dashboard',
   '/profile',
   '/edit-profile',
