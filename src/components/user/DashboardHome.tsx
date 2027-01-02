@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { cleanUndefined, stripPrivilegedUserFields } from '../../utils/firestoreUtils';
 import { copyToClipboard } from '../../utils/clipboard';
 import { 
   Store, 
@@ -267,15 +268,13 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ onMenuClick }) => {
     }
   };
 
-  const handleProfileSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleProfileSubmit = async (e: React.FormEvent, overrideData?: any) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (!user) return;
-    if (!formData.name?.trim()) {
-      setEditError('দয়া করে আপনার পুরো নাম লিখুন।');
-      return;
-    }
-    if (!formData.phone?.trim() || formData.phone.trim().length < 11) {
-      setEditError('দয়া করে সঠিক ১১ ডিজিটের মোবাইল নাম্বার প্রদান করুন।');
+    const fData: any = overrideData || formData || {};
+    const trimmedPhone = fData.phone?.trim() || '';
+    if (trimmedPhone && trimmedPhone.length < 11) {
+      setEditError('সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন অথবা ঘরটি ফাঁকা রাখুন।');
       return;
     }
 
@@ -283,39 +282,50 @@ const DashboardHome: React.FC<DashboardHomeProps> = ({ onMenuClick }) => {
     setEditError('');
 
     try {
-      const updates: any = {
-        name: formData.name?.trim() || '',
-        nickname: formData.nickname?.trim() || '',
-        username: formData.username?.trim() || '',
-        email: formData.email?.trim() || '',
-        phone: formData.phone?.trim() || '',
-        dob: formData.dob || '',
-        gender: formData.gender || '',
-        bloodGroup: formData.bloodGroup || '',
-        isBloodDonor: formData.isBloodDonor || false,
-        photoURL: formData.photoURL || '',
-        coverURL: formData.coverURL || '',
-        division: formData.division || 'রাজশাহী',
-        district: formData.district || 'রাজশাহী',
-        upazila: formData.upazila || 'পুঠিয়া',
-        union: formData.union || '',
-        village: cleanWardFromText(formData.village || ''),
-        address: cleanWardFromText(formData.address || ''),
-        hometown: formData.hometown || '',
-        relationshipStatus: formData.relationshipStatus || '',
-        highSchool: formData.highSchool || '',
-        collegeUniversity: formData.collegeUniversity || '',
-        workCompany: formData.workCompany || '',
-        workPosition: formData.workPosition || '',
-        workExperience: formData.workCompany ? `${formData.workPosition ? formData.workPosition + ' at ' : ''}${formData.workCompany}` : (formData.workExperience || formData.occupation),
-        occupation: formData.workCompany || formData.occupation || '',
-        education: formData.collegeUniversity || formData.highSchool || formData.education || '',
-        bio: formData.bio || '',
-        facebook: formData.facebook || '',
-        twitter: formData.twitter || '',
-        youtube: formData.youtube || '',
-        privacySettings: formData.privacySettings,
+      const rawUpdates: any = {
+        name: fData.name?.trim() || userProfile?.name || user?.displayName || '',
+        nickname: fData.nickname?.trim() || '',
+        username: fData.username?.trim() || '',
+        email: fData.email?.trim() || '',
+        phone: trimmedPhone,
+        dob: fData.dob || fData.birthDate || fData.birthday || '',
+        birthDate: fData.birthDate || fData.dob || fData.birthday || '',
+        birthday: fData.birthday || fData.birthDate || fData.dob || '',
+        gender: fData.gender || '',
+        bloodGroup: fData.bloodGroup || '',
+        isBloodDonor: !!fData.isBloodDonor,
+        photoURL: fData.photoURL || '',
+        coverURL: fData.coverURL !== undefined ? fData.coverURL : '',
+        division: fData.division || 'রাজশাহী',
+        district: fData.district || 'রাজশাহী',
+        upazila: fData.upazila || 'পুঠিয়া',
+        union: fData.union || '',
+        village: cleanWardFromText(fData.village || ''),
+        address: cleanWardFromText(fData.address || ''),
+        hometown: fData.hometown || '',
+        relationshipStatus: fData.relationshipStatus || '',
+        highSchool: fData.highSchool || '',
+        collegeUniversity: fData.collegeUniversity || '',
+        workCompany: fData.workCompany || '',
+        workPosition: fData.workPosition || '',
+        workExperience: fData.workCompany ? `${fData.workPosition ? fData.workPosition + ' at ' : ''}${fData.workCompany}` : (fData.workExperience || fData.occupation || ''),
+        occupation: fData.workCompany || fData.occupation || '',
+        education: fData.collegeUniversity || fData.highSchool || fData.education || '',
+        workList: Array.isArray(fData.workList) ? fData.workList : ((userProfile as any)?.workList || []),
+        educationList: Array.isArray(fData.educationList) ? fData.educationList : ((userProfile as any)?.educationList || []),
+        skills: Array.isArray(fData.skills) ? fData.skills : ((userProfile as any)?.skills || []),
+        servicesOffered: Array.isArray(fData.servicesOffered) ? fData.servicesOffered : ((userProfile as any)?.servicesOffered || []),
+        services: Array.isArray(fData.servicesOffered) && fData.servicesOffered.length > 0 ? fData.servicesOffered : (Array.isArray(fData.services) ? fData.services : ((userProfile as any)?.services || [])),
+        bio: fData.bio || '',
+        facebook: fData.facebook || '',
+        twitter: fData.twitter || '',
+        youtube: fData.youtube || '',
+        instagram: fData.instagram || fData.instagramUsername || '',
+        website: fData.website || '',
+        privacySettings: fData.privacySettings || userProfile?.privacySettings || {},
+        updatedAt: Date.now(),
       };
+      const updates = cleanUndefined(stripPrivilegedUserFields(rawUpdates));
 
       if (updateUserProfile) {
         await updateUserProfile(updates);

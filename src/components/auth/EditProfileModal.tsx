@@ -25,7 +25,7 @@ interface EditProfileModalProps {
   onClose: () => void;
   formData: any;
   setFormData: React.Dispatch<React.SetStateAction<any>>;
-  handleSubmit: (e: React.FormEvent) => void;
+  handleSubmit: (e: React.FormEvent, overrideData?: any) => void;
   handleImageUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleCoverUpload?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   editLoading: boolean;
@@ -64,16 +64,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   >("basic");
 
   const currentTabIndex = TABS.findIndex((t) => t.id === activeTab);
-  const goToNextTab = () => {
-    if (currentTabIndex < TABS.length - 1) {
-      setActiveTab(TABS[currentTabIndex + 1].id as any);
-    }
-  };
-  const goToPrevTab = () => {
-    if (currentTabIndex > 0) {
-      setActiveTab(TABS[currentTabIndex - 1].id as any);
-    }
-  };
+  const isFirstTab = currentTabIndex === 0;
+  const isLastTab = currentTabIndex === TABS.length - 1;
 
   const [coverUploading, setCoverUploading] = useState(false);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -107,17 +99,113 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [skillInput, setSkillInput] = useState("");
   const [serviceInput, setServiceInput] = useState("");
 
-  // Ensure username is never blank if name exists
-  React.useEffect(() => {
-    if (isOpen) {
-      if (!formData?.username && formData?.name) {
-        const autoUsername = formData.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (autoUsername) {
-          setFormData((prev: any) => ({ ...prev, username: autoUsername }));
-        }
-      }
+  // Helper: auto-merge any typed-but-not-yet-added Work/Edu/Skill/Service entries
+  const buildMergedFormData = (base: any) => {
+    let next = { ...(base || {}) };
+    let changed = false;
+
+    if (newWork.company.trim()) {
+      const existingList = Array.isArray(next.workList) ? next.workList : [];
+      next.workList = [...existingList, { ...newWork, company: newWork.company.trim(), id: Date.now().toString() }];
+      next.workCompany = newWork.company.trim();
+      next.workRole = newWork.position.trim();
+      changed = true;
     }
-  }, [isOpen, formData?.name, formData?.username]);
+
+    if (newEdu.institution.trim()) {
+      const existingList = Array.isArray(next.educationList) ? next.educationList : [];
+      next.educationList = [...existingList, { ...newEdu, institution: newEdu.institution.trim(), id: (Date.now() + 1).toString() }];
+      next.collegeUniversity = newEdu.institution.trim();
+      next.education = newEdu.institution.trim();
+      changed = true;
+    }
+
+    if (skillInput.trim()) {
+      const existing = Array.isArray(next.skills) ? next.skills : [];
+      if (!existing.includes(skillInput.trim())) {
+        next.skills = [...existing, skillInput.trim()];
+      }
+      changed = true;
+    }
+
+    if (serviceInput.trim()) {
+      const existing = Array.isArray(next.servicesOffered) ? next.servicesOffered : [];
+      if (!existing.includes(serviceInput.trim())) {
+        next.servicesOffered = [...existing, serviceInput.trim()];
+        next.services = next.servicesOffered;
+      }
+      changed = true;
+    }
+
+    return { next, changed };
+  };
+
+  const flushPendingEntries = () => {
+    const { next, changed } = buildMergedFormData(formData);
+    if (changed) {
+      setFormData(next);
+      if (newWork.company.trim()) {
+        setNewWork({
+          company: "",
+          position: "",
+          type: "Full-time",
+          location: "",
+          startYear: "",
+          endYear: "",
+          current: false,
+          description: ""
+        });
+      }
+      if (newEdu.institution.trim()) {
+        setNewEdu({
+          level: "High School / College",
+          institution: "",
+          degree: "",
+          subject: "",
+          startYear: "",
+          endYear: "",
+          current: false,
+          description: ""
+        });
+      }
+      if (skillInput.trim()) setSkillInput("");
+      if (serviceInput.trim()) setServiceInput("");
+    }
+    return next;
+  };
+
+  const goToTab = (tabId: (typeof TABS)[number]["id"]) => {
+    flushPendingEntries();
+    setActiveTab(tabId);
+  };
+
+  const goToNextTab = () => {
+    flushPendingEntries();
+    if (currentTabIndex < TABS.length - 1) {
+      setActiveTab(TABS[currentTabIndex + 1].id);
+    }
+  };
+
+  const skipCurrentTab = () => {
+    if (currentTabIndex < TABS.length - 1) {
+      setActiveTab(TABS[currentTabIndex + 1].id);
+    } else {
+      onClose();
+    }
+  };
+
+  const goToPrevTab = () => {
+    flushPendingEntries();
+    if (currentTabIndex > 0) {
+      setActiveTab(TABS[currentTabIndex - 1].id);
+    }
+  };
+
+  const handleSaveNow = (e: React.FormEvent) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const merged = flushPendingEntries();
+    handleSubmit(e, merged);
+  };
 
   if (!isOpen) return null;
 
@@ -275,19 +363,19 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 <ArrowLeft size={18} />
               </button>
 
-              <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                প্রোফাইল এডিট ও সেটিংস
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
+                প্রোফাইল এডিট
               </h3>
             </div>
 
             <button
               type="button"
-              onClick={handleSubmit}
+              onClick={handleSaveNow}
               disabled={editLoading}
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs sm:text-sm disabled:opacity-50 border-0 cursor-pointer transition active:scale-95 flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 sm:px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs sm:text-sm disabled:opacity-50 border-0 cursor-pointer transition active:scale-95 flex items-center gap-1.5 shadow-xs shrink-0"
             >
               {editLoading && <Loader2 size={15} className="animate-spin text-white" />}
-              <span>সংরক্ষণ করুন (Save)</span>
+              <span>সংরক্ষণ করুন</span>
             </button>
           </div>
 
@@ -300,7 +388,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id as any)}
+                  onClick={() => goToTab(tab.id)}
                   className={`shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border cursor-pointer active:scale-95 ${
                     isActive 
                       ? "bg-emerald-600 text-white border-emerald-600 shadow-sm font-black" 
@@ -315,7 +403,19 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           </div>
 
           {/* Scrollable Form Content */}
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 custom-scrollbar">
+          <form onSubmit={handleSaveNow} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 custom-scrollbar">
+            {/* Subtle Facebook-style optional helper strip */}
+            <div className="px-3 py-2 bg-emerald-50/80 border border-emerald-100 rounded-xl flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900">
+              <span>সব তথ্য ঐচ্ছিক — যেটুকু চান পূরণ করে স্কিপ বা সেভ করতে পারবেন।</span>
+              <button
+                type="button"
+                onClick={onClose}
+                className="shrink-0 text-emerald-700 hover:text-emerald-900 font-black underline underline-offset-2 bg-transparent border-0 cursor-pointer p-0"
+              >
+                পরে করব
+              </button>
+            </div>
+
             {/* Post-Registration Celebration & Onboarding Banner */}
             {isJustRegistered && (
               <div className="p-4 bg-gradient-to-r from-[#006a4e] via-[#047857] to-[#0d9488] text-white rounded-2xl shadow-sm flex items-start gap-3.5 animate-in fade-in slide-in-from-top-2 duration-300 border border-emerald-400/30">
@@ -332,8 +432,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-emerald-100 font-medium mt-1 leading-relaxed">
-                    আপনার পুঠিয়া ডিজিটাল নাগরিক প্রোফাইলটি পূর্ণাঙ্গ করতে নিচের তথ্যগুলো (যেমন: ছবি, বায়ো, পেশা, শিক্ষা ও ঠিকানা) সম্পন্ন করুন।
+                    আপনি চাইলে এখনই সব তথ্য দিতে পারেন অথবা যেকোনো ধাপ স্কিপ করে পরে আপডেট করতে পারেন।
                   </p>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="mt-2.5 px-3 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[11px] font-extrabold border border-white/30 cursor-pointer transition"
+                  >
+                    এখন স্কিপ করুন →
+                  </button>
                 </div>
               </div>
             )}
@@ -362,7 +469,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   {formData.coverURL && (
                     <div className="absolute inset-0 z-0">
                       <img src={formData.coverURL} alt="Cover Banner" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/40" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/35" />
                     </div>
                   )}
 
@@ -430,7 +537,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3.5 shadow-xs">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পূর্ণ নাম (Full Name)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      পূর্ণ নাম (Full Name) <span className="text-[10px] font-semibold text-slate-400">— ঐচ্ছিক</span>
+                    </label>
                     <input
                       type="text"
                       name="name"
@@ -442,7 +551,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">ইউজারনেম (Username)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      ইউজারনেম (Username) <span className="text-[10px] font-semibold text-slate-400">— ঐচ্ছিক</span>
+                    </label>
                     <div className="relative flex items-center">
                       <span className="absolute left-3.5 text-slate-400 font-extrabold text-sm">@</span>
                       <input
@@ -454,13 +565,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                           setFormData((prev: any) => ({ ...prev, username: val }));
                         }}
                         className="w-full pl-8 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500"
-                        placeholder="আমাদেরপুঠিয়া"
+                        placeholder="username"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">মোবাইল নম্বর (Phone)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                      মোবাইল নম্বর (Phone) <span className="text-[10px] font-semibold text-slate-400">— ঐচ্ছিক</span>
+                    </label>
                     <input
                       type="tel"
                       name="phone"
@@ -523,10 +636,16 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                     <label className="text-xs font-bold text-slate-700 block mb-1">লিঙ্গ (Gender)</label>
                     <select
                       name="gender"
-                      value={formData.gender || "male"}
+                      value={
+                        formData.gender === "পুরুষ" ? "male" :
+                        formData.gender === "নারী" ? "female" :
+                        formData.gender === "অন্যান্য" ? "other" :
+                        (formData.gender || "")
+                      }
                       onChange={handleChange}
                       className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none"
                     >
+                      <option value="">নির্বাচন করুন (ঐচ্ছিক)</option>
                       <option value="male">পুরুষ (Male)</option>
                       <option value="female">নারী (Female)</option>
                       <option value="other">অন্যান্য (Other)</option>
@@ -1089,31 +1208,53 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             )}
           </form>
 
-          {/* Bottom Step Navigation Bar */}
+          {/* Bottom Step Navigation Bar (Facebook-style Skip & Save) */}
           <div className="p-3 bg-white border-t border-slate-200/90 flex items-center justify-between gap-2 shrink-0 z-20">
             <button
               type="button"
               onClick={goToPrevTab}
-              disabled={currentTabIndex === 0}
-              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 disabled:cursor-not-allowed text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer border-0 flex items-center gap-1 active:scale-95"
+              disabled={isFirstTab}
+              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer border-0 flex items-center gap-1 active:scale-95 shrink-0"
             >
               <ChevronLeft size={16} />
-              <span>পূর্ববর্তী ধাপ</span>
+              <span className="hidden sm:inline">পূর্ববর্তী</span>
             </button>
 
-            <span className="text-[11px] font-black text-slate-500">
+            <span className="text-[11px] font-black text-slate-500 whitespace-nowrap">
               ধাপ {currentTabIndex + 1} / {TABS.length}
             </span>
 
-            <button
-              type="button"
-              onClick={goToNextTab}
-              disabled={currentTabIndex === TABS.length - 1}
-              className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-30 disabled:cursor-not-allowed text-emerald-700 font-bold text-xs rounded-xl transition cursor-pointer border-0 flex items-center gap-1 active:scale-95"
-            >
-              <span>পরবর্তী ধাপ</span>
-              <ChevronRight size={16} />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!isLastTab ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={skipCurrentTab}
+                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition cursor-pointer border-0 active:scale-95"
+                  >
+                    স্কিপ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goToNextTab}
+                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl transition cursor-pointer border-0 flex items-center gap-1 active:scale-95 shadow-xs"
+                  >
+                    <span>পরবর্তী</span>
+                    <ChevronRight size={15} />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSaveNow}
+                  disabled={editLoading}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-black text-xs rounded-xl transition cursor-pointer border-0 flex items-center gap-1.5 active:scale-95 shadow-xs"
+                >
+                  {editLoading ? <Loader2 size={14} className="animate-spin text-white" /> : <Check size={15} />}
+                  <span>সম্পন্ন ও সেভ</span>
+                </button>
+              )}
+            </div>
           </div>
         </motion.div>
       </div>

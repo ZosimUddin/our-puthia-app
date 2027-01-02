@@ -52,4 +52,31 @@ export function cleanUndefined<T = any>(obj: T): T {
   return obj;
 }
 
+const PRIVILEGED_USER_FIELDS = new Set([
+  'role',
+  'isBlocked',
+  'isBanned',
+  'isAdmin',
+  'isSuperAdmin',
+  'isStaff',
+  'isVerified',
+  'verified',
+  'status',
+  'permissions',
+  'fcmTokens',
+  'lastFcmToken',
+  'fcmTokenUpdatedAt',
+  'emailVerifyStatus',
+]);
+
+export function stripPrivilegedUserFields<T extends Record<string, any>>(data: T): Partial<T> {
+  const safe: Record<string, any> = {};
+  for (const key of Object.keys(data || {})) {
+    if (!PRIVILEGED_USER_FIELDS.has(key)) {
+      safe[key] = data[key];
+    }
+  }
+  return safe as Partial<T>;
+}
+
 export default cleanUndefined;

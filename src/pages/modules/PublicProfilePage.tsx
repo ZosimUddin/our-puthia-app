@@ -1,4 +1,5 @@
 import { isRealUserAvatar, extractRawAvatar } from "../../utils/avatarUtils";
+import { cleanUndefined, stripPrivilegedUserFields } from "../../utils/firestoreUtils";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { FacebookVerifiedBadge } from "../../components/common/FacebookVerifiedBadge";
@@ -358,12 +359,12 @@ const PublicProfilePage: React.FC = () => {
       birthDate: profile.birthDate || profile.birthday || profile.dob || "",
       birthday: profile.birthday || profile.birthDate || profile.dob || "",
       dob: profile.dob || profile.birthDate || profile.birthday || "",
-      gender: profile.gender || "পুরুষ",
-      bloodGroup: profile.bloodGroup || "O+",
+      gender: profile.gender || "",
+      bloodGroup: profile.bloodGroup || "",
       location: fallbackLocation,
       address: profile.address || fallbackLocation,
-      union: profile.union || "বানেশ্বর",
-      hometown: profile.hometown || profile.district || "পুঠিয়া, রাজশাহী",
+      union: profile.union || "",
+      hometown: profile.hometown || profile.district || "",
       relationshipStatus: profile.relationshipStatus || "",
       workCompany: profile.workCompany || profile.workExperience || profile.occupation || "",
       workExperience: profile.workExperience || profile.workCompany || profile.occupation || "",
@@ -390,54 +391,56 @@ const PublicProfilePage: React.FC = () => {
     setIsEditProfileModalOpen(true);
   };
 
-  const handleEditProfileSubmit = async (e: React.FormEvent) => {
+  const handleEditProfileSubmit = async (e: React.FormEvent, overrideData?: any) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!user) return;
     setEditLoading(true);
     setEditError("");
     try {
+      const fData: any = overrideData || editFormData || {};
       const userRef = doc(db, "users", user.uid);
-      const cleanedData: any = {
-        ...editFormData,
-        name: editFormData.name?.trim() || targetUserProfile?.name || "",
-        phone: editFormData.phone?.trim() || targetUserProfile?.phone || "",
-        bio: editFormData.bio?.trim() || "",
-        username: editFormData.username ? editFormData.username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '') : "",
-        birthday: editFormData.birthday || editFormData.birthDate || editFormData.dob || "",
-        birthDate: editFormData.birthDate || editFormData.birthday || editFormData.dob || "",
-        dob: editFormData.dob || editFormData.birthDate || editFormData.birthday || "",
-        gender: editFormData.gender || "",
-        bloodGroup: editFormData.bloodGroup || "",
-        location: editFormData.location || editFormData.address || "",
-        address: editFormData.address || editFormData.location || "",
-        union: editFormData.union || "",
-        hometown: editFormData.hometown || "",
-        relationshipStatus: editFormData.relationshipStatus || "",
-        workCompany: editFormData.workCompany || editFormData.workExperience || "",
-        workExperience: editFormData.workExperience || editFormData.workCompany || "",
-        workRole: editFormData.workRole || "",
-        workList: Array.isArray(editFormData.workList) ? editFormData.workList : (targetUserProfile?.workList || []),
-        educationList: Array.isArray(editFormData.educationList) ? editFormData.educationList : (targetUserProfile?.educationList || []),
-        skills: Array.isArray(editFormData.skills) ? editFormData.skills : (targetUserProfile?.skills || []),
-        servicesOffered: Array.isArray(editFormData.servicesOffered) && editFormData.servicesOffered.length > 0 
-          ? editFormData.servicesOffered 
-          : (Array.isArray(editFormData.services) ? editFormData.services : (targetUserProfile?.servicesOffered || targetUserProfile?.services || [])),
-        services: Array.isArray(editFormData.servicesOffered) && editFormData.servicesOffered.length > 0 
-          ? editFormData.servicesOffered 
-          : (Array.isArray(editFormData.services) ? editFormData.services : (targetUserProfile?.servicesOffered || targetUserProfile?.services || [])),
-        highSchool: editFormData.highSchool || "",
-        collegeUniversity: editFormData.collegeUniversity || editFormData.education || "",
-        education: editFormData.education || editFormData.collegeUniversity || "",
-        facebook: editFormData.facebook || "",
-        twitter: editFormData.twitter || "",
-        youtube: editFormData.youtube || "",
-        instagram: editFormData.instagram || editFormData.instagramUsername || "",
-        website: editFormData.website || "",
-        privacySettings: editFormData.privacySettings || targetUserProfile?.privacySettings || {},
-        photoURL: editFormData.photoURL || targetUserProfile?.photoURL || "",
-        coverURL: editFormData.coverURL !== undefined ? editFormData.coverURL : (targetUserProfile?.coverURL || ""),
+      const rawData: any = {
+        ...fData,
+        name: fData.name?.trim() || targetUserProfile?.name || "",
+        phone: fData.phone?.trim() || "",
+        bio: fData.bio?.trim() || "",
+        username: fData.username ? fData.username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '') : "",
+        birthday: fData.birthday || fData.birthDate || fData.dob || "",
+        birthDate: fData.birthDate || fData.birthday || fData.dob || "",
+        dob: fData.dob || fData.birthDate || fData.birthday || "",
+        gender: fData.gender || "",
+        bloodGroup: fData.bloodGroup || "",
+        location: fData.location || fData.address || "",
+        address: fData.address || fData.location || "",
+        union: fData.union || "",
+        hometown: fData.hometown || "",
+        relationshipStatus: fData.relationshipStatus || "",
+        workCompany: fData.workCompany || fData.workExperience || "",
+        workExperience: fData.workExperience || fData.workCompany || "",
+        workRole: fData.workRole || "",
+        workList: Array.isArray(fData.workList) ? fData.workList : (targetUserProfile?.workList || []),
+        educationList: Array.isArray(fData.educationList) ? fData.educationList : (targetUserProfile?.educationList || []),
+        skills: Array.isArray(fData.skills) ? fData.skills : (targetUserProfile?.skills || []),
+        servicesOffered: Array.isArray(fData.servicesOffered) && fData.servicesOffered.length > 0 
+          ? fData.servicesOffered 
+          : (Array.isArray(fData.services) ? fData.services : (targetUserProfile?.servicesOffered || targetUserProfile?.services || [])),
+        services: Array.isArray(fData.servicesOffered) && fData.servicesOffered.length > 0 
+          ? fData.servicesOffered 
+          : (Array.isArray(fData.services) ? fData.services : (targetUserProfile?.servicesOffered || targetUserProfile?.services || [])),
+        highSchool: fData.highSchool || "",
+        collegeUniversity: fData.collegeUniversity || fData.education || "",
+        education: fData.education || fData.collegeUniversity || "",
+        facebook: fData.facebook || "",
+        twitter: fData.twitter || "",
+        youtube: fData.youtube || "",
+        instagram: fData.instagram || fData.instagramUsername || "",
+        website: fData.website || "",
+        privacySettings: fData.privacySettings || targetUserProfile?.privacySettings || {},
+        photoURL: fData.photoURL || targetUserProfile?.photoURL || "",
+        coverURL: fData.coverURL !== undefined ? fData.coverURL : (targetUserProfile?.coverURL || ""),
         updatedAt: Date.now()
       };
+      const cleanedData = cleanUndefined(stripPrivilegedUserFields(rawData));
 
       await setDoc(userRef, cleanedData, { merge: true });
       setTargetUserProfile((prev: any) => ({ ...(prev || {}), ...cleanedData }));

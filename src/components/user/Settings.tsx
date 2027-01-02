@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { cleanUndefined, stripPrivilegedUserFields } from "../../utils/firestoreUtils";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   ArrowLeft,
@@ -155,54 +156,56 @@ export default function Settings() {
     setIsEditProfileModalOpen(true);
   };
 
-  const handleEditProfileSubmit = async (e: React.FormEvent) => {
+  const handleEditProfileSubmit = async (e: React.FormEvent, overrideData?: any) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!user) return;
     setEditLoading(true);
     setEditError("");
     try {
+      const fData: any = overrideData || editFormData || {};
       const userRef = doc(db, "users", user.uid);
-      const cleanedData: any = {
-        ...editFormData,
-        name: editFormData.name?.trim() || userProfile?.name || "",
-        phone: editFormData.phone?.trim() || userProfile?.phone || "",
-        bio: editFormData.bio?.trim() || "",
-        username: editFormData.username ? editFormData.username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '') : "",
-        birthday: editFormData.birthday || editFormData.birthDate || editFormData.dob || "",
-        birthDate: editFormData.birthDate || editFormData.birthday || editFormData.dob || "",
-        dob: editFormData.dob || editFormData.birthDate || editFormData.birthday || "",
-        gender: editFormData.gender || "",
-        bloodGroup: editFormData.bloodGroup || "",
-        location: editFormData.location || editFormData.address || "",
-        address: editFormData.address || editFormData.location || "",
-        union: editFormData.union || "",
-        hometown: editFormData.hometown || "",
-        relationshipStatus: editFormData.relationshipStatus || "",
-        workCompany: editFormData.workCompany || editFormData.workExperience || "",
-        workExperience: editFormData.workExperience || editFormData.workCompany || "",
-        workRole: editFormData.workRole || "",
-        workList: Array.isArray(editFormData.workList) ? editFormData.workList : (userProfile?.workList || []),
-        educationList: Array.isArray(editFormData.educationList) ? editFormData.educationList : (userProfile?.educationList || []),
-        skills: Array.isArray(editFormData.skills) ? editFormData.skills : (userProfile?.skills || []),
-        servicesOffered: Array.isArray(editFormData.servicesOffered) && editFormData.servicesOffered.length > 0
-          ? editFormData.servicesOffered
-          : (Array.isArray(editFormData.services) ? editFormData.services : ((userProfile as any)?.servicesOffered || userProfile?.services || [])),
-        services: Array.isArray(editFormData.servicesOffered) && editFormData.servicesOffered.length > 0
-          ? editFormData.servicesOffered
-          : (Array.isArray(editFormData.services) ? editFormData.services : ((userProfile as any)?.servicesOffered || userProfile?.services || [])),
-        highSchool: editFormData.highSchool || "",
-        collegeUniversity: editFormData.collegeUniversity || editFormData.education || "",
-        education: editFormData.education || editFormData.collegeUniversity || "",
-        facebook: editFormData.facebook || "",
-        twitter: editFormData.twitter || "",
-        youtube: editFormData.youtube || "",
-        instagram: editFormData.instagram || editFormData.instagramUsername || "",
-        website: editFormData.website || "",
-        privacySettings: editFormData.privacySettings || userProfile?.privacySettings || {},
-        photoURL: editFormData.photoURL || userProfile?.photoURL || "",
-        coverURL: editFormData.coverURL !== undefined ? editFormData.coverURL : (userProfile?.coverURL || ""),
+      const rawData: any = {
+        ...fData,
+        name: fData.name?.trim() || userProfile?.name || "",
+        phone: fData.phone?.trim() || "",
+        bio: fData.bio?.trim() || "",
+        username: fData.username ? fData.username.trim().toLowerCase().replace(/[^a-z0-9_.]/g, '') : "",
+        birthday: fData.birthday || fData.birthDate || fData.dob || "",
+        birthDate: fData.birthDate || fData.birthday || fData.dob || "",
+        dob: fData.dob || fData.birthDate || fData.birthday || "",
+        gender: fData.gender || "",
+        bloodGroup: fData.bloodGroup || "",
+        location: fData.location || fData.address || "",
+        address: fData.address || fData.location || "",
+        union: fData.union || "",
+        hometown: fData.hometown || "",
+        relationshipStatus: fData.relationshipStatus || "",
+        workCompany: fData.workCompany || fData.workExperience || "",
+        workExperience: fData.workExperience || fData.workCompany || "",
+        workRole: fData.workRole || "",
+        workList: Array.isArray(fData.workList) ? fData.workList : (userProfile?.workList || []),
+        educationList: Array.isArray(fData.educationList) ? fData.educationList : (userProfile?.educationList || []),
+        skills: Array.isArray(fData.skills) ? fData.skills : (userProfile?.skills || []),
+        servicesOffered: Array.isArray(fData.servicesOffered) && fData.servicesOffered.length > 0
+          ? fData.servicesOffered
+          : (Array.isArray(fData.services) ? fData.services : ((userProfile as any)?.servicesOffered || userProfile?.services || [])),
+        services: Array.isArray(fData.servicesOffered) && fData.servicesOffered.length > 0
+          ? fData.servicesOffered
+          : (Array.isArray(fData.services) ? fData.services : ((userProfile as any)?.servicesOffered || userProfile?.services || [])),
+        highSchool: fData.highSchool || "",
+        collegeUniversity: fData.collegeUniversity || fData.education || "",
+        education: fData.education || fData.collegeUniversity || "",
+        facebook: fData.facebook || "",
+        twitter: fData.twitter || "",
+        youtube: fData.youtube || "",
+        instagram: fData.instagram || fData.instagramUsername || "",
+        website: fData.website || "",
+        privacySettings: fData.privacySettings || userProfile?.privacySettings || {},
+        photoURL: fData.photoURL || userProfile?.photoURL || "",
+        coverURL: fData.coverURL !== undefined ? fData.coverURL : (userProfile?.coverURL || ""),
         updatedAt: Date.now()
       };
+      const cleanedData = cleanUndefined(stripPrivilegedUserFields(rawData));
 
       await setDoc(userRef, cleanedData, { merge: true });
       if (updateUserProfile) {

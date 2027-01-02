@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { cleanUndefined, stripPrivilegedUserFields } from "../../utils/firestoreUtils";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   User, 
@@ -463,15 +464,13 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
   const completedItemsCount = checklistItems.filter(item => item.done).length;
   const completionPercentage = Math.round((completedItemsCount / checklistItems.length) * 100);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent, overrideData?: any) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (!user) return;
-    if (!formData.name?.trim()) {
-      setEditError("দয়া করে আপনার পুরো নাম লিখুন।");
-      return;
-    }
-    if (!formData.phone?.trim() || formData.phone.trim().length < 11) {
-      setEditError("দয়া করে সঠিক ১১ ডিজিটের মোবাইল নাম্বার প্রদান করুন।");
+    const fData: any = overrideData || formData || {};
+    const trimmedPhone = fData.phone?.trim() || "";
+    if (trimmedPhone && trimmedPhone.length < 11) {
+      setEditError("সঠিক ১১ ডিজিটের মোবাইল নাম্বার দিন অথবা ঘরটি ফাঁকা রাখুন।");
       return;
     }
 
@@ -479,49 +478,50 @@ const Profile: React.FC<ProfileProps> = ({ openEditInitially = false }) => {
     setEditError("");
 
     try {
-      const fData: any = formData;
-      const updates: any = {
+      const rawUpdates: any = {
         ...fData,
-        name: fData.name?.trim() || "",
+        name: fData.name?.trim() || userProfile?.name || user?.displayName || "",
         nickname: fData.nickname?.trim() || "",
         email: fData.email?.trim() || "",
-        phone: fData.phone?.trim() || "",
-        dob: fData.dob || fData.birthDate || fData.birthday,
-        birthDate: fData.birthDate || fData.dob || fData.birthday,
-        birthday: fData.birthday || fData.birthDate || fData.dob,
-        gender: fData.gender,
-        bloodGroup: fData.bloodGroup,
-        isBloodDonor: fData.isBloodDonor,
-        photoURL: fData.photoURL,
-        coverURL: fData.coverURL,
-        division: fData.division,
-        district: fData.district,
-        upazila: fData.upazila,
-        union: fData.union,
-        address: fData.address,
-        location: fData.location || fData.address,
-        hometown: fData.hometown,
-        relationshipStatus: fData.relationshipStatus,
-        highSchool: fData.highSchool,
-        collegeUniversity: fData.collegeUniversity,
-        workCompany: fData.workCompany,
-        workPosition: fData.workPosition,
-        workExperience: fData.workCompany ? `${fData.workPosition ? fData.workPosition + ' at ' : ''}${fData.workCompany}` : (fData.workExperience || fData.occupation),
-        occupation: fData.workCompany || fData.occupation,
-        education: fData.collegeUniversity || fData.highSchool || fData.education,
+        phone: trimmedPhone,
+        dob: fData.dob || fData.birthDate || fData.birthday || "",
+        birthDate: fData.birthDate || fData.dob || fData.birthday || "",
+        birthday: fData.birthday || fData.birthDate || fData.dob || "",
+        gender: fData.gender || "",
+        bloodGroup: fData.bloodGroup || "",
+        isBloodDonor: !!fData.isBloodDonor,
+        photoURL: fData.photoURL || "",
+        coverURL: fData.coverURL !== undefined ? fData.coverURL : "",
+        division: fData.division || "",
+        district: fData.district || "",
+        upazila: fData.upazila || "",
+        union: fData.union || "",
+        address: fData.address || "",
+        location: fData.location || fData.address || "",
+        hometown: fData.hometown || "",
+        relationshipStatus: fData.relationshipStatus || "",
+        highSchool: fData.highSchool || "",
+        collegeUniversity: fData.collegeUniversity || "",
+        workCompany: fData.workCompany || "",
+        workPosition: fData.workPosition || "",
+        workExperience: fData.workCompany ? `${fData.workPosition ? fData.workPosition + ' at ' : ''}${fData.workCompany}` : (fData.workExperience || fData.occupation || ""),
+        occupation: fData.workCompany || fData.occupation || "",
+        education: fData.collegeUniversity || fData.highSchool || fData.education || "",
         workList: Array.isArray(fData.workList) ? fData.workList : ((userProfile as any)?.workList || []),
         educationList: Array.isArray(fData.educationList) ? fData.educationList : ((userProfile as any)?.educationList || []),
         skills: Array.isArray(fData.skills) ? fData.skills : ((userProfile as any)?.skills || []),
-        services: Array.isArray(fData.services) ? fData.services : ((userProfile as any)?.services || []),
-        bio: fData.bio,
-        facebook: fData.facebook,
-        twitter: fData.twitter,
-        youtube: fData.youtube,
-        instagram: fData.instagram || fData.instagramUsername,
-        website: fData.website,
+        servicesOffered: Array.isArray(fData.servicesOffered) ? fData.servicesOffered : ((userProfile as any)?.servicesOffered || []),
+        services: Array.isArray(fData.servicesOffered) && fData.servicesOffered.length > 0 ? fData.servicesOffered : (Array.isArray(fData.services) ? fData.services : ((userProfile as any)?.services || [])),
+        bio: fData.bio || "",
+        facebook: fData.facebook || "",
+        twitter: fData.twitter || "",
+        youtube: fData.youtube || "",
+        instagram: fData.instagram || fData.instagramUsername || "",
+        website: fData.website || "",
         privacySettings: fData.privacySettings || userProfile?.privacySettings || {},
         updatedAt: Date.now()
       };
+      const updates = cleanUndefined(stripPrivilegedUserFields(rawUpdates));
 
       await updateUserProfile(updates);
       try {
