@@ -22,7 +22,7 @@ export const ReferralInviteCard: React.FC<ReferralInviteCardProps> = ({ compact 
     referralService.getOrCreateReferralCode(userId, userName).then(setRefData);
   }, [userId]);
 
-  const shareUrl = `${window.location.origin}/register?ref=${refData?.code || 'ADDA2026'}`;
+  const shareUrl = refData?.code ? `${window.location.origin}/register?ref=${refData.code}` : `${window.location.origin}/register`;
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -81,7 +81,7 @@ export const ReferralInviteCard: React.FC<ReferralInviteCardProps> = ({ compact 
       <div className="relative z-10 flex items-center gap-2 bg-slate-950/60 backdrop-blur-md p-2 rounded-2xl border border-white/10">
         <div className="flex-1 px-2">
           <span className="text-[10px] text-slate-400 font-mono block">রেফারেল কোড:</span>
-          <span className="text-sm font-black text-amber-300 font-mono tracking-wider">{refData?.code || 'ADDA2026'}</span>
+          <span className="text-sm font-black text-amber-300 font-mono tracking-wider">{refData?.code || '...'}</span>
         </div>
 
         <button

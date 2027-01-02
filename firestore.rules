@@ -737,8 +737,16 @@ service cloud.firestore {
     }
 
     match /recharge_requests/{id} {
-      allow read: if isSignedIn() && (resource == null || resource.data.uid == request.auth.uid || isStaff());
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if isSignedIn() && (
+        resource == null ||
+        existing().get('userId', '') == request.auth.uid ||
+        existing().get('uid', '') == request.auth.uid ||
+        isStaff()
+      );
+      allow create: if isSignedIn() && (
+        incoming().get('userId', '') == request.auth.uid ||
+        incoming().get('uid', '') == request.auth.uid
+      ) && incoming().get('status', 'processing') in ['pending', 'processing'];
       allow update, delete: if isStaff();
     }
 
@@ -1808,6 +1816,85 @@ service cloud.firestore {
       );
       allow update: if isStaff() || canOwnerModifyListing();
       allow delete: if isStaff() || isDocOwner();
+    }
+
+    // ==========================================
+    // REFERRAL & REWARD TASK COLLECTIONS
+    // ==========================================
+    match /referral_codes/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          request.auth.uid == userId &&
+          incoming().get('userId', '') == request.auth.uid &&
+          incoming().get('totalInvited', 0) == 0 &&
+          incoming().get('totalVerified', 0) == 0 &&
+          incoming().get('totalRewarded', 0) == 0 &&
+          incoming().get('totalEarnedTk', 0) == 0
+        )
+      );
+      allow update: if isStaff() || (
+        isSignedIn() &&
+        request.auth.uid != userId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['totalInvited']) &&
+        incoming().get('totalInvited', 0) == existing().get('totalInvited', 0) + 1
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    match /referrals/{referralId} {
+      allow read: if isSignedIn() && (
+        isStaff() ||
+        resource == null ||
+        existing().get('referrerId', '') == request.auth.uid ||
+        existing().get('refereeId', '') == request.auth.uid
+      );
+      allow create: if isSignedIn() && (
+        isStaff() || (
+          incoming().get('refereeId', '') == request.auth.uid &&
+          incoming().get('referrerId', '') != request.auth.uid &&
+          incoming().get('status', 'pending') in ['pending', 'suspicious']
+        )
+      );
+      allow update, delete: if isStaff();
+    }
+
+    match /referral_campaigns/{campaignId} {
+      allow read: if true;
+      allow create, update, delete: if isStaff();
+    }
+
+    match /referral_settings/{docId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    match /referral_ledger/{entryId} {
+      allow read: if isSignedIn() && (
+        isStaff() ||
+        resource == null ||
+        existing().get('userId', '') == request.auth.uid
+      );
+      allow create, update, delete: if isStaff();
+    }
+
+    match /reward_task_submissions/{submissionId} {
+      allow read: if isSignedIn() && (
+        isStaff() ||
+        resource == null ||
+        existing().get('userId', '') == request.auth.uid
+      );
+      allow create: if isSignedIn() &&
+        incoming().get('userId', '') == request.auth.uid &&
+        incoming().get('status', 'pending') == 'pending';
+      allow update: if isStaff() || (
+        isSignedIn() &&
+        existing().get('userId', '') == request.auth.uid &&
+        existing().get('status', '') in ['pending', 'rejected'] &&
+        incoming().get('userId', '') == request.auth.uid &&
+        incoming().get('status', 'pending') == 'pending'
+      );
+      allow delete: if isStaff();
     }
 
     // ==========================================

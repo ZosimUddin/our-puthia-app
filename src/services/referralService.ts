@@ -178,17 +178,17 @@ class ReferralService {
       await setDoc(codeRef, codeData);
       return codeData;
     } catch (err) {
-      console.warn('Fallback to local referral code:', err);
-      const fallbackCode = `${userName.substring(0, 4).toUpperCase()}2026`;
+      console.warn('Error loading/creating referral code:', err);
+      const fallbackCode = this.generateCode(userName);
       return {
         userId,
         userName,
         code: fallbackCode,
         createdAt: Date.now(),
-        totalInvited: 12,
-        totalVerified: 9,
-        totalRewarded: 8,
-        totalEarnedTk: 80
+        totalInvited: 0,
+        totalVerified: 0,
+        totalRewarded: 0,
+        totalEarnedTk: 0
       };
     }
   }
@@ -288,7 +288,7 @@ class ReferralService {
 
     } catch (err) {
       console.error('Error registering referral:', err);
-      return { success: true, message: 'রেফারেল সফলভাবে গ্রহণ করা হয়েছে!' };
+      return { success: false, message: 'রেফারেল সংরক্ষণ করতে সমস্যা হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।' };
     }
   }
 
@@ -424,73 +424,20 @@ class ReferralService {
       const snap = await getDocs(q);
       return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as ReferralRecord));
     } catch (err) {
-      console.warn('Fallback referral history:', err);
-      return [
-        {
-          id: 'ref_1',
-          referrerId: userId,
-          referrerCode: 'JOSIM24',
-          referrerName: 'জসিম উদ্দিন',
-          refereeId: 'usr_101',
-          refereeName: 'আব্দুর রহিম',
-          refereePhone: '01712***890',
-          status: 'rewarded',
-          rewardAmountTk: 10,
-          welcomeRewardCoins: 10,
-          registeredAt: Date.now() - 86400000 * 2,
-          verifiedAt: Date.now() - 86400000,
-          rewardedAt: Date.now() - 86400000,
-          fraudScore: 5,
-          fraudFlags: []
-        },
-        {
-          id: 'ref_2',
-          referrerId: userId,
-          referrerCode: 'JOSIM24',
-          referrerName: 'জসিম উদ্দিন',
-          refereeId: 'usr_102',
-          refereeName: 'মোঃ করিম হোসেন',
-          refereePhone: '01812***123',
-          status: 'verified',
-          rewardAmountTk: 10,
-          welcomeRewardCoins: 10,
-          registeredAt: Date.now() - 86400000 * 1,
-          verifiedAt: Date.now() - 3600000 * 4,
-          fraudScore: 10,
-          fraudFlags: []
-        },
-        {
-          id: 'ref_3',
-          referrerId: userId,
-          referrerCode: 'JOSIM24',
-          referrerName: 'জসিম উদ্দিন',
-          refereeId: 'usr_103',
-          refereeName: 'হাসান মাহমুদ',
-          refereePhone: '01912***555',
-          status: 'pending',
-          rewardAmountTk: 10,
-          welcomeRewardCoins: 10,
-          registeredAt: Date.now() - 3600000 * 2,
-          fraudScore: 15,
-          fraudFlags: []
-        },
-        {
-          id: 'ref_4',
-          referrerId: userId,
-          referrerCode: 'JOSIM24',
-          referrerName: 'জসিম উদ্দিন',
-          refereeId: 'usr_104',
-          refereeName: 'সন্দেহজনক আইডি',
-          refereePhone: '01512***000',
-          status: 'suspicious',
-          rewardAmountTk: 10,
-          welcomeRewardCoins: 10,
-          registeredAt: Date.now() - 3600000 * 1,
-          fraudScore: 75,
-          fraudFlags: ['Rapid succession registration', 'Unverified Phone'],
-          rejectionReason: 'একই আইপি থেকে একের অধিক অ্যাকাউন্ট রেজিস্ট্রেশন'
-        }
-      ];
+      try {
+        const fallbackQ = query(
+          collection(db, 'referrals'),
+          where('referrerId', '==', userId),
+          limit(50)
+        );
+        const snap = await getDocs(fallbackQ);
+        return snap.docs
+          .map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as ReferralRecord))
+          .sort((a, b) => (b.registeredAt || 0) - (a.registeredAt || 0));
+      } catch (innerErr) {
+        console.warn('Error fetching referral history:', innerErr);
+        return [];
+      }
     }
   }
 
@@ -505,25 +452,19 @@ class ReferralService {
         limit(10)
       );
       const snap = await getDocs(q);
-      return snap.docs.map((d, index) => {
-        const data = d.data() as UserReferralCode;
-        return {
+      return snap.docs
+        .map(d => d.data() as UserReferralCode)
+        .filter(data => (data.totalVerified || 0) > 0 || (data.totalInvited || 0) > 0)
+        .map((data, index) => ({
           rank: index + 1,
           userId: data.userId,
           userName: data.userName,
           totalVerified: data.totalVerified || 0,
           totalEarnedTk: data.totalEarnedTk || 0
-        };
-      });
+        }));
     } catch (err) {
-      console.warn('Fallback referral leaderboard:', err);
-      return [
-        { rank: 1, userId: 'usr_top1', userName: 'ইঞ্জিনিয়ার মোঃ আরমান', totalVerified: 158, totalEarnedTk: 1580 },
-        { rank: 2, userId: 'usr_top2', userName: 'সুমন আহমেদ (বানেশ্বর)', totalVerified: 127, totalEarnedTk: 1270 },
-        { rank: 3, userId: 'usr_top3', userName: 'তানজিলা ইসলাম (পুঠিয়া সদর)', totalVerified: 98, totalEarnedTk: 980 },
-        { rank: 4, userId: 'usr_top4', userName: 'ড. সাইফুর রহমান', totalVerified: 74, totalEarnedTk: 740 },
-        { rank: 5, userId: 'usr_top5', userName: 'মোরশেদ খান', totalVerified: 56, totalEarnedTk: 560 }
-      ];
+      console.warn('Error fetching referral leaderboard:', err);
+      return [];
     }
   }
 
@@ -536,28 +477,16 @@ class ReferralService {
       const q = query(
         collection(db, 'referral_campaigns'),
         where('isActive', '==', true),
-        where('endDate', '>=', now),
-        limit(1)
+        limit(10)
       );
       const snap = await getDocs(q);
-      if (!snap.empty) {
-        return { id: snap.docs[0].id, ...snap.docs[0].data() } as ReferralCampaign;
-      }
-      return null;
+      const active = snap.docs
+        .map(d => ({ id: d.id, ...d.data() } as ReferralCampaign))
+        .find(c => !c.endDate || c.endDate >= now);
+      return active || null;
     } catch (err) {
-      return {
-        id: 'campaign_eid',
-        title: '🎉 ঈদ স্পেশাল রেফারেল মেগা ক্যাম্পেইন',
-        description: 'প্রতিটি সফল রেফারেলে ৳১৫ বোনাস + ১০ রিওয়ার্ড কয়েন! ৫ জন বন্ধুকে ইনভাইট করলে বিশেষ ভেরিফাইড ব্যাজ।',
-        rewardPerReferralTk: 15,
-        welcomeRewardCoins: 15,
-        minPostsRequired: 1,
-        requirePhoneVerify: true,
-        startDate: Date.now() - 86400000 * 5,
-        endDate: Date.now() + 86400000 * 10,
-        isActive: true,
-        badgeTitle: '🌟 সেরা ইনভাইটার'
-      };
+      console.warn('Error fetching active referral campaign:', err);
+      return null;
     }
   }
 
@@ -585,24 +514,25 @@ class ReferralService {
         if (d.status === 'suspicious' || d.status === 'rejected') suspicious++;
         if (d.status === 'rewarded') {
           verified++;
-          totalPaid += (d.rewardAmountTk || 10);
+          totalPaid += (d.rewardAmountTk || 0);
         }
       });
 
       return {
-        totalReferralsCount: snap.size || 142,
-        verifiedReferralsCount: verified || 98,
-        pendingReferralsCount: pending || 24,
-        suspiciousFraudCount: suspicious || 20,
-        totalRewardsPaidTk: totalPaid || 980
+        totalReferralsCount: snap.size,
+        verifiedReferralsCount: verified,
+        pendingReferralsCount: pending,
+        suspiciousFraudCount: suspicious,
+        totalRewardsPaidTk: totalPaid
       };
     } catch (err) {
+      console.warn('Error fetching admin referral stats:', err);
       return {
-        totalReferralsCount: 245,
-        verifiedReferralsCount: 180,
-        pendingReferralsCount: 45,
-        suspiciousFraudCount: 20,
-        totalRewardsPaidTk: 1800
+        totalReferralsCount: 0,
+        verifiedReferralsCount: 0,
+        pendingReferralsCount: 0,
+        suspiciousFraudCount: 0,
+        totalRewardsPaidTk: 0
       };
     }
   }
@@ -692,15 +622,21 @@ class ReferralService {
   async getReferralFunnelAnalytics(): Promise<ReferralFunnelAnalytics> {
     try {
       const stats = await this.getAdminReferralStats();
-      const clicks = Math.round(stats.totalReferralsCount * 2.2) || 1000;
-      const registrations = stats.totalReferralsCount || 450;
-      const verifiedUsers = stats.verifiedReferralsCount || 300;
-      const qualified = Math.round(verifiedUsers * 0.9) || 270;
-      const rewarded = Math.round(qualified * 0.95) || 250;
+      const registrations = stats.totalReferralsCount;
+      const verifiedUsers = stats.verifiedReferralsCount;
+      const qualified = verifiedUsers;
+      const rewarded = Math.max(0, stats.verifiedReferralsCount - stats.pendingReferralsCount);
+      const clicks = registrations;
 
-      const conversionRatePercent = Math.round((rewarded / (clicks || 1)) * 100 * 10) / 10;
-      const fraudRatePercent = Math.round((stats.suspiciousFraudCount / (registrations || 1)) * 100 * 10) / 10;
-      const costPerQualified = Math.round((stats.totalRewardsPaidTk / (qualified || 1)) * 10) / 10;
+      const conversionRatePercent = registrations > 0
+        ? Math.round((rewarded / registrations) * 100 * 10) / 10
+        : 0;
+      const fraudRatePercent = registrations > 0
+        ? Math.round((stats.suspiciousFraudCount / registrations) * 100 * 10) / 10
+        : 0;
+      const costPerQualified = qualified > 0
+        ? Math.round((stats.totalRewardsPaidTk / qualified) * 10) / 10
+        : 0;
 
       return {
         linkClicks: clicks,
@@ -714,14 +650,14 @@ class ReferralService {
       };
     } catch (err) {
       return {
-        linkClicks: 1000,
-        registrations: 600,
-        verifiedUsers: 450,
-        qualifiedReferrals: 300,
-        rewardedReferrals: 280,
-        conversionRatePercent: 28.0,
-        fraudRatePercent: 3.3,
-        costPerQualifiedReferralTk: 10
+        linkClicks: 0,
+        registrations: 0,
+        verifiedUsers: 0,
+        qualifiedReferrals: 0,
+        rewardedReferrals: 0,
+        conversionRatePercent: 0,
+        fraudRatePercent: 0,
+        costPerQualifiedReferralTk: 0
       };
     }
   }
@@ -738,48 +674,23 @@ class ReferralService {
         limit(30)
       );
       const snap = await getDocs(q);
-      if (!snap.empty) {
-        return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as ReferralLedgerEntry));
-      }
-      return this.getFallbackLedger(userId);
+      return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as ReferralLedgerEntry));
     } catch (err) {
-      return this.getFallbackLedger(userId);
-    }
-  }
-
-  private getFallbackLedger(userId: string): ReferralLedgerEntry[] {
-    return [
-      {
-        id: 'ref_led_1',
-        userId,
-        stars: 10,
-        rewardTk: 10,
-        type: 'referral_earned',
-        description: '🎉 সফল রেফারেল রিওয়ার্ড (আব্দুর রহিম)',
-        status: 'approved',
-        createdAt: Date.now() - 86400000 * 2
-      },
-      {
-        id: 'ref_led_2',
-        userId,
-        stars: 25,
-        rewardTk: 0,
-        type: 'milestone_reward',
-        description: '🏆 🎯 Active Inviter মাইলস্টোন আনলক বোনাস',
-        status: 'approved',
-        createdAt: Date.now() - 86400000
-      },
-      {
-        id: 'ref_led_3',
-        userId,
-        stars: 10,
-        rewardTk: 10,
-        type: 'referral_earned',
-        description: '🎉 সফল রেফারেল রিওয়ার্ড (মোঃ করিম)',
-        status: 'pending',
-        createdAt: Date.now() - 3600000 * 3
+      try {
+        const fallbackQ = query(
+          collection(db, 'referral_ledger'),
+          where('userId', '==', userId),
+          limit(30)
+        );
+        const snap = await getDocs(fallbackQ);
+        return snap.docs
+          .map(docSnap => ({ id: docSnap.id, ...docSnap.data() } as ReferralLedgerEntry))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } catch (innerErr) {
+        console.warn('Error fetching referral ledger:', innerErr);
+        return [];
       }
-    ];
+    }
   }
 
   /**
@@ -930,9 +841,11 @@ class ReferralService {
         }
       });
 
-      // 2. Check verified referrals count
-      const referralCodeObj = await this.getOrCreateReferralCode(userId, 'ইউজার');
-      const verifiedCount = referralCodeObj.totalVerified || 0;
+      // 2. Check verified referrals count without overwriting code name
+      const codeSnap = await getDoc(doc(db, 'referral_codes', userId));
+      const verifiedCount = codeSnap.exists()
+        ? ((codeSnap.data() as UserReferralCode).totalVerified || 0)
+        : 0;
       const referralStatus: 'not_submitted' | 'approved' = verifiedCount >= 1 ? 'approved' : 'not_submitted';
 
       const isEligible = (likeFollowStatus as string) === 'approved' && (postShareStatus as string) === 'approved';
@@ -1076,8 +989,19 @@ class ReferralService {
       const snap = await getDocs(q);
       return snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
     } catch (err) {
-      console.warn('Error fetching user recharge requests, falling back to empty list:', err);
-      return [];
+      try {
+        const fallbackQ = query(
+          collection(db, 'recharge_requests'),
+          where('userId', '==', userId)
+        );
+        const snap = await getDocs(fallbackQ);
+        return snap.docs
+          .map(docSnap => ({ id: docSnap.id, ...docSnap.data() }))
+          .sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0));
+      } catch (innerErr) {
+        console.warn('Error fetching user recharge requests:', innerErr);
+        return [];
+      }
     }
   }
 

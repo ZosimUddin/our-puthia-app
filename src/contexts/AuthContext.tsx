@@ -583,6 +583,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try { localStorage.setItem('auth_registered_union', locUnion); } catch {}
       setUserProfile(initialProfile);
 
+      // Register real referral if user arrived via ?ref=CODE link
+      try {
+        const capturedRefCode = localStorage.getItem('adda_ref_code')?.trim();
+        if (capturedRefCode) {
+          import('../services/referralService')
+            .then(({ referralService }) =>
+              referralService.registerReferral(
+                result.user.uid,
+                name.trim(),
+                capturedRefCode,
+                phone.trim(),
+                registrationEmail
+              )
+            )
+            .then(() => {
+              try { localStorage.removeItem('adda_ref_code'); } catch {}
+            })
+            .catch((err) => {
+              console.warn('Referral registration notice:', err);
+            });
+        }
+      } catch {}
+
       // Trigger Welcome + Verification Emails via Resend for real email accounts
       if (isRealCitizenEmail(registrationEmail)) {
         sendWelcomeEmail({

@@ -104,7 +104,7 @@ export const ReferralCampaignBanner: React.FC<ReferralCampaignBannerProps> = ({
     return () => clearInterval(interval);
   }, [activeCampaign?.endDate]);
 
-  const code = userCode?.code || 'ADDA2026';
+  const code = userCode?.code || '';
   const shareUrl = `${window.location.origin}/register?ref=${code}`;
   const campaignTitle = activeCampaign?.title || '🎉 ঈদ স্পেশাল রেফারেল মেগা ক্যাম্পেইন';
   const shareText = `👋 আসসালামু আলাইকুম! পুঠিয়ার ডিজিটাল কমিউনিটি অ্যাপ 'আড্ডা'-তে যোগ দিয়ে মেগা বোনাস জিতুন! আমার রেফারেল কোড: ${code}। আজই যোগ দিন: ${shareUrl}`;

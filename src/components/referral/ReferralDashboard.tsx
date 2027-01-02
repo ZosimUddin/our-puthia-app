@@ -71,13 +71,20 @@ export const ReferralDashboard: React.FC = () => {
     notes?: string;
   } | null>(null);
 
-  const userId = user?.uid || 'guest_user';
+  const userId = user?.uid || '';
   const userName = userProfile?.name || user?.displayName || 'আড্ডা ইউজার';
 
-  const shareUrl = `${window.location.origin}/register?ref=${refCodeData?.code || 'ADDA2026'}`;
-  const shareText = `👋 আসসালামু আলাইকুম! পুঠিয়ার স্থানীয় খবরাখবর, সার্ভিস ও সামাজিক যোগাযোগের অ্যাপ 'আড্ডা'-তে যোগ দিন। আমার রেফারেল কোড: ${refCodeData?.code || 'ADDA2026'} ব্যবহার করে ফ্রি বোনাস পান! ডাউনলোড করুন: ${shareUrl}`;
+  const activeRefCode = refCodeData?.code || '';
+  const shareUrl = activeRefCode ? `${window.location.origin}/register?ref=${activeRefCode}` : `${window.location.origin}/register`;
+  const shareText = activeRefCode
+    ? `👋 আসসালামু আলাইকুম! পুঠিয়ার স্থানীয় খবরাখবর, সার্ভিস ও সামাজিক যোগাযোগের অ্যাপ 'আড্ডা'-তে যোগ দিন। আমার রেফারেল কোড: ${activeRefCode} ব্যবহার করে ফ্রি বোনাস পান! ডাউনলোড করুন: ${shareUrl}`
+    : `👋 আসসালামু আলাইকুম! পুঠিয়ার স্থানীয় খবরাখবর, সার্ভিস ও সামাজিক যোগাযোগের অ্যাপ 'আড্ডা'-তে যোগ দিন।`;
 
   const loadData = async () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [codeObj, historyList, leaderList, activeCamp, ledgerList, eligStatus, rechargeList] = await Promise.all([
@@ -97,7 +104,10 @@ export const ReferralDashboard: React.FC = () => {
       setEligibility(eligStatus);
       setRechargeRequests(rechargeList);
 
-      const verifiedCount = codeObj.totalVerified || historyList.filter(r => r.status === 'verified' || r.status === 'rewarded').length || 0;
+      const verifiedCount = Math.max(
+        codeObj.totalVerified || 0,
+        historyList.filter(r => r.status === 'verified' || r.status === 'rewarded').length
+      );
       setMilestones(referralService.getMilestonesForUser(verifiedCount));
     } catch (err) {
       console.error('Error loading referral data:', err);
@@ -118,7 +128,8 @@ export const ReferralDashboard: React.FC = () => {
   };
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(refCodeData?.code || 'ADDA2026');
+    if (!activeRefCode) return;
+    navigator.clipboard.writeText(activeRefCode);
     setCopiedCode(true);
     toast.success('🔑 রেফারেল কোড কপি হয়েছে!');
     setTimeout(() => setCopiedCode(false), 2000);
@@ -451,7 +462,7 @@ export const ReferralDashboard: React.FC = () => {
                     className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-[#003825] dark:hover:bg-[#004d36] border border-emerald-200 dark:border-emerald-700/50 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs flex items-center gap-2 transition cursor-pointer shadow-sm hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <span>কোড:</span>
-                    <span className="text-base text-emerald-600 dark:text-emerald-400 font-mono font-black tracking-wider">{refCodeData?.code || 'ADDA2026'}</span>
+                    <span className="text-base text-emerald-600 dark:text-emerald-400 font-mono font-black tracking-wider">{activeRefCode || 'লোড হচ্ছে...'}</span>
                     {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-500 animate-bounce" /> : <Copy className="w-3.5 h-3.5 text-emerald-500" />}
                   </button>
                 </div>
@@ -855,31 +866,31 @@ export const ReferralDashboard: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <div className="p-4 bg-white dark:bg-[#002a1c] rounded-2xl border border-slate-200 dark:border-emerald-800/20 shadow-sm">
                   <span className="text-[10px] font-bold text-slate-400 dark:text-emerald-300/70 uppercase tracking-wider block">👥 মোট Invited</span>
-                  <span className="text-2xl font-black text-slate-800 dark:text-emerald-50 mt-1 block">{refCodeData?.totalInvited || referrals.length || 0} জন</span>
+                  <span className="text-2xl font-black text-slate-800 dark:text-emerald-50 mt-1 block">{Math.max(refCodeData?.totalInvited || 0, referrals.length)} জন</span>
                   <span className="text-[10px] text-slate-400 dark:text-emerald-400/50 block">রেজিস্ট্রেশনকৃত</span>
                 </div>
 
                 <div className="p-4 bg-white dark:bg-[#002a1c] rounded-2xl border border-slate-200 dark:border-emerald-800/20 shadow-sm">
                   <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">✅ Verified</span>
-                  <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">{refCodeData?.totalVerified || referrals.filter(r=>r.status==='verified'||r.status==='rewarded').length || 0} জন</span>
+                  <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">{Math.max(refCodeData?.totalVerified || 0, referrals.filter(r=>r.status==='verified'||r.status==='rewarded').length)} জন</span>
                   <span className="text-[10px] text-emerald-500 font-semibold block">অ্যাক্টিভিটি সম্পন্ন</span>
                 </div>
 
                 <div className="p-4 bg-white dark:bg-[#002a1c] rounded-2xl border border-slate-200 dark:border-emerald-800/20 shadow-sm">
                   <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block">🎁 Rewarded</span>
-                  <span className="text-2xl font-black text-amber-500 mt-1 block">{refCodeData?.totalRewarded || referrals.filter(r=>r.status==='rewarded').length || 0} জন</span>
+                  <span className="text-2xl font-black text-amber-500 mt-1 block">{Math.max(refCodeData?.totalRewarded || 0, referrals.filter(r=>r.status==='rewarded').length)} জন</span>
                   <span className="text-[10px] text-slate-400 dark:text-emerald-400/50 block">রিওয়ার্ড প্রদানকৃত</span>
                 </div>
 
                 <div className="p-4 bg-gradient-to-br from-[#005a40] to-[#007a58] rounded-2xl text-white shadow-md">
                   <span className="text-[10px] font-bold text-emerald-200 uppercase tracking-wider block">💰 মোট Reward</span>
-                  <span className="text-2xl font-black text-white mt-1 block">৳{refCodeData?.totalEarnedTk || 0}</span>
+                  <span className="text-2xl font-black text-white mt-1 block">৳{Math.max(refCodeData?.totalEarnedTk || 0, referrals.filter(r=>r.status==='rewarded').reduce((sum, r) => sum + (r.rewardAmountTk || 0), 0))}</span>
                   <span className="text-[10px] text-emerald-100 block">ওয়ালেটে জমা</span>
                 </div>
 
                 <div className="p-4 bg-white dark:bg-[#002a1c] rounded-2xl border border-slate-200 dark:border-emerald-800/20 shadow-sm">
                   <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">⏳ Pending</span>
-                  <span className="text-2xl font-black text-indigo-500 mt-1 block">{referrals.filter(r=>r.status==='pending'||r.status==='suspicious').length || 0} টি</span>
+                  <span className="text-2xl font-black text-indigo-500 mt-1 block">{referrals.filter(r=>r.status==='pending'||r.status==='suspicious').length} টি</span>
                   <span className="text-[10px] text-slate-400 dark:text-emerald-400/50 block">রিভিউ ও ভেরিফিকেশনে</span>
                 </div>
               </div>
@@ -929,6 +940,13 @@ export const ReferralDashboard: React.FC = () => {
                 <span className="text-xs text-slate-400 dark:text-emerald-300/60 font-bold">মোট: {referrals.length} জন</span>
               </div>
 
+              {referrals.length === 0 ? (
+                <div className="py-10 text-center text-slate-500 dark:text-emerald-300/70 space-y-1">
+                  <Users className="w-8 h-8 mx-auto text-slate-300 dark:text-emerald-700" />
+                  <p className="text-sm font-bold">এখনো কাউকে রেফার করা হয়নি</p>
+                  <p className="text-xs">আপনার রেফারেল লিঙ্ক বন্ধুদের সাথে শেয়ার করুন।</p>
+                </div>
+              ) : (
               <div className="divide-y divide-slate-100 dark:divide-emerald-800/20">
                 {referrals.map((item) => (
                   <div key={item.id} className="py-3 flex items-center justify-between gap-3 text-xs">
@@ -974,6 +992,7 @@ export const ReferralDashboard: React.FC = () => {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 
@@ -1165,7 +1184,7 @@ export const ReferralDashboard: React.FC = () => {
                         </div>
                         <p className="text-xs text-slate-600 dark:text-emerald-300">{m.description}</p>
                         <div className="pt-2 flex items-center justify-between text-xs font-bold text-amber-700 dark:text-amber-400">
-                          <span>বোনাস: +{m.bonusPoints} Points</span>
+                          <span>বোনাস: +{m.bonusStars} স্টার</span>
                           <span>ব্যাজ: {m.badgeName}</span>
                         </div>
                       </div>
@@ -1187,6 +1206,12 @@ export const ReferralDashboard: React.FC = () => {
                 <p className="text-xs text-slate-500 dark:text-emerald-300">আপনার সমস্ত রেফারেল ইস্টার ও ক্রিয়েটর আর্নিং স্বতন্ত্রভাবে ট্র্যাক করা হয়</p>
               </div>
 
+              {ledger.length === 0 ? (
+                <div className="py-10 text-center text-slate-500 dark:text-emerald-300/70 space-y-1">
+                  <FileText className="w-8 h-8 mx-auto text-slate-300 dark:text-emerald-700" />
+                  <p className="text-sm font-bold">এখনো কোনো রেফারেল রিওয়ার্ড লেনদেন নেই</p>
+                </div>
+              ) : (
               <div className="divide-y divide-slate-100 dark:divide-emerald-800/20">
                 {ledger.map((item) => (
                   <div key={item.id} className="py-3 flex items-center justify-between gap-2 text-xs">
@@ -1206,6 +1231,7 @@ export const ReferralDashboard: React.FC = () => {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 
@@ -1222,6 +1248,12 @@ export const ReferralDashboard: React.FC = () => {
                 </div>
               </div>
 
+              {leaderboard.length === 0 ? (
+                <div className="py-10 text-center text-slate-500 dark:text-emerald-300/70 space-y-1">
+                  <Trophy className="w-8 h-8 mx-auto text-slate-300 dark:text-emerald-700" />
+                  <p className="text-sm font-bold">এখনো কোনো ভেরিফাইড রেফারার লিডারবোর্ডে যুক্ত হয়নি</p>
+                </div>
+              ) : (
               <div className="space-y-2">
                 {leaderboard.map((entry) => (
                   <div
@@ -1258,6 +1290,7 @@ export const ReferralDashboard: React.FC = () => {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 
