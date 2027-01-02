@@ -415,8 +415,11 @@ async function uploadMediaFileActual(
         if (isSettled) return;
         isSettled = true;
         clearTimeout(uploadTimeoutTimer);
-        console.error('Firebase Storage upload error:', error);
-        reject(new Error(`আপলোড ব্যর্থ হয়েছে: ${error.message}`));
+        console.error('Firebase Storage upload error:', error?.code, error);
+        const mappedMsg = mapFirebaseStorageError(error);
+        const wrapped: any = new Error(mappedMsg);
+        wrapped.code = error?.code || '';
+        reject(wrapped);
       },
       async () => {
         if (isSettled) return;
@@ -547,15 +550,44 @@ export async function uploadPostMedia(
   });
 }
 
+function mapFirebaseStorageError(error: any): string {
+  const code = String(error?.code || '');
+  if (code === 'storage/unauthorized') {
+    return 'ভিডিও আপলোডের অনুমতি নেই (storage/unauthorized)। অনুগ্রহ করে পুনরায় লগইন করুন অথবা অ্যাডমিনকে Firebase Storage Rules যাচাই করতে বলুন।';
+  }
+  if (code === 'storage/unauthenticated') {
+    return 'আপলোড করতে অনুগ্রহ করে প্রথমে লগইন করুন (storage/unauthenticated)।';
+  }
+  if (code === 'storage/bucket-not-found') {
+    return 'Firebase Storage বাকেট খুঁজে পাওয়া যায়নি (storage/bucket-not-found)।';
+  }
+  if (code === 'storage/quota-exceeded') {
+    return 'সার্ভারের স্টোরেজ সীমা পূর্ণ হয়ে গেছে (storage/quota-exceeded)।';
+  }
+  if (code === 'storage/retry-limit-exceeded') {
+    return 'আপলোড বারবার ব্যর্থ হয়েছে — নেটওয়ার্ক ধীর বা স্টোরেজ সংযোগে সমস্যা রয়েছে।';
+  }
+  if (code === 'storage/canceled') {
+    return 'ভিডিও আপলোড বাতিল করা হয়েছে।';
+  }
+  const detail = code || error?.message || '';
+  return detail
+    ? `সার্ভারে ভিডিও আপলোড করা সম্ভব হয়নি (${detail})।`
+    : 'সার্ভারে ভিডিও আপলোড করা সম্ভব হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+}
+
 /**
- * Upload Short Video / Reel (Up to 90 seconds)
+ * Upload Short Video / Reel (Aligned with DEFAULT_REEL_RULES)
  */
 export async function uploadShortVideoReel(
   userId: string, 
   file: File, 
   onProgress?: (percent: number, bytesTransferred?: number, totalBytes?: number) => void
 ): Promise<UploadResult> {
-  if (!file.type.startsWith('video/')) {
+  const looksLikeVideo =
+    (file.type && file.type.startsWith('video/')) ||
+    /\.(mp4|webm|mov|m4v|mkv|ogg|3gp|avi)$/i.test(file.name || '');
+  if (!looksLikeVideo) {
     throw new Error('শুধুমাত্র ভিডিও ফাইল আপলোড করা যাবে।');
   }
 
@@ -563,8 +595,19 @@ export async function uploadShortVideoReel(
     category: 'reels',
     ownerId: userId,
     subFolder: 'clips',
-    maxSizeMB: 50,
-    allowedTypes: ['video/mp4', 'video/webm', 'video/quicktime'],
+    maxSizeMB: 60,
+    allowedTypes: [
+      'video/mp4',
+      'video/webm',
+      'video/quicktime',
+      'video/ogg',
+      'video/x-matroska',
+      'video/3gpp',
+      'video/x-m4v',
+      'video/mpeg',
+      'video/avi',
+      'video/'
+    ],
     onProgress: (percent, bytesTransferred, totalBytes) => onProgress && onProgress(percent, bytesTransferred, totalBytes)
   });
 }

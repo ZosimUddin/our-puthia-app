@@ -323,9 +323,10 @@ export const CreateReelModal: React.FC<CreateReelModalProps> = ({
           } else {
             throw new Error("সার্ভারে ভিডিও আপলোড করা সম্ভব হয়নি।");
           }
-        } catch (storageErr) {
+        } catch (storageErr: any) {
           console.error("Firebase Storage upload failed:", storageErr);
-          throw new Error("সার্ভারে ভিডিও আপলোড করা সম্ভব হয়নি। অনুগ্রহ করে আপনার ইন্টারনেট কানেকশন চেক করুন।");
+          const realMsg = storageErr instanceof Error ? storageErr.message : String(storageErr || '');
+          throw new Error(realMsg || "সার্ভারে ভিডিও আপলোড করা সম্ভব হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
         }
       }
 
