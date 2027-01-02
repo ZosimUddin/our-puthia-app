@@ -40,6 +40,7 @@ const ID_REGEX = /^[a-zA-Z0-9_-]{1,120}$/;
 
 const ALLOWED_IMAGE_HOSTS = new Set([
   'firebasestorage.googleapis.com',
+  'res.cloudinary.com',
   'ourputhia.com',
   'www.ourputhia.com',
   'our-puthia-app.vercel.app',

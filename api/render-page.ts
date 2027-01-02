@@ -32,6 +32,7 @@ const DEFAULT_OG_IMAGE = 'https://ourputhia.com/puthia_og_banner.jpg';
 
 const ALLOWED_IMAGE_HOSTS = new Set([
   'firebasestorage.googleapis.com',
+  'res.cloudinary.com',
   'ourputhia.com',
   'www.ourputhia.com',
   'our-puthia-app.vercel.app',

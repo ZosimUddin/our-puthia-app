@@ -15,6 +15,7 @@ const DEFAULT_SITE_NAME = 'আমাদের পুঠিয়া';
 
 const ALLOWED_IMAGE_HOSTS = new Set([
   'firebasestorage.googleapis.com',
+  'res.cloudinary.com',
   'ourputhia.com',
   'www.ourputhia.com',
   'our-puthia-app.vercel.app',

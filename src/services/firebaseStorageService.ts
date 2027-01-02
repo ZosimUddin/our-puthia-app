@@ -26,6 +26,7 @@ import {
   StorageReference
 } from "firebase/storage";
 import { storage } from "../firebaseStorage";
+import { uploadToCloudinary } from "./cloudinaryService";
 
 export type StorageCategory = 
   | 'profiles' 
@@ -552,14 +553,19 @@ export async function uploadPostMedia(
 
 function mapFirebaseStorageError(error: any): string {
   const code = String(error?.code || '');
-  if (code === 'storage/unauthorized') {
+  const serverResponse = String(error?.customData?.serverResponse || error?.serverResponse || '');
+  const isBucketMissing =
+    code === 'storage/bucket-not-found' ||
+    (code === 'storage/unknown' && /"code"\s*:\s*404|"Not Found\.?"|bucket/i.test(serverResponse));
+
+  if (isBucketMissing) {
+    return 'Firebase Storage চালু নেই বা বাকেট খুঁজে পাওয়া যায়নি (404)। Firebase Console থেকে Storage সক্রিয় করে আবার চেষ্টা করুন।';
+  }
+  if (code === 'storage/unauthorized' || (code === 'storage/unknown' && /"code"\s*:\s*403/i.test(serverResponse))) {
     return 'ভিডিও আপলোডের অনুমতি নেই (storage/unauthorized)। অনুগ্রহ করে পুনরায় লগইন করুন অথবা অ্যাডমিনকে Firebase Storage Rules যাচাই করতে বলুন।';
   }
-  if (code === 'storage/unauthenticated') {
+  if (code === 'storage/unauthenticated' || (code === 'storage/unknown' && /"code"\s*:\s*401/i.test(serverResponse))) {
     return 'আপলোড করতে অনুগ্রহ করে প্রথমে লগইন করুন (storage/unauthenticated)।';
-  }
-  if (code === 'storage/bucket-not-found') {
-    return 'Firebase Storage বাকেট খুঁজে পাওয়া যায়নি (storage/bucket-not-found)।';
   }
   if (code === 'storage/quota-exceeded') {
     return 'সার্ভারের স্টোরেজ সীমা পূর্ণ হয়ে গেছে (storage/quota-exceeded)।';
@@ -591,24 +597,13 @@ export async function uploadShortVideoReel(
     throw new Error('শুধুমাত্র ভিডিও ফাইল আপলোড করা যাবে।');
   }
 
-  return uploadMediaFile(file, {
-    category: 'reels',
-    ownerId: userId,
-    subFolder: 'clips',
+  return uploadToCloudinary(file, {
+    resourceType: 'video',
     maxSizeMB: 60,
-    allowedTypes: [
-      'video/mp4',
-      'video/webm',
-      'video/quicktime',
-      'video/ogg',
-      'video/x-matroska',
-      'video/3gpp',
-      'video/x-m4v',
-      'video/mpeg',
-      'video/avi',
-      'video/'
-    ],
-    onProgress: (percent, bytesTransferred, totalBytes) => onProgress && onProgress(percent, bytesTransferred, totalBytes)
+    maxDurationSeconds: 180,
+    onProgress: (percent, bytesTransferred, totalBytes) => {
+      if (onProgress) onProgress(percent, bytesTransferred, totalBytes);
+    }
   });
 }
 
@@ -616,6 +611,9 @@ export async function uploadShortVideoReel(
  * Delete a media file from Storage using either storagePath or downloadUrl
  */
 export async function deleteStorageFile(target: string): Promise<boolean> {
+  if (!target || target.startsWith('cloudinary:') || target.includes('res.cloudinary.com')) {
+    return false;
+  }
   try {
     let fileRef: StorageReference;
     if (target.startsWith('http')) {
@@ -698,6 +696,19 @@ export async function uploadMediaFile(
     } catch {
       uploadBlob = file;
     }
+  }
+
+  const isVideo =
+    (file.type && file.type.startsWith('video/')) ||
+    /\.(mp4|webm|mov|m4v|mkv|ogg|3gp|avi)$/i.test(file.name || '');
+
+  if (isVideo) {
+    return uploadToCloudinary(file, {
+      resourceType: 'video',
+      maxSizeMB: options.maxSizeMB || DEFAULT_MAX_VIDEO_SIZE_MB,
+      maxDurationSeconds: options.category === 'reels' ? 180 : undefined,
+      onProgress: options.onProgress
+    });
   }
 
   if (isImage) {
