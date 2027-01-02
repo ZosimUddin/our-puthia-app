@@ -14,6 +14,7 @@ import {
   ReferralLedgerEntry
 } from '../../services/referralService';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSiteSettings } from '../../context/SiteSettingsContext';
 import Header from '../home/Header';
 import Footer from '../home/Footer';
 import BottomNavigation from '../home/BottomNavigation';
@@ -25,6 +26,17 @@ import toast from 'react-hot-toast';
 export const ReferralDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, userProfile } = useAuth();
+  const { settings: siteSettings } = useSiteSettings();
+  const officialFacebookPageUrl = (() => {
+    const raw = (
+      siteSettings?.facebookPageUrl ||
+      siteSettings?.socialLinks?.facebook ||
+      siteSettings?.facebookPage ||
+      'https://facebook.com/ourPuthiabd'
+    ).trim();
+    if (!raw) return 'https://facebook.com/ourPuthiabd';
+    return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  })();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'recharges' | 'milestones' | 'ledger' | 'leaderboard' | 'campaigns'>('overview');
 
@@ -625,7 +637,7 @@ export const ReferralDashboard: React.FC = () => {
 
                     <div className="flex items-center gap-2 self-start md:self-center pl-7 md:pl-0">
                       <a 
-                        href="https://facebook.com/OurPuthia" 
+                        href={officialFacebookPageUrl} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="px-3.5 py-2 rounded-xl bg-[#006a4e] hover:bg-[#00523b] text-white font-extrabold text-xs transition flex items-center gap-1 cursor-pointer shrink-0"
@@ -694,7 +706,7 @@ export const ReferralDashboard: React.FC = () => {
 
                     <div className="flex items-center gap-2 self-start md:self-center pl-7 md:pl-0">
                       <a 
-                        href="https://facebook.com/OurPuthia/posts" 
+                        href={officialFacebookPageUrl} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="px-3.5 py-2 rounded-xl bg-[#006a4e] hover:bg-[#00523b] text-white font-extrabold text-xs transition flex items-center gap-1 cursor-pointer shrink-0"
