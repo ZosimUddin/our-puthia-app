@@ -13,6 +13,7 @@ import rssHandler from "./api/rss.ts";
 import sendPasswordResetHandler from "./api/send-password-reset.ts";
 import sendBloodAlertHandler from "./api/send-blood-alert.ts";
 import sendEmailHandler from "./api/send-email.ts";
+import deleteUserHandler from "./api/delete-user.ts";
 import { getFirebaseAdminStatus } from "./server/firebaseAdmin.ts";
 import {
   handleNotificationDispatch,
@@ -1307,6 +1308,10 @@ ${contextString}`;
 
   app.all("/api/send-email", async (req, res) => {
     await sendEmailHandler(req, res);
+  });
+
+  app.all("/api/delete-user", async (req, res) => {
+    await deleteUserHandler(req, res);
   });
 
   // Vite Integration (non-blocking startup so port 3000 binds immediately for health checks)

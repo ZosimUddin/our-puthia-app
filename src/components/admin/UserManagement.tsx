@@ -128,14 +128,18 @@ export const UserManagement: React.FC = () => {
   };
 
   const handleDeleteUser = async (uid: string, name: string) => {
-    
     setActionLoading(true);
     try {
-      await deleteUserAccount(uid);
+      const targetUser = users.find(u => u.uid === uid);
+      const result = await deleteUserAccount(uid, targetUser?.email);
       setUsers(prev => prev.filter(u => u.uid !== uid));
-      toast.success("ইউজার অ্যাকাউন্ট মুছে ফেলা হয়েছে");
-    } catch (err) {
-      toast.error("মুছে ফেলতে ব্যর্থ হয়েছে");
+      if (result.fallbackToFirestoreOnly) {
+        toast.success(`${name}-এর প্রোফাইল ডাটাবেজ থেকে মুছে ফেলা হয়েছে। Auth থেকে মুছতে সার্ভারে FIREBASE_SERVICE_ACCOUNT_JSON সেট করুন।`, { duration: 6000 });
+      } else {
+        toast.success(result.message || "ইউজার অ্যাকাউন্ট মুছে ফেলা হয়েছে");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "মুছে ফেলতে ব্যর্থ হয়েছে");
     } finally {
       setActionLoading(false);
     }

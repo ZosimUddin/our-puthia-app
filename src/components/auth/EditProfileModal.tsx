@@ -404,17 +404,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
           {/* Scrollable Form Content */}
           <form onSubmit={handleSaveNow} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 custom-scrollbar">
-            {/* Subtle Facebook-style optional helper strip */}
-            <div className="px-3 py-2 bg-emerald-50/80 border border-emerald-100 rounded-xl flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900">
-              <span>সব তথ্য ঐচ্ছিক — যেটুকু চান পূরণ করে স্কিপ বা সেভ করতে পারবেন।</span>
-              <button
-                type="button"
-                onClick={onClose}
-                className="shrink-0 text-emerald-700 hover:text-emerald-900 font-black underline underline-offset-2 bg-transparent border-0 cursor-pointer p-0"
-              >
-                পরে করব
-              </button>
-            </div>
 
             {/* Post-Registration Celebration & Onboarding Banner */}
             {isJustRegistered && (
@@ -537,9 +526,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3.5 shadow-xs">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      পূর্ণ নাম (Full Name) <span className="text-[10px] font-semibold text-slate-400">— ঐচ্ছিক</span>
-                    </label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পূর্ণ নাম (Full Name)</label>
                     <input
                       type="text"
                       name="name"
@@ -551,9 +538,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      ইউজারনেম (Username) <span className="text-[10px] font-semibold text-slate-400">— ঐচ্ছিক</span>
-                    </label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">ইউজারনেম (Username)</label>
                     <div className="relative flex items-center">
                       <span className="absolute left-3.5 text-slate-400 font-extrabold text-sm">@</span>
                       <input
@@ -571,9 +556,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      মোবাইল নম্বর (Phone) <span className="text-[10px] font-semibold text-slate-400">— ঐচ্ছিক</span>
-                    </label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">মোবাইল নম্বর (Phone)</label>
                     <input
                       type="tel"
                       name="phone"
@@ -645,7 +628,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
                       onChange={handleChange}
                       className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none"
                     >
-                      <option value="">নির্বাচন করুন (ঐচ্ছিক)</option>
+                      <option value="">নির্বাচন করুন</option>
                       <option value="male">পুরুষ (Male)</option>
                       <option value="female">নারী (Female)</option>
                       <option value="other">অন্যান্য (Other)</option>

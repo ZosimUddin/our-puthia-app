@@ -217,7 +217,7 @@ export const AddaSettingsDrawerModal: React.FC<AddaSettingsDrawerModalProps> = (
             {/* ========================================================================= */}
             <div>
               <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 px-1">
-                অ্যাবাউট / অ্যাকাউন্ট পরিবর্তন
+                অ্যাকাউন্ট পরিবর্তন
               </p>
 
               <div 
@@ -261,7 +261,7 @@ export const AddaSettingsDrawerModal: React.FC<AddaSettingsDrawerModalProps> = (
             {/* ========================================================================= */}
             <div>
               <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 px-1">
-                অ্যাবাউট / অ্যাকাউন্ট
+                অ্যাকাউন্ট
               </p>
 
               <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden divide-y divide-slate-100">
@@ -644,7 +644,7 @@ export const AddaSettingsDrawerModal: React.FC<AddaSettingsDrawerModalProps> = (
 
                 {/* 5.5 অ্যাপ পরিচিতি */}
                 <div 
-                  onClick={() => toast.info("আমাদের পুঠিয়া - ডিজিটাল উপজেলা প্ল্যাটফর্ম v2.0.3 (97)")}
+                  onClick={() => toast.info("আমাদের পুঠিয়া - ডিজিটাল উপজেলা প্ল্যাটফর্ম v2.0.3 (17)")}
                   className="p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition active:bg-slate-100"
                 >
                   <div className="flex items-center gap-3">
@@ -653,7 +653,7 @@ export const AddaSettingsDrawerModal: React.FC<AddaSettingsDrawerModalProps> = (
                     </div>
                     <div>
                       <h4 className="text-sm font-black text-slate-900">অ্যাপ পরিচিতি</h4>
-                      <p className="text-xs text-slate-500 font-medium">ভার্সন ২.০.৩ (৯৭)</p>
+                      <p className="text-xs text-slate-500 font-medium">ভার্সন ২.০.৩ (১৭)</p>
                     </div>
                   </div>
                   <ChevronRight size={18} className="text-slate-400" />

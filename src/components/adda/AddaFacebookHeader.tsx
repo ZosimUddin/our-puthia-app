@@ -20,7 +20,6 @@ import { NotificationPanel } from '../user/NotificationPanel';
 import { AuthModal } from '../AuthModal';
 import { Sidebar } from '../Sidebar';
 import { AddaSettingsDrawerModal } from './AddaSettingsDrawerModal';
-import { UniversalUserActionsDrawer } from '../common/UniversalUserActionsDrawer';
 import { db } from '../../firebase';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { getCleanAvatar, getUserInitial } from '../../utils/avatarUtils';
@@ -485,7 +484,7 @@ export const AddaFacebookHeader: React.FC<AddaFacebookHeaderProps> = ({
       )}
 
       {/* Settings Drawer Modal */}
-      <UniversalUserActionsDrawer
+      <AddaSettingsDrawerModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />

@@ -90,14 +90,16 @@ const UserManagement: React.FC = () => {
   };
 
   const handleDeleteUser = async (uid: string) => {
-    if (true) {
-      try {
-        await deleteUserAccount(uid);
-        fetchUsers();
-      } catch (error) {
-        console.error("Error deleting user:", error);
-        alert("ইউজার ডিলিট করতে সমস্যা হয়েছে।");
+    try {
+      const targetUser = users.find((u) => u.uid === uid);
+      const result = await deleteUserAccount(uid, targetUser?.email);
+      if (result.fallbackToFirestoreOnly) {
+        alert(result.message);
       }
+      fetchUsers();
+    } catch (error: any) {
+      console.error("Error deleting user:", error);
+      alert(error?.message || "ইউজার ডিলিট করতে সমস্যা হয়েছে।");
     }
   };
 

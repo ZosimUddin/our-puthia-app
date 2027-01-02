@@ -45,12 +45,12 @@ import {
   doc, 
   onSnapshot, 
   updateDoc, 
-  deleteDoc, 
   serverTimestamp, 
   query, 
   orderBy, 
   limit 
 } from 'firebase/firestore';
+import { deleteUserAccount } from '../../api';
 import { useAuth, UserProfile } from '../../contexts/AuthContext';
 import { logAuditActivity } from '../../services/auditLogger';
 import { logAdminAction } from '../../services/adminService';
@@ -502,11 +502,16 @@ export const AddaUserManagement: React.FC = () => {
 
     setActionLoading(true);
     try {
-      await deleteDoc(doc(db, 'users', deleteModalUser.uid));
+      const result = await deleteUserAccount(
+        deleteModalUser.uid,
+        deleteModalUser.email
+      );
 
       await logAuditActivity({
         action: 'DELETE_USER_ACCOUNT',
-        details: `সুপার এডমিন ${deleteModalUser.name} (${deleteModalUser.email || deleteModalUser.uid})-এর অ্যাকাউন্ট ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলেছেন`,
+        details: result.authDeleted
+          ? `সুপার এডমিন ${deleteModalUser.name} (${deleteModalUser.email || deleteModalUser.uid})-এর অ্যাকাউন্ট ডাটাবেজ ও Firebase Auth দুই জায়গা থেকেই স্থায়ীভাবে মুছে ফেলেছেন`
+          : `সুপার এডমিন ${deleteModalUser.name} (${deleteModalUser.email || deleteModalUser.uid})-এর অ্যাকাউন্ট ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলেছেন${result.fallbackToFirestoreOnly ? ' (Auth কনফিগারেশন বাকি)' : ''}`,
         category: 'security',
         severity: 'critical',
         targetType: 'user',
@@ -514,14 +519,27 @@ export const AddaUserManagement: React.FC = () => {
         targetName: deleteModalUser.name
       });
 
-      toast.success(`🗑️ ${deleteModalUser.name}-এর অ্যাকাউন্ট স্থায়ীভাবে ডিলিট করা হয়েছে`);
+      if (result.fallbackToFirestoreOnly) {
+        toast.success(
+          `ডাটাবেজ থেকে ${deleteModalUser.name}-এর অ্যাকাউন্ট মুছে ফেলা হয়েছে। তবে Firebase Auth থেকে মুছতে সার্ভারে FIREBASE_SERVICE_ACCOUNT_JSON সেট করুন।`,
+          { duration: 6000 }
+        );
+      } else if (result.authDeleted) {
+        toast.success(
+          `🗑️ ${deleteModalUser.name}-এর অ্যাকাউন্ট ডাটাবেজ ও Firebase Auth থেকে স্থায়ীভাবে ডিলিট করা হয়েছে`
+        );
+      } else {
+        toast.success(
+          `🗑️ ${deleteModalUser.name}-এর অ্যাকাউন্ট স্থায়ীভাবে ডিলিট করা হয়েছে`
+        );
+      }
       setDeleteModalUser(null);
       setConfirmDeleteText('');
       if (viewUser?.uid === deleteModalUser.uid) {
         setViewUser(null);
       }
-    } catch (err) {
-      toast.error('অ্যাকাউন্ট ডিলিট করতে সমস্যা হয়েছে');
+    } catch (err: any) {
+      toast.error(err?.message || 'অ্যাকাউন্ট ডিলিট করতে সমস্যা হয়েছে');
     } finally {
       setActionLoading(false);
     }

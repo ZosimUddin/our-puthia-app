@@ -1515,8 +1515,98 @@ export const awardStarsToUser = async (userId: string, amount: number, reason?: 
   }
 };
 
-export const deleteUserAccount = async (userId: string) => {
-  await deleteDoc(doc(db, 'users', userId));
+export interface DeleteUserAccountResult {
+  ok: boolean;
+  authDeleted: boolean;
+  authAlreadyMissing: boolean;
+  firestoreDeleted: boolean;
+  fallbackToFirestoreOnly?: boolean;
+  message: string;
+}
+
+export const deleteUserAccount = async (
+  userId: string,
+  email?: string
+): Promise<DeleteUserAccountResult> => {
+  const cleanUid = (userId || '').trim();
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!cleanUid) {
+    throw new Error('সঠিক ইউজার আইডি পাওয়া যায়নি।');
+  }
+
+  let idToken = '';
+  try {
+    idToken = (await auth.currentUser?.getIdToken()) || '';
+  } catch {
+    idToken = '';
+  }
+
+  if (idToken) {
+    let response: Response | null = null;
+    try {
+      response = await fetch('/api/delete-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          uid: cleanUid,
+          ...(cleanEmail ? { email: cleanEmail } : {}),
+        }),
+      });
+    } catch {
+      response = null;
+    }
+
+    if (response) {
+      let data: any = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+
+      if (response.ok && data?.ok) {
+        return {
+          ok: true,
+          authDeleted: Boolean(data.authDeleted),
+          authAlreadyMissing: Boolean(data.authAlreadyMissing),
+          firestoreDeleted: Boolean(data.firestoreDeleted),
+          message: data.authDeleted
+            ? 'অ্যাকাউন্টটি ডাটাবেজ ও Firebase Auth দুই জায়গা থেকেই স্থায়ীভাবে মুছে ফেলা হয়েছে।'
+            : 'অ্যাকাউন্টটি ডাটাবেজ থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।',
+        };
+      }
+
+      // Hard authorization/validation errors must NOT silently fall back
+      if (
+        response.status === 400 ||
+        response.status === 401 ||
+        response.status === 403
+      ) {
+        throw new Error(data?.error || 'এই অ্যাকাউন্টটি মুছে ফেলার অনুমতি নেই।');
+      }
+
+      if (response.status !== 503 && !data?.fallbackToFirestoreOnly) {
+        throw new Error(
+          data?.error || 'সার্ভার থেকে অ্যাকাউন্ট মুছতে সমস্যা হয়েছে।'
+        );
+      }
+    }
+  }
+
+  // Fallback: Firestore-only delete when server service account isn't configured yet
+  await deleteDoc(doc(db, 'users', cleanUid));
+  return {
+    ok: true,
+    authDeleted: false,
+    authAlreadyMissing: false,
+    firestoreDeleted: true,
+    fallbackToFirestoreOnly: true,
+    message:
+      'ডাটাবেজ থেকে অ্যাকাউন্ট মুছে ফেলা হয়েছে, তবে সার্ভার কনফিগারেশন না থাকায় Firebase Auth থেকে মুছেনি।',
+  };
 };
 
 export const createUserAccount = async (userData: any) => {
